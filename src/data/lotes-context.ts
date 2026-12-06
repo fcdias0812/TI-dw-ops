@@ -122,6 +122,8 @@ export interface LotesValue {
   setResponsible: (id: string, userId: string) => LoteResult
   /** Grava um equipamento conferido; a situação sai da planilha do cliente. */
   addEquipamento: (loteId: string, input: EquipamentoInput, by: { id: string; name: string }) => LoteResult<Equipamento>
+  /** Corrige um equipamento já conferido (a situação é recalculada com a lista do cliente de agora). */
+  updateEquipamento: (loteId: string, equipamentoId: string, input: EquipamentoInput) => LoteResult<Equipamento>
 }
 
 export const LotesContext = createContext<LotesValue | null>(null)

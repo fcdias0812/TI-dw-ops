@@ -177,6 +177,7 @@ export const en: Dictionary = {
       lotUpdate: 'Edited batch {target}',
       lotResponsible: 'Changed the person responsible for batch {target}',
       deviceCheckIn: 'Checked a device in batch {target}',
+      deviceUpdate: 'Edited a device in batch {target}',
     },
     fields: {
       template: 'Spreadsheet',
@@ -303,6 +304,10 @@ export const en: Dictionary = {
     checksTitle: 'Checks',
     saveDevice: 'Save device',
     duplicateOnSave: 'This serial or IMEI has already been checked in this batch.',
+    deviceEditTitle: 'Edit device',
+    deviceEditDescription: 'Checked by {name} on {date}.',
+    deviceNotInList: 'Not in the customer list. Status: Extra.',
+    editDevice: 'Edit device {serial}',
     devicesTitle: 'Checked devices',
     devicesCount: '{count} devices',
     devicesCountOne: '1 device',
@@ -652,6 +657,7 @@ export const en: Dictionary = {
       rule3: 'Columns that repeat (category, brand, status…) have a filter with “All” and the existing values; dates have a period filter (from/to). An active filter has a blue border.',
       rule4: 'Below: 10, 25 or 50 rows per page, “1–10 of 57” and the page buttons. Changing the search, a filter or the order goes back to the first page.',
       rule5: 'On phones, the filters stack and the list scrolls sideways.',
+      rule6: 'Whoever can edit clicks anywhere on the row (or on the code) to open the item and fix it; view-only users cannot open it.',
     },
     scan: {
       title: 'Scan field',
@@ -710,6 +716,9 @@ export const en: Dictionary = {
       rule4: 'The select (choice menu) changes a value directly in the table row, without opening a dialog (e.g. role in the user list). Also used when there are too many options for the side-by-side selector. Long lists scroll inside the menu, without leaving the screen.',
       date: 'Date',
       rule5: 'Dates use the browser’s date field, with a calendar; the date is shown in the computer’s format. When a future date makes no sense (e.g. batch arrival), it is not accepted.',
+      autoFormat: 'Model',
+      autoFormatHint: 'Fixed when leaving the field.',
+      rule6: 'Details with a set way of writing are fixed by the system when leaving the field and when saving: serial in capitals; brand with only the first letter capitalized; model with every word starting with a capital (try typing in the field beside).',
     },
     permissions: {
       title: 'Permissions by module',

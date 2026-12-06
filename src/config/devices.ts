@@ -108,3 +108,19 @@ export const FLAG_TONE: Record<DeviceFlag, Tone> = {
   aMais: 'warning',
   foraRecebimento: 'warning',
 }
+
+/** Primeira letra de cada palavra em maiúscula; o resto fica como foi escrito (ex.: "thinkPad t14" → "ThinkPad T14"). */
+const capitalizeWords = (s: string) => s.replace(/(^|[\s\-/(])(\p{Ll})/gu, (_, before: string, letter: string) => before + letter.toUpperCase())
+
+/**
+ * Jeito certo de escrever cada informação, aplicado pelo próprio sistema:
+ * serial em maiúsculas; marca só com a primeira letra maiúscula; modelo com
+ * cada palavra começando em maiúscula. As outras ficam como foram digitadas.
+ */
+export function formatDeviceField(field: DeviceField, value: string) {
+  const v = value.trim()
+  if (field === 'serial') return v.toUpperCase()
+  if (field === 'marca') return v.charAt(0).toUpperCase() + v.slice(1).toLowerCase()
+  if (field === 'modelo') return capitalizeWords(v)
+  return v
+}

@@ -3,11 +3,12 @@ import { ALL, DateRangeFilter, FilterBar, FilterSelect } from '../../components/
 import { Pagination } from '../../components/ui/Pagination'
 import { SearchInput } from '../../components/ui/SearchInput'
 import { StatusBadge } from '../../components/ui/StatusBadge'
-import { Table, type Column } from '../../components/ui/Table'
+import { RowLink, Table, type Column } from '../../components/ui/Table'
 import { DEVICE_FLAGS, FLAG_TONE, type DeviceFlag } from '../../config/devices'
 import { normCode } from '../../data/device-lookup'
 import type { Equipamento } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
+import { fill } from '../../lib/fill'
 import { pageOf, sortRows, type PageSize, type SortState } from '../../lib/list'
 import { todayISO } from '../../lib/dates'
 
@@ -18,8 +19,14 @@ type FilterKey = 'category' | 'marca' | 'modelo' | 'flag' | 'user'
 
 const NO_FILTERS: Record<FilterKey, string> = { category: ALL, marca: ALL, modelo: ALL, flag: ALL, user: ALL }
 
+interface EquipamentosListProps {
+  equipamentos: Equipamento[]
+  /** Abre o equipamento para corrigir (só para quem pode editar). */
+  onOpen?: (equipamento: Equipamento) => void
+}
+
 /** Lista dos equipamentos conferidos no lote: busca, filtros por coluna, ordenação e páginas. */
-export function EquipamentosList({ equipamentos }: { equipamentos: Equipamento[] }) {
+export function EquipamentosList({ equipamentos, onOpen }: EquipamentosListProps) {
   const { t, lang, formatDateTime } = useI18n()
   const l = t.lotes
   const d = t.devices
@@ -65,7 +72,14 @@ export function EquipamentosList({ equipamentos }: { equipamentos: Equipamento[]
       key: 'serial',
       header: d.fields.serial,
       kind: 'code',
-      render: (e) => e.info.serial ?? '—',
+      render: (e) =>
+        onOpen ? (
+          <RowLink label={fill(l.editDevice, { serial: e.info.serial ?? '' })} onClick={() => onOpen(e)}>
+            {e.info.serial ?? '—'}
+          </RowLink>
+        ) : (
+          (e.info.serial ?? '—')
+        ),
       sortValue: (e) => e.info.serial ?? '',
     },
     {
@@ -197,6 +211,7 @@ export function EquipamentosList({ equipamentos }: { equipamentos: Equipamento[]
         columns={columns}
         rows={paged.rows}
         rowKey={(e) => e.id}
+        onRowClick={onOpen}
         empty={equipamentos.length === 0 ? l.devicesEmpty : t.table.empty}
         sort={sort}
         onSortChange={(s) => {

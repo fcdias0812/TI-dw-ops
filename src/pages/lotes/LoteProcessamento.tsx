@@ -7,7 +7,7 @@ import { Timeline } from '../../components/ui/Timeline'
 import { DEVICE_CATEGORIES, usesImei, type DeviceCategory } from '../../config/devices'
 import { PROCESSING_STAGES } from '../../config/processing'
 import { findConferido, findSheetRow } from '../../data/device-lookup'
-import type { Lote } from '../../data/lotes-context'
+import type { Equipamento, Lote } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
 import { EquipamentoDialog, type ScanResult } from './EquipamentoDialog'
@@ -32,6 +32,8 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
   const [scanError, setScanError] = useState<string>()
   const [scan, setScan] = useState<ScanResult | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
+  /** Equipamento aberto pela lista para corrigir. */
+  const [editing, setEditing] = useState<Equipamento | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const equipamentos = lote.equipamentos ?? []
 
@@ -108,7 +110,7 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
           description={count === 1 ? l.devicesCountOne : fill(l.devicesCount, { count: formatNumber(count) })}
         />
         <div className="p-5">
-          <EquipamentosList equipamentos={equipamentos} />
+          <EquipamentosList equipamentos={equipamentos} onOpen={editable ? setEditing : undefined} />
         </div>
       </Card>
 
@@ -122,6 +124,20 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
               setValue('')
               setSaved(serial)
               closeDialog()
+            }}
+          />
+        )}
+      </Dialog>
+
+      <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+        {editing && (
+          <EquipamentoDialog
+            key={editing.id}
+            lote={lote}
+            equipamento={editing}
+            onSaved={(serial) => {
+              setSaved(serial)
+              setEditing(null)
             }}
           />
         )}

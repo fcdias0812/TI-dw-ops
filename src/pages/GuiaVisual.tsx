@@ -56,7 +56,7 @@ import { Timeline } from '../components/ui/Timeline'
 import { Tooltip } from '../components/ui/Tooltip'
 import { YesNoSwitch } from '../components/ui/YesNoSwitch'
 import { APP_NAME } from '../config/app'
-import { DEVICE_FLAGS, FLAG_TONE } from '../config/devices'
+import { DEVICE_FLAGS, FLAG_TONE, formatDeviceField } from '../config/devices'
 import { BUILTIN_CARGOS, type Access, type BuiltinCargo } from '../config/permissions'
 import { APP_VERSION } from '../config/versions'
 import { LANGUAGES, useI18n } from '../i18n/context'
@@ -200,6 +200,7 @@ export function GuiaVisual() {
   const [samplePage, setSamplePage] = useState(1)
   const [samplePageSize, setSamplePageSize] = useState<PageSize>(10)
   const [sampleYesNo, setSampleYesNo] = useState({ q1: true, q2: false, q3: false })
+  const [sampleModel, setSampleModel] = useState('latitude 5420')
   const [scanKind, setScanKind] = useState('1')
   const [scanValue, setScanValue] = useState('')
   const [scanResult, setScanResult] = useState<{ error?: string; found?: string }>({})
@@ -487,7 +488,7 @@ export function GuiaVisual() {
             }}
           />
         </div>
-        <Rules items={[g.fullList.rule1, g.fullList.rule2, g.fullList.rule3, g.fullList.rule4, g.fullList.rule5]} />
+        <Rules items={[g.fullList.rule1, g.fullList.rule2, g.fullList.rule3, g.fullList.rule4, g.fullList.rule5, g.fullList.rule6]} />
       </Section>
 
       {/* PÁGINA DE UM ITEM */}
@@ -687,6 +688,15 @@ export function GuiaVisual() {
           <Field label={g.form.withError} defaultValue="—" error={g.form.error} />
           <Field label={g.form.password} type="password" defaultValue="exemplo123" autoComplete="off" />
           <Field label={g.form.date} type="date" defaultValue={todayISO()} max={todayISO()} />
+          <Field
+            label={g.form.autoFormat}
+            hint={g.form.autoFormatHint}
+            value={sampleModel}
+            onChange={(e) => setSampleModel(e.target.value)}
+            onBlur={() => setSampleModel((v) => formatDeviceField('modelo', v))}
+            autoComplete="off"
+            spellCheck={false}
+          />
         </div>
         <div className="mt-4 flex flex-col gap-1.5">
           <span className="text-sm font-medium text-ink">{t.users.role}</span>
@@ -707,7 +717,7 @@ export function GuiaVisual() {
             options={BUILTIN_CARGOS.map((r) => ({ value: r, label: t.roles[r] }))}
           />
         </div>
-        <Rules items={[g.form.rule1, g.form.rule2, g.form.rule3, g.form.rule4, g.form.rule5]} />
+        <Rules items={[g.form.rule1, g.form.rule2, g.form.rule3, g.form.rule4, g.form.rule5, g.form.rule6]} />
       </Section>
 
       {/* PERMISSÕES POR MÓDULO */}

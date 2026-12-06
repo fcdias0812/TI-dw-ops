@@ -177,6 +177,7 @@ export const zhTW: Dictionary = {
       lotUpdate: '編輯了批次 {target}',
       lotResponsible: '更換了批次 {target} 的負責人',
       deviceCheckIn: '在批次 {target} 核對了一台設備',
+      deviceUpdate: '在批次 {target} 修改了一台設備',
     },
     fields: {
       template: '試算表',
@@ -303,6 +304,10 @@ export const zhTW: Dictionary = {
     checksTitle: '檢查項目',
     saveDevice: '儲存設備',
     duplicateOnSave: '此序號或 IMEI 已在此批次核對過。',
+    deviceEditTitle: '編輯設備',
+    deviceEditDescription: '由 {name} 於 {date} 核對。',
+    deviceNotInList: '不在客戶清單中。狀態：多出。',
+    editDevice: '編輯設備 {serial}',
     devicesTitle: '已核對的設備',
     devicesCount: '{count} 台設備',
     devicesCountOne: '1 台設備',
@@ -649,6 +654,7 @@ export const zhTW: Dictionary = {
       rule3: '會重複的欄位（類別、品牌、狀態…）有篩選，含「全部」與現有的值；日期有期間篩選（起／迄）。啟用中的篩選以藍色外框標示。',
       rule4: '下方：每頁 10、25 或 50 筆、「第 1–10 筆，共 57 筆」與換頁按鈕。變更搜尋、篩選或排序會回到第一頁。',
       rule5: '手機上，篩選由上而下排列，清單可左右捲動。',
+      rule6: '有編輯權限的人點擊列的任何位置（或代碼）即可開啟項目並修正；只能檢視的人無法開啟。',
     },
     scan: {
       title: '掃描欄位',
@@ -707,6 +713,9 @@ export const zhTW: Dictionary = {
       rule4: '下拉選單用於直接在表格列中變更數值，無需開啟視窗（例如：使用者清單中的職位）。選項太多、無法並排時也使用它。選項很多時會在選單內捲動，不會超出畫面。',
       date: '日期',
       rule5: '日期使用瀏覽器的日期欄位並附日曆；日期以電腦的格式顯示。未來日期不合理時（例如批次到貨），不予接受。',
+      autoFormat: '型號',
+      autoFormatHint: '離開欄位時自動修正。',
+      rule6: '有固定寫法的資料，會在離開欄位及儲存時由系統自動修正：序號全部大寫；品牌只有第一個字母大寫；型號每個單字的第一個字母大寫（可在旁邊的欄位試著輸入）。',
     },
     permissions: {
       title: '各模組權限',

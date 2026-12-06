@@ -33,6 +33,7 @@ export type AuditAction =
   | 'lotUpdate'
   | 'lotResponsible'
   | 'deviceCheckIn'
+  | 'deviceUpdate'
 
 /** Onde a ação foi feita: o módulo, ou "sessao" para entrar/sair. */
 export type AuditWhere = PageId | 'sessao'

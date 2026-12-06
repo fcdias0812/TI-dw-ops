@@ -25,6 +25,30 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.17.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Lista dos equipamentos conferidos: clique em qualquer linha (ou no serial) para abrir o equipamento e corrigir. A situação é recalculada com a lista do cliente, e a alteração fica na auditoria.',
+          en: 'List of checked devices: click any row (or the serial) to open the device and fix it. The status is recalculated against the customer list, and the change is recorded in the audit log.',
+          'zh-TW': '已核對設備清單：點擊任一列（或序號）即可開啟設備並修正。狀態會依客戶清單重新計算，修改也會記錄在稽核中。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'O sistema corrige sozinho o jeito de escrever: serial em maiúsculas, marca só com a primeira letra maiúscula e modelo com cada palavra começando em maiúscula (ao sair do campo e ao salvar).',
+          en: 'The system fixes the way details are written: serial in capitals, brand with only the first letter capitalized and model with every word starting with a capital (when leaving the field and when saving).',
+          'zh-TW': '系統會自動修正寫法：序號全部大寫，品牌只有第一個字母大寫，型號每個單字的第一個字母大寫（離開欄位及儲存時）。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.16.1',
     date: '2026-12-06',
     changes: [

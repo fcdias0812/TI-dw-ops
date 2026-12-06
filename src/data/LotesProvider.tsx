@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { DEVICE_SPECS, REQUIRED_FIELDS, visibleChecks, type DeviceCheck, type DeviceField } from '../config/devices'
+import { DEVICE_SPECS, REQUIRED_FIELDS, formatDeviceField, visibleChecks, type DeviceCheck, type DeviceField } from '../config/devices'
 import { isValidISODate, todayISO } from '../lib/dates'
 import { usePersistentState } from '../lib/use-persistent-state'
 import { useAudit, type AuditChange, type AuditValue } from './audit-context'
@@ -10,6 +10,7 @@ import {
   MIN_ARRIVAL_DATE,
   currentResponsible,
   type Equipamento,
+  type EquipamentoInput,
   type Lote,
   type LoteSpreadsheet,
   type LotesValue,
@@ -17,6 +18,40 @@ import {
 import { UsersContext, useUsers, type UsersValue } from './users-context'
 
 const LOTES_KEY = 'dwops.lotes'
+
+/**
+ * Equipamento como vai ser gravado: só as informações da categoria, já no
+ * jeito certo de escrever (serial em maiúsculas etc.), e só as perguntas que
+ * apareceram (ex.: Modo AHCI só sem senha na BIOS). Sem o obrigatório = null.
+ */
+function cleanDevice(input: EquipamentoInput) {
+  const spec = DEVICE_SPECS[input.category]
+  if (!spec) return null
+  const info: Partial<Record<DeviceField, string>> = {}
+  for (const f of spec.fields) {
+    const v = formatDeviceField(f, input.info[f] ?? '')
+    if (v) info[f] = v
+  }
+  if (spec.fields.some((f) => REQUIRED_FIELDS.includes(f) && !info[f])) return null
+  const checks: Partial<Record<DeviceCheck, boolean>> = {}
+  for (const c of visibleChecks(input.category, input.checks)) checks[c] = input.checks[c] === true
+  return { spec, info, checks }
+}
+
+/** Serial ou IMEI que outro equipamento do lote já usa. */
+function takenBy(equipamentos: Equipamento[], info: Partial<Record<DeviceField, string>>) {
+  return !!findConferido(equipamentos, info.serial ?? '') || (!!info.imei && !!findConferido(equipamentos, info.imei))
+}
+
+/** Linha da lista do cliente pelo serial ou, se não achar, pelo IMEI. */
+function sheetRowOf(sheet: LoteSpreadsheet | undefined, category: EquipamentoInput['category'], info: Partial<Record<DeviceField, string>>) {
+  return findSheetRow(sheet, info.serial ?? '', category) ?? (info.imei ? findSheetRow(sheet, info.imei, category) : undefined)
+}
+
+function sameChecks(a: Partial<Record<DeviceCheck, boolean>>, b: Partial<Record<DeviceCheck, boolean>>) {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)] as DeviceCheck[])
+  return [...keys].every((k) => a[k] === b[k])
+}
 /** Teste de folga: depois de gravar, ainda precisa caber ~1 milhão de caracteres (auditoria e demais dados). */
 const RESERVE_KEY = 'dwops.__reserve'
 const RESERVE_CHARS = 1_000_000
@@ -196,25 +231,12 @@ export function LotesProvider({ children }: { children: ReactNode }) {
       addEquipamento(loteId, input, by) {
         const lote = find(loteId)
         if (!lote) return { ok: false, error: 'notFound' }
-        const spec = DEVICE_SPECS[input.category]
-        if (!spec) return { ok: false, error: 'invalidDevice' }
-        // só as informações da categoria, sem espaços nas pontas
-        const info: Partial<Record<DeviceField, string>> = {}
-        for (const f of spec.fields) {
-          const v = input.info[f]?.trim()
-          if (v) info[f] = v
-        }
-        if (spec.fields.some((f) => REQUIRED_FIELDS.includes(f) && !info[f])) return { ok: false, error: 'invalidDevice' }
-        // só as perguntas que apareceram (ex.: Modo AHCI só com senha na BIOS)
-        const checks: Partial<Record<DeviceCheck, boolean>> = {}
-        for (const c of visibleChecks(input.category, input.checks)) checks[c] = input.checks[c] === true
-        if (findConferido(lote.equipamentos, info.serial ?? '') || (info.imei && findConferido(lote.equipamentos, info.imei))) {
-          return { ok: false, error: 'duplicateDevice' }
-        }
-        const sheet = lote.spreadsheet
-        const row =
-          findSheetRow(sheet, info.serial ?? '', input.category) ?? (info.imei ? findSheetRow(sheet, info.imei, input.category) : undefined)
-        const flag = flagOf(sheet, row)
+        const clean = cleanDevice(input)
+        if (!clean) return { ok: false, error: 'invalidDevice' }
+        const { spec, info, checks } = clean
+        if (takenBy(lote.equipamentos ?? [], info)) return { ok: false, error: 'duplicateDevice' }
+        const row = sheetRowOf(lote.spreadsheet, input.category, info)
+        const flag = flagOf(lote.spreadsheet, row)
         const equipamento: Equipamento = {
           id: crypto.randomUUID(),
           category: input.category,
@@ -238,6 +260,55 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         if (flag) changes.push({ field: 'situation', after: { t: 'flag', v: flag } })
         record({ where: 'lotes', action: 'deviceCheckIn', target: lote.code, changes })
         return { ok: true, value: equipamento }
+      },
+
+      updateEquipamento(loteId, equipamentoId, input) {
+        const lote = find(loteId)
+        const current = lote?.equipamentos?.find((e) => e.id === equipamentoId)
+        if (!lote || !current) return { ok: false, error: 'notFound' }
+        const clean = cleanDevice(input)
+        if (!clean) return { ok: false, error: 'invalidDevice' }
+        const { info, checks } = clean
+        const others = (lote.equipamentos ?? []).filter((e) => e.id !== equipamentoId)
+        if (takenBy(others, info)) return { ok: false, error: 'duplicateDevice' }
+        // com serial/IMEI corrigido, procura de novo na lista do cliente
+        const row = sheetRowOf(lote.spreadsheet, input.category, info)
+        const flag = flagOf(lote.spreadsheet, row)
+
+        const changes: AuditChange[] = []
+        if (current.category !== input.category) {
+          changes.push({ field: 'deviceCategory', before: { t: 'device', v: current.category }, after: { t: 'device', v: input.category } })
+        }
+        const fields = new Set<DeviceField>([...DEVICE_SPECS[current.category].fields, ...clean.spec.fields])
+        for (const f of fields) {
+          const before = current.info[f]
+          const after = info[f]
+          if (before !== after) changes.push({ field: f, before: before ? text(before) : undefined, after: after ? text(after) : undefined })
+        }
+        if (!sameChecks(current.checks, checks)) {
+          changes.push({ field: 'checks', before: { t: 'checks', v: current.checks }, after: { t: 'checks', v: checks } })
+        }
+        if (current.flag !== flag) {
+          changes.push({
+            field: 'situation',
+            before: current.flag ? { t: 'flag', v: current.flag } : undefined,
+            after: flag ? { t: 'flag', v: flag } : undefined,
+          })
+        }
+        if (changes.length === 0) return { ok: true, value: current }
+
+        const updated: Equipamento = { ...current, category: input.category, info, checks }
+        delete updated.flag
+        delete updated.sheetType
+        if (flag) updated.flag = flag
+        if (row) updated.sheetType = row.type
+        const next = lotes.map((l) =>
+          l.id === loteId ? { ...l, equipamentos: (l.equipamentos ?? []).map((e) => (e.id === equipamentoId ? updated : e)) } : l,
+        )
+        if (!fitsStorage(next)) return { ok: false, error: 'storageFull' }
+        setLotes(next)
+        record({ where: 'lotes', action: 'deviceUpdate', target: lote.code, changes })
+        return { ok: true, value: updated }
       },
     }
   }, [lotes, setLotes, record, clientesValue, usersValue])

@@ -10,13 +10,14 @@ import {
   DEVICE_CATEGORIES,
   DEVICE_SPECS,
   REQUIRED_FIELDS,
+  formatDeviceField,
   visibleChecks,
   type DeviceCategory,
   type DeviceCheck,
   type DeviceField,
 } from '../../config/devices'
-import { flagOf } from '../../data/device-lookup'
-import { useLotes, type Lote, type LoteError, type LoteSheetRow } from '../../data/lotes-context'
+import { findSheetRow, flagOf } from '../../data/device-lookup'
+import { useLotes, type Equipamento, type Lote, type LoteError, type LoteSheetRow } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
 
@@ -28,43 +29,57 @@ export interface ScanResult {
   row?: LoteSheetRow
 }
 
-interface EquipamentoDialogProps {
+type EquipamentoDialogProps = {
   lote: Lote
-  scan: ScanResult
   onSaved: (serial: string) => void
-}
+} & (
+  | { /** Equipamento novo, vindo do campo de bipar. */ scan: ScanResult; equipamento?: undefined }
+  | { /** Equipamento já conferido, aberto pela lista para corrigir. */ equipamento: Equipamento; scan?: undefined }
+)
+
+type Info = Partial<Record<DeviceField, string>>
 
 /** Informações iniciais: da lista do cliente, quando achou; senão só o que foi bipado. */
-function initialInfo(scan: ScanResult): Partial<Record<DeviceField, string>> {
+function initialInfo(scan: ScanResult): Info {
   const { row } = scan
-  if (!row) return { serial: scan.value.trim() }
-  return {
-    serial: row.serial ?? '',
-    imei: row.imei ?? '',
-    patrimonio: row.patrimonio ?? '',
-    marca: row.marca ?? '',
-    modelo: row.modelo ?? '',
-    // em "Outros", o tipo escrito na planilha já diz o que é
-    oQueE: scan.category === 'outros' ? row.type : '',
-  }
+  const raw: Info = row
+    ? {
+        serial: row.serial ?? '',
+        imei: row.imei ?? '',
+        patrimonio: row.patrimonio ?? '',
+        marca: row.marca ?? '',
+        modelo: row.modelo ?? '',
+        // em "Outros", o tipo escrito na planilha já diz o que é
+        oQueE: scan.category === 'outros' ? row.type : '',
+      }
+    : { serial: scan.value }
+  // já no jeito certo de escrever (serial em maiúsculas etc.)
+  const info: Info = {}
+  for (const [field, value] of Object.entries(raw) as [DeviceField, string][]) info[field] = formatDeviceField(field, value)
+  return info
 }
 
-/** Janela do equipamento bipado: dados já preenchidos pela lista do cliente, para conferir e salvar. */
-export function EquipamentoDialog({ lote, scan, onSaved }: EquipamentoDialogProps) {
-  const { t } = useI18n()
+/**
+ * Janela do equipamento: no bipar, vem preenchida pela lista do cliente para
+ * conferir e salvar; aberta pela lista, mostra o que foi gravado para corrigir.
+ */
+export function EquipamentoDialog({ lote, scan, equipamento, onSaved }: EquipamentoDialogProps) {
+  const { t, formatDateTime } = useI18n()
   const { user } = useAuth()
-  const { addEquipamento } = useLotes()
+  const { addEquipamento, updateEquipamento } = useLotes()
   const l = t.lotes
   const d = t.devices
 
-  const [category, setCategory] = useState<DeviceCategory>(scan.category)
-  const [info, setInfo] = useState(() => initialInfo(scan))
-  const [checks, setChecks] = useState<Partial<Record<DeviceCheck, boolean>>>({})
+  const [category, setCategory] = useState<DeviceCategory>(equipamento?.category ?? scan!.category)
+  const [info, setInfo] = useState<Info>(() => (equipamento ? { ...equipamento.info } : initialInfo(scan!)))
+  const [checks, setChecks] = useState<Partial<Record<DeviceCheck, boolean>>>(() => ({ ...(equipamento?.checks ?? {}) }))
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<LoteError | null>(null)
 
   const spec = DEVICE_SPECS[category]
-  const flag = flagOf(lote.spreadsheet, scan.row)
+  // situação com o serial/IMEI de agora (muda se ele for corrigido aqui)
+  const row = findSheetRow(lote.spreadsheet, info.serial ?? '', category) ?? (info.imei ? findSheetRow(lote.spreadsheet, info.imei, category) : undefined)
+  const flag = flagOf(lote.spreadsheet, row)
   const missing = (field: DeviceField) => REQUIRED_FIELDS.includes(field) && !info[field]?.trim()
 
   function handleSubmit(e: FormEvent) {
@@ -72,7 +87,10 @@ export function EquipamentoDialog({ lote, scan, onSaved }: EquipamentoDialogProp
     setSubmitted(true)
     setError(null)
     if (!user || spec.fields.some(missing)) return
-    const result = addEquipamento(lote.id, { category, info, checks }, { id: user.id, name: user.name })
+    const input = { category, info, checks }
+    const result = equipamento
+      ? updateEquipamento(lote.id, equipamento.id, input)
+      : addEquipamento(lote.id, input, { id: user.id, name: user.name })
     if (!result.ok) {
       setError(result.error)
       return
@@ -83,17 +101,25 @@ export function EquipamentoDialog({ lote, scan, onSaved }: EquipamentoDialogProp
   const notice = !lote.spreadsheet ? (
     <Alert tone="info">{l.deviceNoSheet}</Alert>
   ) : flag === 'esperado' ? (
-    <Alert tone="success">{fill(l.deviceFound, { type: scan.row?.type || l.emptyType })}</Alert>
+    <Alert tone="success">{fill(l.deviceFound, { type: row?.type || l.emptyType })}</Alert>
   ) : flag === 'foraRecebimento' ? (
-    <Alert tone="warning">{fill(l.deviceOutOfReceipt, { type: scan.row?.type || l.emptyType })}</Alert>
+    <Alert tone="warning">{fill(l.deviceOutOfReceipt, { type: row?.type || l.emptyType })}</Alert>
   ) : (
-    <Alert tone="warning">{l.deviceNotFound}</Alert>
+    <Alert tone="warning">{equipamento ? l.deviceNotInList : l.deviceNotFound}</Alert>
   )
 
   const checkList = visibleChecks(category, checks)
 
   return (
-    <DialogContent title={l.deviceTitle} description={l.deviceDescription} closeLabel={t.versions.close}>
+    <DialogContent
+      title={equipamento ? l.deviceEditTitle : l.deviceTitle}
+      description={
+        equipamento
+          ? fill(l.deviceEditDescription, { name: equipamento.userName, date: formatDateTime(new Date(equipamento.createdAt)) })
+          : l.deviceDescription
+      }
+      closeLabel={t.versions.close}
+    >
       <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
         {notice}
 
@@ -122,6 +148,8 @@ export function EquipamentoDialog({ lote, scan, onSaved }: EquipamentoDialogProp
                 setInfo((prev) => ({ ...prev, [field]: v }))
                 if (error === 'duplicateDevice') setError(null)
               }}
+              // ao sair do campo, o sistema corrige o jeito de escrever
+              onBlur={() => setInfo((prev) => ({ ...prev, [field]: formatDeviceField(field, prev[field] ?? '') }))}
               required={REQUIRED_FIELDS.includes(field)}
               error={submitted && missing(field) ? l.required : undefined}
               className={field === 'oQueE' ? 'sm:col-span-2' : undefined}
@@ -152,12 +180,13 @@ export function EquipamentoDialog({ lote, scan, onSaved }: EquipamentoDialogProp
 
         {error === 'duplicateDevice' && <Alert tone="danger">{l.duplicateOnSave}</Alert>}
         {error === 'storageFull' && <Alert tone="danger">{l.storageFull}</Alert>}
+        {error === 'notFound' && <Alert tone="danger">{l.notFound}</Alert>}
 
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="secondary">{t.common.cancel}</Button>
           </DialogClose>
-          <Button type="submit">{l.saveDevice}</Button>
+          <Button type="submit">{equipamento ? l.save : l.saveDevice}</Button>
         </DialogFooter>
       </form>
     </DialogContent>

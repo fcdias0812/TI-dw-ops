@@ -179,6 +179,7 @@ export const ptBR = {
       lotUpdate: 'Editou o lote {target}',
       lotResponsible: 'Trocou o responsável do lote {target}',
       deviceCheckIn: 'Conferiu um equipamento no lote {target}',
+      deviceUpdate: 'Alterou um equipamento no lote {target}',
     },
     fields: {
       template: 'Planilha',
@@ -305,6 +306,10 @@ export const ptBR = {
     checksTitle: 'Verificações',
     saveDevice: 'Salvar equipamento',
     duplicateOnSave: 'Este serial ou IMEI já foi conferido neste lote.',
+    deviceEditTitle: 'Editar equipamento',
+    deviceEditDescription: 'Conferido por {name} em {date}.',
+    deviceNotInList: 'Não está na lista do cliente. Situação: A mais.',
+    editDevice: 'Editar o equipamento {serial}',
     devicesTitle: 'Equipamentos conferidos',
     devicesCount: '{count} equipamentos',
     devicesCountOne: '1 equipamento',
@@ -654,6 +659,7 @@ export const ptBR = {
       rule3: 'Colunas que se repetem (categoria, marca, situação…) têm filtro com “Todos” e os valores que existem; datas têm filtro de período (de/até). Filtro ligado fica com a borda azul.',
       rule4: 'Embaixo: 10, 25 ou 50 linhas por página, “1–10 de 57” e os botões de página. Mudar a pesquisa, um filtro ou a ordem volta para a primeira página.',
       rule5: 'No celular, os filtros ficam um embaixo do outro e a lista rola para o lado.',
+      rule6: 'Quem pode editar clica em qualquer parte da linha (ou no código) para abrir o item e corrigir; quem só pode ver não abre.',
     },
     scan: {
       title: 'Campo de bipar',
@@ -712,6 +718,9 @@ export const ptBR = {
       rule4: 'A seleção (menu de escolha) serve para trocar um valor direto na linha da tabela, sem abrir janela (ex.: cargo na lista de usuários). Também serve quando há opções demais para o seletor lado a lado. Lista longa rola dentro do menu, sem sair da tela.',
       date: 'Data',
       rule5: 'Data usa o campo de data do navegador, com calendário; a data aparece no formato do computador. Quando não faz sentido data futura (ex.: chegada do lote), ela não é aceita.',
+      autoFormat: 'Modelo',
+      autoFormatHint: 'Corrigido ao sair do campo.',
+      rule6: 'Informações com jeito certo de escrever são corrigidas pelo sistema ao sair do campo e ao salvar: serial em maiúsculas; marca só com a primeira letra maiúscula; modelo com cada palavra começando em maiúscula (experimente digitar no campo ao lado).',
     },
     permissions: {
       title: 'Permissões por módulo',
