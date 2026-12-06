@@ -1,4 +1,4 @@
-import { usesImei, type DeviceCategory, type DeviceFlag } from '../config/devices'
+import type { DeviceFlag } from '../config/devices'
 import type { Equipamento, LoteSheetRow, LoteSpreadsheet } from './lotes-context'
 
 /** Serial/IMEI sem diferença de maiúsculas e espaços (o leitor às vezes manda espaço). */
@@ -32,14 +32,12 @@ export function isReceived(sheet: LoteSpreadsheet, type: string) {
 
 /**
  * Procura o dispositivo na lista do cliente pelo serial; nas categorias com
- * IMEI (celulares e tablets), também pelo IMEI.
+ * IMEI (celulares e tablets, `withImei`), também pelo IMEI.
  */
-export function findSheetRow(sheet: LoteSpreadsheet | undefined, value: string, category: DeviceCategory) {
+export function findSheetRow(sheet: LoteSpreadsheet | undefined, value: string, withImei: boolean) {
   const v = normCode(value)
   if (!sheet || !v) return undefined
-  return (
-    sheet.rows.find((r) => normCode(r.serial) === v) ?? (usesImei(category) ? sheet.rows.find((r) => normCode(r.imei) === v) : undefined)
-  )
+  return sheet.rows.find((r) => normCode(r.serial) === v) ?? (withImei ? sheet.rows.find((r) => normCode(r.imei) === v) : undefined)
 }
 
 /** Situação: na lista e no recebimento = Esperado; fora da lista = A mais; na lista, mas tipo não escolhido = Fora do recebimento. */

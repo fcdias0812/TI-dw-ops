@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
-import type { DeviceCategory, DeviceCheck, DeviceField, DeviceFlag, SheetField } from '../config/devices'
+import type { DeviceField, DeviceFlag, SheetField } from '../config/devices'
+import type { Answers } from './devices-context'
 
 /** Período em que uma pessoa foi responsável pelo lote. */
 export interface ResponsiblePeriod {
@@ -41,24 +42,29 @@ export interface LoteSpreadsheet {
 /** Equipamento conferido (bipado) no lote. */
 export interface Equipamento {
   id: string
-  category: DeviceCategory
+  /** Id da categoria (Cadastros › Dispositivos). */
+  category: string
   /** Informações de texto (só as da categoria). */
   info: Partial<Record<DeviceField, string>>
-  /** Perguntas de Sim ou Não (só as que apareceram). */
-  checks: Partial<Record<DeviceCheck, boolean>>
+  /** Perguntas de Sim ou Não (só as que apareceram): id da pergunta → resposta. */
+  checks: Answers
   /** Situação em relação à lista do cliente; sem planilha no lote = sem situação. */
   flag?: DeviceFlag
   /** Tipo na planilha do cliente, quando foi achado nela. */
   sheetType?: string
+  /** Quando a conferência começou (serial bipado); `createdAt` é quando foi salva. Registros antigos não têm. */
+  startedAt?: string
   createdAt: string
   userId: string
   userName: string
 }
 
 export interface EquipamentoInput {
-  category: DeviceCategory
+  category: string
   info: Partial<Record<DeviceField, string>>
-  checks: Partial<Record<DeviceCheck, boolean>>
+  checks: Answers
+  /** Início da conferência (só ao cadastrar; na correção fica o de antes). */
+  startedAt?: string
 }
 
 /** Lote que chegou na empresa (Operação › Lotes). */

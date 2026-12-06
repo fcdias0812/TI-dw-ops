@@ -1,7 +1,9 @@
 import type { ChangeItem } from '../../components/ui/ChangeList'
 import type { PageId } from '../../config/navigation'
 import type { AuditChange, AuditEntry, AuditField, AuditValue } from '../../data/audit-context'
+import { nameIn, type LocalizedName } from '../../data/devices-context'
 import { dateOnly } from '../../data/lotes-context'
+import { SEED_QUESTIONS, SEED_TYPES } from '../../data/seed-devices'
 import type { I18nValue } from '../../i18n/context'
 import type { Dictionary } from '../../i18n/locales/pt-BR'
 import { fill } from '../../lib/fill'
@@ -12,11 +14,16 @@ function fieldLabel(field: AuditField, t: Dictionary) {
   return t.audit.fields[field as keyof Dictionary['audit']['fields']]
 }
 
-/** Datas no formato do idioma atual (do useI18n). */
-type DateFormats = Pick<I18nValue, 'formatDateTime' | 'formatDate'>
+/** Idioma e datas no formato do idioma atual (do useI18n). */
+type DateFormats = Pick<I18nValue, 'formatDateTime' | 'formatDate' | 'lang'>
+
+// registros antigos guardavam só o id da categoria ou da pergunta (as que vinham com o sistema)
+const seedTypeName = (id: string) => SEED_TYPES.find((x) => x.id === id)?.name
+const seedQuestionText = (id: string) => SEED_QUESTIONS.find((x) => x.id === id)?.text
 
 /** Valor em poucas palavras, no idioma atual. */
 function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats) {
+  const tr = (name: LocalizedName | undefined, fallback: string) => nameIn(name, fmt.lang) || fallback
   switch (value.t) {
     case 'text':
       return value.v
@@ -49,15 +56,25 @@ function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats) {
     case 'list':
       return value.v.length === 0 ? t.audit.emptyList : value.v.join(', ')
     case 'device':
-      return t.devices.categories[value.v]
+      return tr(value.name ?? seedTypeName(value.v), value.v)
     case 'flag':
       return t.devices.flags[value.v]
     case 'checks': {
-      const items = Object.entries(value.v) as [keyof Dictionary['devices']['checks'], boolean][]
+      const items = Object.entries(value.v)
       return items.length === 0
         ? t.audit.emptyList
-        : items.map(([k, v]) => `${t.devices.checks[k]} ${v ? t.common.yes : t.common.no}`).join('; ')
+        : items
+            .map(([k, v]) => `${tr(value.labels?.[k] ?? seedQuestionText(k), k)} ${v ? t.common.yes : t.common.no}`)
+            .join('; ')
     }
+    case 'names':
+      return tr(value.v, '')
+    case 'namesList':
+      return value.v.length === 0 ? t.audit.emptyList : value.v.map((n) => tr(n, '')).join(', ')
+    case 'deviceFields':
+      return value.v.map((f) => t.devices.fields[f]).join(', ')
+    case 'dependsOn':
+      return fill(t.audit.dependsOnItem, { question: tr(value.question, ''), answer: value.when ? t.common.yes : t.common.no })
   }
 }
 

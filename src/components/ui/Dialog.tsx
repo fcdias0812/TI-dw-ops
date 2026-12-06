@@ -6,6 +6,9 @@ import { cn } from '../../lib/cn'
 /**
  * Janela (modal) padrão. Sempre tem título e botão X; fecha com Esc ou
  * clicando fora; o fundo escurece. Teclado e leitor de tela funcionam sozinhos.
+ * Janela protegida (`onCloseRequest`, ex.: conferência com tempo contando):
+ * clicar fora não faz nada, e Esc, X e Cancelar pedem para confirmar antes de
+ * fechar (quem usa abre a confirmação em onCloseRequest).
  * Dois tamanhos (no celular, os dois ocupam a tela menos as margens; o que
  * passar da altura rola dentro da janela):
  *   default → até 768 px: cadastros, edições e configurações
@@ -24,13 +27,25 @@ interface DialogContentProps {
   /** default = cadastro/edição (até 768 px); confirm = confirmação curta (até 512 px). */
   size?: 'default' | 'confirm'
   className?: string
+  /** Janela protegida: clicar fora não fecha; Esc e X chamam esta função (que pede confirmação). */
+  onCloseRequest?: () => void
 }
 
-export function DialogContent({ title, description, closeLabel, children, size = 'default', className }: DialogContentProps) {
+export function DialogContent({ title, description, closeLabel, children, size = 'default', className, onCloseRequest }: DialogContentProps) {
+  const closeClass = '-mr-2 rounded-lg p-1.5 text-subtle transition-colors hover:bg-neutral-soft hover:text-ink'
   return (
     <D.Portal>
       <D.Overlay className="animate-fade fixed inset-0 z-50 bg-black/50" />
       <D.Content
+        onInteractOutside={onCloseRequest ? (e) => e.preventDefault() : undefined}
+        onEscapeKeyDown={
+          onCloseRequest
+            ? (e) => {
+                e.preventDefault()
+                onCloseRequest()
+              }
+            : undefined
+        }
         // ao abrir, o cursor vai para o primeiro campo (se houver), e não para o botão X
         onOpenAutoFocus={(e) => {
           const field = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(
@@ -57,12 +72,15 @@ export function DialogContent({ title, description, closeLabel, children, size =
               <D.Description className="sr-only">{title}</D.Description>
             )}
           </div>
-          <D.Close
-            aria-label={closeLabel}
-            className="-mr-2 rounded-lg p-1.5 text-subtle transition-colors hover:bg-neutral-soft hover:text-ink"
-          >
-            <X className="size-5" aria-hidden />
-          </D.Close>
+          {onCloseRequest ? (
+            <button type="button" aria-label={closeLabel} className={closeClass} onClick={onCloseRequest}>
+              <X className="size-5" aria-hidden />
+            </button>
+          ) : (
+            <D.Close aria-label={closeLabel} className={closeClass}>
+              <X className="size-5" aria-hidden />
+            </D.Close>
+          )}
         </div>
         <div className="overflow-y-auto px-6 py-5">{children}</div>
       </D.Content>

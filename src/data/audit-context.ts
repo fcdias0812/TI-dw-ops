@@ -1,8 +1,9 @@
 import { createContext, useContext } from 'react'
-import type { DeviceCategory, DeviceCheck, DeviceFlag } from '../config/devices'
+import type { DeviceField, DeviceFlag } from '../config/devices'
 import type { PageId } from '../config/navigation'
 import type { Access, BuiltinCargo } from '../config/permissions'
 import type { BuiltinCategory } from './clientes-context'
+import type { LocalizedName } from './devices-context'
 
 /**
  * AUDITORIA — tudo o que alguém faz no sistema fica registrado aqui:
@@ -34,6 +35,15 @@ export type AuditAction =
   | 'lotResponsible'
   | 'deviceCheckIn'
   | 'deviceUpdate'
+  | 'deviceTypeCreate'
+  | 'deviceTypeUpdate'
+  | 'deviceTypeActivate'
+  | 'deviceTypeDeactivate'
+  | 'deviceTypeDelete'
+  | 'questionCreate'
+  | 'questionUpdate'
+  | 'questionMove'
+  | 'questionDelete'
 
 /** Onde a ação foi feita: o módulo, ou "sessao" para entrar/sair. */
 export type AuditWhere = PageId | 'sessao'
@@ -65,6 +75,12 @@ export type AuditField =
   | 'modelo'
   | 'situation'
   | 'checks'
+  | 'questionText'
+  | 'deviceFields'
+  | 'questions'
+  | 'dependsOn'
+  | 'block'
+  | 'position'
   | `perm:${PageId}`
 
 /** Valor guardado como estava na hora (a tela traduz). Senhas nunca são guardadas. */
@@ -83,12 +99,20 @@ export type AuditValue =
   | { t: 'date'; v: string }
   /** Lista de textos (ex.: tipos escolhidos para recebimento). */
   | { t: 'list'; v: string[] }
-  /** Categoria do equipamento. */
-  | { t: 'device'; v: DeviceCategory }
+  /** Categoria do equipamento (nome como estava; registros antigos só têm o id). */
+  | { t: 'device'; v: string; name?: LocalizedName }
   /** Situação do equipamento (Esperado, A mais, Fora do recebimento). */
   | { t: 'flag'; v: DeviceFlag }
   /** Respostas de Sim ou Não do equipamento. */
-  | { t: 'checks'; v: Partial<Record<DeviceCheck, boolean>> }
+  | { t: 'checks'; v: Partial<Record<string, boolean>>; labels?: Record<string, LocalizedName> }
+  /** Nome digitado nos 3 idiomas (categoria, pergunta, bloqueio). */
+  | { t: 'names'; v: LocalizedName }
+  /** Lista de nomes nos 3 idiomas (ex.: perguntas da categoria). */
+  | { t: 'namesList'; v: LocalizedName[] }
+  /** Informações de texto pedidas na conferência. */
+  | { t: 'deviceFields'; v: DeviceField[] }
+  /** Condição da pergunta: só aparece quando outra tem esta resposta. */
+  | { t: 'dependsOn'; question: LocalizedName; when: boolean }
 
 export interface AuditChange {
   field: AuditField

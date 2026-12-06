@@ -25,6 +25,39 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.18.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Nova tela Cadastros › Dispositivos: cadastre e edite as categorias de equipamento recebidas (com as informações pedidas na conferência) e as perguntas de Sim ou Não, com a ordem, quando cada uma aparece e se a resposta Sim é um bloqueio. Nomes nos 3 idiomas; tudo fica na auditoria.',
+          en: 'New screen Master data › Devices: create and edit the equipment categories received (with the information requested in the check-in) and the Yes or No questions, with their order, when each one shows and whether a Yes answer is a lock. Names in the 3 languages; everything is recorded in the audit log.',
+          'zh-TW': '新畫面 基本資料 › 裝置：新增與編輯接收的設備類別（以及點收時需填寫的資訊）和是非題，包括順序、何時顯示，以及回答「是」是否代表鎖定。名稱支援 3 種語言；所有變更都會記錄在稽核中。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Lista de equipamentos do lote: nova coluna Bloqueios (BIOS, Autopilot, iCloud, MDM…), com “—” quando não há nenhum, e filtro por bloqueio ou “Sem bloqueio”. Nova pergunta “Tem MDM?” nas categorias com sistema.',
+          en: 'Batch device list: new Locks column (BIOS, Autopilot, iCloud, MDM…), showing “—” when there is none, and a filter by lock or “No lock”. New question “Has MDM?” in the categories with an operating system.',
+          'zh-TW': '批次設備清單：新增「鎖定」欄（BIOS、Autopilot、iCloud、MDM…），沒有鎖定時顯示「—」，並可依鎖定或「無鎖定」篩選。有作業系統的類別新增問題「有 MDM？」。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Tempo da conferência: ao bipar o serial começa a contar, e termina ao salvar o equipamento (fica guardado para a futura medição de produtividade). Para não perder a conferência, clicar fora da janela não fecha, e Cancelar, X e Esc pedem para confirmar o descarte.',
+          en: 'Check-in time: it starts when the serial is scanned and ends when the device is saved (stored for the future productivity metrics). To avoid losing the check-in, clicking outside the dialog does not close it, and Cancel, X and Esc ask to confirm the discard.',
+          'zh-TW': '點收時間：掃描序號時開始計時，儲存設備時結束（保存供日後的生產力統計使用）。為避免遺失點收，點擊視窗外不會關閉，「取消」、X 和 Esc 會先要求確認捨棄。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.17.0',
     date: '2026-12-06',
     changes: [

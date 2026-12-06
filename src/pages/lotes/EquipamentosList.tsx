@@ -6,6 +6,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge'
 import { RowLink, Table, type Column } from '../../components/ui/Table'
 import { DEVICE_FLAGS, FLAG_TONE, type DeviceFlag } from '../../config/devices'
 import { normCode } from '../../data/device-lookup'
+import { blocksOf, nameIn, useDevices } from '../../data/devices-context'
 import type { Equipamento } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
@@ -15,9 +16,12 @@ import { todayISO } from '../../lib/dates'
 /** Sem valor no filtro (ex.: equipamento sem marca). */
 const EMPTY = '__empty__'
 
-type FilterKey = 'category' | 'marca' | 'modelo' | 'flag' | 'user'
+/** Filtro de bloqueios: equipamento sem nenhum. */
+const NO_BLOCK = '__noBlock__'
 
-const NO_FILTERS: Record<FilterKey, string> = { category: ALL, marca: ALL, modelo: ALL, flag: ALL, user: ALL }
+type FilterKey = 'category' | 'marca' | 'modelo' | 'flag' | 'block' | 'user'
+
+const NO_FILTERS: Record<FilterKey, string> = { category: ALL, marca: ALL, modelo: ALL, flag: ALL, block: ALL, user: ALL }
 
 interface EquipamentosListProps {
   equipamentos: Equipamento[]
@@ -28,8 +32,12 @@ interface EquipamentosListProps {
 /** Lista dos equipamentos conferidos no lote: busca, filtros por coluna, ordenação e páginas. */
 export function EquipamentosList({ equipamentos, onOpen }: EquipamentosListProps) {
   const { t, lang, formatDateTime } = useI18n()
+  const { questions, typeName } = useDevices()
   const l = t.lotes
   const d = t.devices
+  // bloqueios: perguntas marcadas como bloqueio respondidas com Sim (BIOS, iCloud, MDM…)
+  const blocks = (e: Equipamento) => blocksOf(questions, e.checks)
+  const blockLabel = (id: string) => nameIn(questions.find((q) => q.id === id)?.block, lang) || id
 
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState(NO_FILTERS)
@@ -44,17 +52,38 @@ export function EquipamentosList({ equipamentos, onOpen }: EquipamentosListProps
     marca: (e) => e.info.marca ?? '',
     modelo: (e) => e.info.modelo ?? '',
     flag: (e) => e.flag ?? '',
+    // vários bloqueios no mesmo equipamento: o filtro confere um a um (matches)
+    block: (e) =>
+      blocks(e)
+        .map((q) => q.id)
+        .join(' '),
     user: (e) => e.userName,
   }
   const labelOf: Record<FilterKey, (v: string) => string> = {
-    category: (v) => d.categories[v as keyof typeof d.categories] ?? v,
+    category: typeName,
     marca: (v) => v,
     modelo: (v) => v,
     flag: (v) => d.flags[v as DeviceFlag] ?? v,
+    block: blockLabel,
     user: (v) => v,
   }
 
+  function matches(key: FilterKey, e: Equipamento, want: string) {
+    if (key === 'block') {
+      const ids = blocks(e).map((q) => q.id)
+      return want === NO_BLOCK ? ids.length === 0 : ids.includes(want)
+    }
+    const v = valueOf[key](e)
+    return want === EMPTY ? v === '' : v === want
+  }
+
   function options(key: FilterKey) {
+    if (key === 'block') {
+      // na ordem da lista de perguntas; "Sem bloqueio" no fim
+      const used = new Set(equipamentos.flatMap((e) => blocks(e).map((q) => q.id)))
+      const list = questions.filter((q) => used.has(q.id)).map((q) => ({ value: q.id, label: blockLabel(q.id) }))
+      return equipamentos.some((e) => blocks(e).length === 0) ? [...list, { value: NO_BLOCK, label: l.noBlocks }] : list
+    }
     const values = Array.from(new Set(equipamentos.map(valueOf[key])))
     const list = values
       .filter((v) => v !== '')
@@ -103,11 +132,11 @@ export function EquipamentosList({ equipamentos, onOpen }: EquipamentosListProps
       kind: 'text',
       render: (e) => (
         <span className="whitespace-nowrap">
-          {d.categories[e.category]}
+          {typeName(e.category)}
           {e.info.oQueE && <span className="block text-xs text-subtle">{e.info.oQueE}</span>}
         </span>
       ),
-      sortValue: (e) => d.categories[e.category],
+      sortValue: (e) => typeName(e.category),
     },
     { key: 'marca', header: d.fields.marca, kind: 'text', render: (e) => e.info.marca ?? '—', sortValue: (e) => e.info.marca ?? '' },
     { key: 'modelo', header: d.fields.modelo, kind: 'text', render: (e) => e.info.modelo ?? '—', sortValue: (e) => e.info.modelo ?? '' },
@@ -117,6 +146,28 @@ export function EquipamentosList({ equipamentos, onOpen }: EquipamentosListProps
       kind: 'status',
       render: (e) => (e.flag ? <StatusBadge tone={FLAG_TONE[e.flag]} label={d.flags[e.flag]} /> : <span className="text-subtle">—</span>),
       sortValue: (e) => (e.flag ? DEVICE_FLAGS.indexOf(e.flag) : ''),
+    },
+    {
+      key: 'block',
+      header: l.colBlocks,
+      kind: 'status',
+      render: (e) => {
+        const list = blocks(e)
+        return list.length === 0 ? (
+          <span className="text-subtle">—</span>
+        ) : (
+          <span className="flex flex-wrap gap-1">
+            {list.map((q) => (
+              <StatusBadge key={q.id} tone="warning" label={blockLabel(q.id)} />
+            ))}
+          </span>
+        )
+      },
+      // pelos nomes dos bloqueios; sem bloqueio fica junto (vazio)
+      sortValue: (e) =>
+        blocks(e)
+          .map((q) => blockLabel(q.id))
+          .join(', '),
     },
     {
       key: 'createdAt',
@@ -139,9 +190,7 @@ export function EquipamentosList({ equipamentos, onOpen }: EquipamentosListProps
     if (q && ![e.info.serial, e.info.imei, e.info.patrimonio].some((v) => normCode(v).includes(q))) return false
     for (const key of Object.keys(filters) as FilterKey[]) {
       const want = filters[key]
-      if (want === ALL) continue
-      const v = valueOf[key](e)
-      if (want === EMPTY ? v !== '' : v !== want) return false
+      if (want !== ALL && !matches(key, e, want)) return false
     }
     if (range.from || range.to) {
       const day = todayISO(new Date(e.createdAt))
@@ -166,6 +215,7 @@ export function EquipamentosList({ equipamentos, onOpen }: EquipamentosListProps
     marca: d.fields.marca,
     modelo: d.fields.modelo,
     flag: l.colSituation,
+    block: l.colBlocks,
     user: l.colCheckedBy,
   }
 

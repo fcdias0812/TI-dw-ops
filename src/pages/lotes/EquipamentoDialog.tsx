@@ -2,27 +2,20 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../../auth/context'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
-import { DialogClose, DialogContent, DialogFooter } from '../../components/ui/Dialog'
+import { Dialog, DialogClose, DialogContent, DialogFooter } from '../../components/ui/Dialog'
 import { Field } from '../../components/ui/Field'
 import { Select } from '../../components/ui/Select'
 import { YesNoSwitch } from '../../components/ui/YesNoSwitch'
-import {
-  DEVICE_CATEGORIES,
-  DEVICE_SPECS,
-  REQUIRED_FIELDS,
-  formatDeviceField,
-  visibleChecks,
-  type DeviceCategory,
-  type DeviceCheck,
-  type DeviceField,
-} from '../../config/devices'
+import { REQUIRED_FIELDS, formatDeviceField, type DeviceField } from '../../config/devices'
 import { findSheetRow, flagOf } from '../../data/device-lookup'
+import { nameIn, useDevices, visibleQuestions, type Answers } from '../../data/devices-context'
 import { useLotes, type Equipamento, type Lote, type LoteError, type LoteSheetRow } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
 
 export interface ScanResult {
-  category: DeviceCategory
+  /** Id da categoria escolhida ao bipar. */
+  category: string
   /** O que foi digitado/bipado. */
   value: string
   /** Linha da lista do cliente achada pelo serial (ou IMEI). */
@@ -32,6 +25,8 @@ export interface ScanResult {
 type EquipamentoDialogProps = {
   lote: Lote
   onSaved: (serial: string) => void
+  /** Fecha a janela sem salvar (no equipamento novo, depois de confirmar o descarte). */
+  onClose: () => void
 } & (
   | { /** Equipamento novo, vindo do campo de bipar. */ scan: ScanResult; equipamento?: undefined }
   | { /** Equipamento já conferido, aberto pela lista para corrigir. */ equipamento: Equipamento; scan?: undefined }
@@ -40,7 +35,7 @@ type EquipamentoDialogProps = {
 type Info = Partial<Record<DeviceField, string>>
 
 /** Informações iniciais: da lista do cliente, quando achou; senão só o que foi bipado. */
-function initialInfo(scan: ScanResult): Info {
+function initialInfo(scan: ScanResult, fields: DeviceField[]): Info {
   const { row } = scan
   const raw: Info = row
     ? {
@@ -49,8 +44,8 @@ function initialInfo(scan: ScanResult): Info {
         patrimonio: row.patrimonio ?? '',
         marca: row.marca ?? '',
         modelo: row.modelo ?? '',
-        // em "Outros", o tipo escrito na planilha já diz o que é
-        oQueE: scan.category === 'outros' ? row.type : '',
+        // categoria que pergunta "O que é?": o tipo escrito na planilha já diz
+        oQueE: fields.includes('oQueE') ? row.type : '',
       }
     : { serial: scan.value }
   // já no jeito certo de escrever (serial em maiúsculas etc.)
@@ -62,35 +57,48 @@ function initialInfo(scan: ScanResult): Info {
 /**
  * Janela do equipamento: no bipar, vem preenchida pela lista do cliente para
  * conferir e salvar; aberta pela lista, mostra o que foi gravado para corrigir.
+ * Equipamento novo: o tempo da conferência conta de quando a janela abre até
+ * salvar. Por isso a janela é protegida: clicar fora não fecha, e Cancelar, X
+ * e Esc pedem para confirmar o descarte.
  */
-export function EquipamentoDialog({ lote, scan, equipamento, onSaved }: EquipamentoDialogProps) {
-  const { t, formatDateTime } = useI18n()
+export function EquipamentoDialog({ lote, scan, equipamento, onSaved, onClose }: EquipamentoDialogProps) {
+  const { t, lang, formatDateTime } = useI18n()
   const { user } = useAuth()
   const { addEquipamento, updateEquipamento } = useLotes()
+  const { types, questions } = useDevices()
   const l = t.lotes
   const d = t.devices
 
-  const [category, setCategory] = useState<DeviceCategory>(equipamento?.category ?? scan!.category)
-  const [info, setInfo] = useState<Info>(() => (equipamento ? { ...equipamento.info } : initialInfo(scan!)))
-  const [checks, setChecks] = useState<Partial<Record<DeviceCheck, boolean>>>(() => ({ ...(equipamento?.checks ?? {}) }))
+  const [startedAt] = useState(() => new Date().toISOString())
+  const [category, setCategory] = useState(equipamento?.category ?? scan!.category)
+  const [info, setInfo] = useState<Info>(() =>
+    equipamento ? { ...equipamento.info } : initialInfo(scan!, types.find((x) => x.id === scan!.category)?.fields ?? []),
+  )
+  const [checks, setChecks] = useState<Answers>(() => ({ ...(equipamento?.checks ?? {}) }))
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<LoteError | null>(null)
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
 
-  const spec = DEVICE_SPECS[category]
+  const spec = types.find((x) => x.id === category)
+  const fields = spec?.fields ?? []
+  const withImei = fields.includes('imei')
   // situação com o serial/IMEI de agora (muda se ele for corrigido aqui)
-  const row = findSheetRow(lote.spreadsheet, info.serial ?? '', category) ?? (info.imei ? findSheetRow(lote.spreadsheet, info.imei, category) : undefined)
+  const row =
+    findSheetRow(lote.spreadsheet, info.serial ?? '', withImei) ??
+    (info.imei ? findSheetRow(lote.spreadsheet, info.imei, withImei) : undefined)
   const flag = flagOf(lote.spreadsheet, row)
   const missing = (field: DeviceField) => REQUIRED_FIELDS.includes(field) && !info[field]?.trim()
+  // categoria inativa continua aparecendo no equipamento que já era dela
+  const categoryOptions = types.filter((x) => x.active || x.id === category).map((x) => ({ value: x.id, label: nameIn(x.name, lang) }))
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setSubmitted(true)
     setError(null)
-    if (!user || spec.fields.some(missing)) return
-    const input = { category, info, checks }
+    if (!user || !spec || fields.some(missing)) return
     const result = equipamento
-      ? updateEquipamento(lote.id, equipamento.id, input)
-      : addEquipamento(lote.id, input, { id: user.id, name: user.name })
+      ? updateEquipamento(lote.id, equipamento.id, { category, info, checks })
+      : addEquipamento(lote.id, { category, info, checks, startedAt }, { id: user.id, name: user.name })
     if (!result.ok) {
       setError(result.error)
       return
@@ -108,7 +116,9 @@ export function EquipamentoDialog({ lote, scan, equipamento, onSaved }: Equipame
     <Alert tone="warning">{equipamento ? l.deviceNotInList : l.deviceNotFound}</Alert>
   )
 
-  const checkList = visibleChecks(category, checks)
+  const checkList = visibleQuestions(types, questions, category, checks)
+  // equipamento novo: o tempo está contando, então fechar pede confirmação
+  const guarded = !equipamento
 
   return (
     <DialogContent
@@ -119,6 +129,7 @@ export function EquipamentoDialog({ lote, scan, equipamento, onSaved }: Equipame
           : l.deviceDescription
       }
       closeLabel={t.versions.close}
+      onCloseRequest={guarded ? () => setConfirmDiscard(true) : undefined}
     >
       <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
         {notice}
@@ -132,13 +143,13 @@ export function EquipamentoDialog({ lote, scan, equipamento, onSaved }: Equipame
             label={d.category}
             value={category}
             onChange={setCategory}
-            options={DEVICE_CATEGORIES.map((c) => ({ value: c, label: d.categories[c] }))}
+            options={categoryOptions}
             className="h-10 w-full sm:max-w-xs"
           />
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {spec.fields.map((field) => (
+          {fields.map((field) => (
             <Field
               key={field}
               label={d.fields[field]}
@@ -166,12 +177,12 @@ export function EquipamentoDialog({ lote, scan, equipamento, onSaved }: Equipame
               {l.checksTitle}
             </p>
             <div className="flex flex-col divide-y divide-border">
-              {checkList.map((c) => (
+              {checkList.map((q) => (
                 <YesNoSwitch
-                  key={c}
-                  label={d.checks[c]}
-                  checked={checks[c] === true}
-                  onChange={(on) => setChecks((prev) => ({ ...prev, [c]: on }))}
+                  key={q.id}
+                  label={nameIn(q.text, lang)}
+                  checked={checks[q.id] === true}
+                  onChange={(on) => setChecks((prev) => ({ ...prev, [q.id]: on }))}
                 />
               ))}
             </div>
@@ -181,14 +192,35 @@ export function EquipamentoDialog({ lote, scan, equipamento, onSaved }: Equipame
         {error === 'duplicateDevice' && <Alert tone="danger">{l.duplicateOnSave}</Alert>}
         {error === 'storageFull' && <Alert tone="danger">{l.storageFull}</Alert>}
         {error === 'notFound' && <Alert tone="danger">{l.notFound}</Alert>}
+        {error === 'invalidDevice' && <Alert tone="danger">{l.invalidDevice}</Alert>}
 
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="secondary">{t.common.cancel}</Button>
-          </DialogClose>
+          {guarded ? (
+            <Button variant="secondary" onClick={() => setConfirmDiscard(true)}>
+              {t.common.cancel}
+            </Button>
+          ) : (
+            <DialogClose asChild>
+              <Button variant="secondary">{t.common.cancel}</Button>
+            </DialogClose>
+          )}
           <Button type="submit">{equipamento ? l.save : l.saveDevice}</Button>
         </DialogFooter>
       </form>
+
+      <Dialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
+        <DialogContent size="confirm" title={l.discardTitle} closeLabel={t.versions.close}>
+          <p className="text-sm text-muted">{l.discardDescription}</p>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="secondary">{l.discardKeep}</Button>
+            </DialogClose>
+            <Button variant="danger" onClick={onClose}>
+              {l.discardConfirm}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DialogContent>
   )
 }

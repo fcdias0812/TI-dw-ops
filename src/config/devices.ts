@@ -1,89 +1,21 @@
 import type { Tone } from '../components/ui/StatusBadge'
 
 /**
- * Equipamentos conferidos no lote: categorias e as informações de cada uma.
- * Nomes nas telas em t.devices.categories.<id>, t.devices.fields.<campo> e
- * t.devices.checks.<pergunta> (nos 3 idiomas).
+ * Equipamentos conferidos no lote: regras fixas das informações.
+ * As categorias e as perguntas de Sim ou Não são cadastradas em
+ * Cadastros › Dispositivos (dados em src/data/devices-context.ts).
+ * Nomes das informações nas telas em t.devices.fields.<campo> (nos 3 idiomas).
  */
-export const DEVICE_CATEGORIES = [
-  'notebook',
-  'macbook',
-  'celular',
-  'iphone',
-  'tabletAndroid',
-  'ipad',
-  'monitor',
-  'dock',
-  'carregador',
-  'teclado',
-  'mouse',
-  'fone',
-  'headphone',
-  'headset',
-  'outros',
-] as const
-export type DeviceCategory = (typeof DEVICE_CATEGORIES)[number]
 
 /** Informações de texto, na ordem em que aparecem. */
-export type DeviceField = 'oQueE' | 'imei' | 'serial' | 'patrimonio' | 'marca' | 'modelo'
+export const DEVICE_FIELDS = ['oQueE', 'imei', 'serial', 'patrimonio', 'marca', 'modelo'] as const
+export type DeviceField = (typeof DEVICE_FIELDS)[number]
 
-/** Perguntas de Sim ou Não. */
-export type DeviceCheck =
-  'liga' | 'senhaBios' | 'serialBiosConfere' | 'modoAhci' | 'secureBootDesativado' | 'autopilot' | 'serialSistemaConfere' | 'bloqueioIcloud'
+/** O serial é a chave do equipamento: toda categoria pede. */
+export const ALWAYS_FIELDS: DeviceField[] = ['serial']
 
-interface DeviceSpec {
-  fields: DeviceField[]
-  checks: DeviceCheck[]
-}
-
-const BASIC: DeviceField[] = ['serial', 'patrimonio', 'marca', 'modelo']
-const PHONE: DeviceField[] = ['imei', ...BASIC]
-
-const ANDROID: DeviceSpec = { fields: PHONE, checks: ['liga'] }
-const APPLE_MOBILE: DeviceSpec = { fields: PHONE, checks: ['liga', 'bloqueioIcloud'] }
-const ACCESSORY: DeviceSpec = { fields: BASIC, checks: [] }
-
-export const DEVICE_SPECS: Record<DeviceCategory, DeviceSpec> = {
-  notebook: {
-    fields: BASIC,
-    checks: ['liga', 'senhaBios', 'serialBiosConfere', 'modoAhci', 'secureBootDesativado', 'autopilot'],
-  },
-  macbook: { fields: BASIC, checks: ['liga', 'serialSistemaConfere', 'bloqueioIcloud'] },
-  celular: ANDROID,
-  iphone: APPLE_MOBILE,
-  tabletAndroid: ANDROID,
-  ipad: APPLE_MOBILE,
-  monitor: ACCESSORY,
-  dock: ACCESSORY,
-  carregador: ACCESSORY,
-  teclado: ACCESSORY,
-  mouse: ACCESSORY,
-  fone: ACCESSORY,
-  headphone: ACCESSORY,
-  headset: ACCESSORY,
-  outros: { fields: ['oQueE', ...BASIC], checks: [] },
-}
-
-/** Pergunta que só aparece conforme a resposta de outra (ex.: só quando o notebook não tem senha na BIOS). */
-export const CHECK_DEPENDS_ON: Partial<Record<DeviceCheck, { check: DeviceCheck; when: boolean }>> = {
-  serialBiosConfere: { check: 'senhaBios', when: false },
-  modoAhci: { check: 'senhaBios', when: false },
-  secureBootDesativado: { check: 'senhaBios', when: false },
-}
-
-/** Obrigatórios: categoria e serial; IMEI nos celulares/tablets; "O que é?" em Outros. */
+/** Obrigatórios quando a categoria pede: serial; IMEI; "O que é?". */
 export const REQUIRED_FIELDS: DeviceField[] = ['serial', 'imei', 'oQueE']
-
-/** Categorias em que o campo de bipar aceita também o IMEI. */
-export const usesImei = (category: DeviceCategory) => DEVICE_SPECS[category].fields.includes('imei')
-
-/** Perguntas que aparecem agora, conforme as respostas (ex.: Modo AHCI só sem senha na BIOS; sem resposta = Não). */
-export function visibleChecks(category: DeviceCategory, answers: Partial<Record<DeviceCheck, boolean>>) {
-  return DEVICE_SPECS[category].checks.filter((c) => {
-    const dep = CHECK_DEPENDS_ON[c]
-    return !dep || (answers[dep.check] === true) === dep.when
-  })
-}
 
 /** Informações da planilha do cliente que preenchem o equipamento. */
 export const SHEET_FIELDS = ['serial', 'imei', 'patrimonio', 'marca', 'modelo'] as const

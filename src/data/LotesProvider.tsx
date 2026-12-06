@@ -1,9 +1,19 @@
 import { useMemo, type ReactNode } from 'react'
-import { DEVICE_SPECS, REQUIRED_FIELDS, formatDeviceField, visibleChecks, type DeviceCheck, type DeviceField } from '../config/devices'
+import { REQUIRED_FIELDS, formatDeviceField, type DeviceField } from '../config/devices'
 import { isValidISODate, todayISO } from '../lib/dates'
 import { usePersistentState } from '../lib/use-persistent-state'
 import { useAudit, type AuditChange, type AuditValue } from './audit-context'
 import { ClientesContext, useClientes, type ClientesValue } from './clientes-context'
+import {
+  DevicesContext,
+  useDevices,
+  visibleQuestions,
+  type Answers,
+  type DeviceQuestion,
+  type DeviceType,
+  type DevicesValue,
+  type LocalizedName,
+} from './devices-context'
 import { findConferido, findSheetRow, flagOf, normType } from './device-lookup'
 import {
   LotesContext,
@@ -24,8 +34,8 @@ const LOTES_KEY = 'dwops.lotes'
  * jeito certo de escrever (serial em maiúsculas etc.), e só as perguntas que
  * apareceram (ex.: Modo AHCI só sem senha na BIOS). Sem o obrigatório = null.
  */
-function cleanDevice(input: EquipamentoInput) {
-  const spec = DEVICE_SPECS[input.category]
+function cleanDevice(types: DeviceType[], questions: DeviceQuestion[], input: EquipamentoInput) {
+  const spec = types.find((t) => t.id === input.category)
   if (!spec) return null
   const info: Partial<Record<DeviceField, string>> = {}
   for (const f of spec.fields) {
@@ -33,8 +43,8 @@ function cleanDevice(input: EquipamentoInput) {
     if (v) info[f] = v
   }
   if (spec.fields.some((f) => REQUIRED_FIELDS.includes(f) && !info[f])) return null
-  const checks: Partial<Record<DeviceCheck, boolean>> = {}
-  for (const c of visibleChecks(input.category, input.checks)) checks[c] = input.checks[c] === true
+  const checks: Answers = {}
+  for (const q of visibleQuestions(types, questions, input.category, input.checks)) checks[q.id] = input.checks[q.id] === true
   return { spec, info, checks }
 }
 
@@ -44,12 +54,12 @@ function takenBy(equipamentos: Equipamento[], info: Partial<Record<DeviceField, 
 }
 
 /** Linha da lista do cliente pelo serial ou, se não achar, pelo IMEI. */
-function sheetRowOf(sheet: LoteSpreadsheet | undefined, category: EquipamentoInput['category'], info: Partial<Record<DeviceField, string>>) {
-  return findSheetRow(sheet, info.serial ?? '', category) ?? (info.imei ? findSheetRow(sheet, info.imei, category) : undefined)
+function sheetRowOf(sheet: LoteSpreadsheet | undefined, withImei: boolean, info: Partial<Record<DeviceField, string>>) {
+  return findSheetRow(sheet, info.serial ?? '', withImei) ?? (info.imei ? findSheetRow(sheet, info.imei, withImei) : undefined)
 }
 
-function sameChecks(a: Partial<Record<DeviceCheck, boolean>>, b: Partial<Record<DeviceCheck, boolean>>) {
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)] as DeviceCheck[])
+function sameChecks(a: Answers, b: Answers) {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
   return [...keys].every((k) => a[k] === b[k])
 }
 /** Teste de folga: depois de gravar, ainda precisa caber ~1 milhão de caracteres (auditoria e demais dados). */
@@ -107,11 +117,26 @@ export function LotesProvider({ children }: { children: ReactNode }) {
   const { record } = useAudit()
   const clientesValue = useClientes()
   const usersValue = useUsers()
+  const devicesValue = useDevices()
   const [lotes, setLotes] = usePersistentState<Lote[]>(LOTES_KEY, [])
 
   const value = useMemo<LotesValue>(() => {
     const { clientes } = clientesValue
     const { users } = usersValue
+    const { types, questions } = devicesValue
+    // nomes como estão agora, guardados na auditoria (a categoria ou a pergunta pode mudar depois)
+    const deviceValue = (id: string): AuditValue => {
+      const name = types.find((t) => t.id === id)?.name
+      return name ? { t: 'device', v: id, name } : { t: 'device', v: id }
+    }
+    const checksValue = (v: Answers): AuditValue => {
+      const labels: Record<string, LocalizedName> = {}
+      for (const id of Object.keys(v)) {
+        const q = questions.find((x) => x.id === id)
+        if (q) labels[id] = q.text
+      }
+      return { t: 'checks', v, labels }
+    }
     const find = (id: string) => lotes.find((l) => l.id === id)
     const codeTaken = (code: string, exceptId?: string) => lotes.some((l) => l.id !== exceptId && plain(l.code) === plain(code))
     const clienteName = (id: string) => clientes.find((c) => c.id === id)?.name ?? id
@@ -231,11 +256,11 @@ export function LotesProvider({ children }: { children: ReactNode }) {
       addEquipamento(loteId, input, by) {
         const lote = find(loteId)
         if (!lote) return { ok: false, error: 'notFound' }
-        const clean = cleanDevice(input)
+        const clean = cleanDevice(types, questions, input)
         if (!clean) return { ok: false, error: 'invalidDevice' }
         const { spec, info, checks } = clean
         if (takenBy(lote.equipamentos ?? [], info)) return { ok: false, error: 'duplicateDevice' }
-        const row = sheetRowOf(lote.spreadsheet, input.category, info)
+        const row = sheetRowOf(lote.spreadsheet, spec.fields.includes('imei'), info)
         const flag = flagOf(lote.spreadsheet, row)
         const equipamento: Equipamento = {
           id: crypto.randomUUID(),
@@ -244,6 +269,7 @@ export function LotesProvider({ children }: { children: ReactNode }) {
           checks,
           ...(flag ? { flag } : {}),
           ...(row ? { sheetType: row.type } : {}),
+          ...(input.startedAt ? { startedAt: input.startedAt } : {}),
           createdAt: new Date().toISOString(),
           userId: by.id,
           userName: by.name,
@@ -251,12 +277,12 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         const next = lotes.map((l) => (l.id === loteId ? { ...l, equipamentos: [...(l.equipamentos ?? []), equipamento] } : l))
         if (!fitsStorage(next)) return { ok: false, error: 'storageFull' }
         setLotes(next)
-        const changes: AuditChange[] = [{ field: 'deviceCategory', after: { t: 'device', v: input.category } }]
+        const changes: AuditChange[] = [{ field: 'deviceCategory', after: deviceValue(input.category) }]
         for (const f of spec.fields) {
           const v = info[f]
           if (v) changes.push({ field: f, after: text(v) })
         }
-        if (Object.keys(checks).length > 0) changes.push({ field: 'checks', after: { t: 'checks', v: checks } })
+        if (Object.keys(checks).length > 0) changes.push({ field: 'checks', after: checksValue(checks) })
         if (flag) changes.push({ field: 'situation', after: { t: 'flag', v: flag } })
         record({ where: 'lotes', action: 'deviceCheckIn', target: lote.code, changes })
         return { ok: true, value: equipamento }
@@ -266,27 +292,28 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         const lote = find(loteId)
         const current = lote?.equipamentos?.find((e) => e.id === equipamentoId)
         if (!lote || !current) return { ok: false, error: 'notFound' }
-        const clean = cleanDevice(input)
+        const clean = cleanDevice(types, questions, input)
         if (!clean) return { ok: false, error: 'invalidDevice' }
         const { info, checks } = clean
         const others = (lote.equipamentos ?? []).filter((e) => e.id !== equipamentoId)
         if (takenBy(others, info)) return { ok: false, error: 'duplicateDevice' }
         // com serial/IMEI corrigido, procura de novo na lista do cliente
-        const row = sheetRowOf(lote.spreadsheet, input.category, info)
+        const row = sheetRowOf(lote.spreadsheet, clean.spec.fields.includes('imei'), info)
         const flag = flagOf(lote.spreadsheet, row)
 
         const changes: AuditChange[] = []
         if (current.category !== input.category) {
-          changes.push({ field: 'deviceCategory', before: { t: 'device', v: current.category }, after: { t: 'device', v: input.category } })
+          changes.push({ field: 'deviceCategory', before: deviceValue(current.category), after: deviceValue(input.category) })
         }
-        const fields = new Set<DeviceField>([...DEVICE_SPECS[current.category].fields, ...clean.spec.fields])
+        // informações que estavam gravadas e as que a categoria pede agora
+        const fields = new Set<DeviceField>([...(Object.keys(current.info) as DeviceField[]), ...clean.spec.fields])
         for (const f of fields) {
           const before = current.info[f]
           const after = info[f]
           if (before !== after) changes.push({ field: f, before: before ? text(before) : undefined, after: after ? text(after) : undefined })
         }
         if (!sameChecks(current.checks, checks)) {
-          changes.push({ field: 'checks', before: { t: 'checks', v: current.checks }, after: { t: 'checks', v: checks } })
+          changes.push({ field: 'checks', before: checksValue(current.checks), after: checksValue(checks) })
         }
         if (current.flag !== flag) {
           changes.push({
@@ -311,7 +338,7 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         return { ok: true, value: updated }
       },
     }
-  }, [lotes, setLotes, record, clientesValue, usersValue])
+  }, [lotes, setLotes, record, clientesValue, usersValue, devicesValue])
 
   // Clientes e Usuários "sabendo" dos lotes (as telas usam useClientes/useUsers como sempre)
   const clientesWithLots = useMemo<ClientesValue>(() => {
@@ -333,10 +360,27 @@ export function LotesProvider({ children }: { children: ReactNode }) {
     }
   }, [usersValue, lotes])
 
+  // Dispositivos "sabendo" dos lotes: categoria com equipamento conferido não é excluída,
+  // nem pergunta já respondida
+  const devicesWithLots = useMemo<DevicesValue>(() => {
+    const typeInUse = (id: string) => lotes.some((l) => l.equipamentos?.some((e) => e.category === id))
+    const questionInUse = (id: string) =>
+      devicesValue.questionInUse(id) || lotes.some((l) => l.equipamentos?.some((e) => e.checks[id] !== undefined))
+    return {
+      ...devicesValue,
+      typeInUse,
+      questionInUse,
+      removeType: (id) => (typeInUse(id) ? { ok: false, error: 'inUse' } : devicesValue.removeType(id)),
+      removeQuestion: (id) => (questionInUse(id) ? { ok: false, error: 'inUse' } : devicesValue.removeQuestion(id)),
+    }
+  }, [devicesValue, lotes])
+
   return (
     <ClientesContext.Provider value={clientesWithLots}>
       <UsersContext.Provider value={usersWithLots}>
-        <LotesContext.Provider value={value}>{children}</LotesContext.Provider>
+        <DevicesContext.Provider value={devicesWithLots}>
+          <LotesContext.Provider value={value}>{children}</LotesContext.Provider>
+        </DevicesContext.Provider>
       </UsersContext.Provider>
     </ClientesContext.Provider>
   )

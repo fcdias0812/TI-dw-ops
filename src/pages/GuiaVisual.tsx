@@ -39,6 +39,7 @@ import { FileCard, FileDrop, FilePickButton } from '../components/ui/FileDrop'
 import { ALL, DateRangeFilter, FilterBar, FilterSelect } from '../components/ui/Filters'
 import { Flag } from '../components/ui/Flag'
 import { ItemHeader } from '../components/ui/ItemHeader'
+import { LocalizedFields } from '../components/ui/LocalizedFields'
 import { LockToggle } from '../components/ui/LockToggle'
 import { Logo } from '../components/ui/Logo'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../components/ui/Menu'
@@ -58,6 +59,7 @@ import { YesNoSwitch } from '../components/ui/YesNoSwitch'
 import { APP_NAME } from '../config/app'
 import { DEVICE_FLAGS, FLAG_TONE, formatDeviceField } from '../config/devices'
 import { BUILTIN_CARGOS, type Access, type BuiltinCargo } from '../config/permissions'
+import type { LocalizedName } from '../data/devices-context'
 import { APP_VERSION } from '../config/versions'
 import { LANGUAGES, useI18n } from '../i18n/context'
 import { pageOf, sortRows, type PageSize, type SortState } from '../lib/list'
@@ -201,6 +203,9 @@ export function GuiaVisual() {
   const [samplePageSize, setSamplePageSize] = useState<PageSize>(10)
   const [sampleYesNo, setSampleYesNo] = useState({ q1: true, q2: false, q3: false })
   const [sampleModel, setSampleModel] = useState('latitude 5420')
+  const [sampleName, setSampleName] = useState<LocalizedName>({ 'pt-BR': 'Notebook', en: 'Laptop', 'zh-TW': '' })
+  const [guardedOpen, setGuardedOpen] = useState(false)
+  const [guardedConfirm, setGuardedConfirm] = useState(false)
   const [scanKind, setScanKind] = useState('1')
   const [scanValue, setScanValue] = useState('')
   const [scanResult, setScanResult] = useState<{ error?: string; found?: string }>({})
@@ -621,7 +626,12 @@ export function GuiaVisual() {
             <StatusBadge key={f} tone={FLAG_TONE[f]} label={t.devices.flags[f]} />
           ))}
         </div>
-        <Rules items={[g.flags.rule1, g.flags.rule2, g.flags.rule3]} />
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium text-ink">{t.lotes.colBlocks}:</span>
+          <StatusBadge tone="warning" label={g.flags.blocksSample} />
+          <StatusBadge tone="warning" label={g.flags.blocksSample2} />
+        </div>
+        <Rules items={[g.flags.rule1, g.flags.rule2, g.flags.rule3, g.flags.rule4]} />
       </Section>
 
       {/* TRAVA */}
@@ -708,6 +718,9 @@ export function GuiaVisual() {
             className="w-full max-w-md"
           />
         </div>
+        <div className="mt-4">
+          <LocalizedFields label={g.form.localized} value={sampleName} onChange={setSampleName} required hint={t.dispositivos.nameHint} />
+        </div>
         <div className="mt-4 flex flex-col items-start gap-1.5">
           <span className="text-sm font-medium text-ink">{g.form.select}</span>
           <Select<BuiltinCargo>
@@ -717,7 +730,7 @@ export function GuiaVisual() {
             options={BUILTIN_CARGOS.map((r) => ({ value: r, label: t.roles[r] }))}
           />
         </div>
-        <Rules items={[g.form.rule1, g.form.rule2, g.form.rule3, g.form.rule4, g.form.rule5, g.form.rule6]} />
+        <Rules items={[g.form.rule1, g.form.rule2, g.form.rule3, g.form.rule4, g.form.rule5, g.form.rule6, g.form.rule7]} />
       </Section>
 
       {/* PERMISSÕES POR MÓDULO */}
@@ -873,35 +886,77 @@ export function GuiaVisual() {
 
       {/* JANELA (MODAL) */}
       <Section title={g.dialog.title} description={g.dialog.description}>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button variant="secondary">{g.dialog.trigger}</Button>
-          </DialogTrigger>
-          <DialogContent title={g.dialog.sampleTitle} description={g.dialog.sampleDescription} closeLabel={t.versions.close}>
-            <p className="text-sm text-muted">{g.dialog.sampleBody}</p>
-          </DialogContent>
-        </Dialog>
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button variant="secondary" className="ml-3" icon={<Trash2 className="size-4" aria-hidden />}>
-              {g.dialog.confirmTrigger}
-            </Button>
-          </DialogTrigger>
-          <DialogContent size="confirm" title={t.users.removeTitle} closeLabel={t.versions.close}>
-            <p className="text-sm text-muted">{g.dialog.confirmText}</p>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="secondary">{t.common.cancel}</Button>
-              </DialogClose>
-              <DialogClose asChild>
-                <Button variant="danger" icon={<Trash2 className="size-4" aria-hidden />}>
-                  {g.buttons.danger}
+        <div className="flex flex-wrap gap-3">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="secondary">{g.dialog.trigger}</Button>
+            </DialogTrigger>
+            <DialogContent title={g.dialog.sampleTitle} description={g.dialog.sampleDescription} closeLabel={t.versions.close}>
+              <p className="text-sm text-muted">{g.dialog.sampleBody}</p>
+            </DialogContent>
+          </Dialog>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="secondary" icon={<Trash2 className="size-4" aria-hidden />}>
+                {g.dialog.confirmTrigger}
+              </Button>
+            </DialogTrigger>
+            <DialogContent size="confirm" title={t.users.removeTitle} closeLabel={t.versions.close}>
+              <p className="text-sm text-muted">{g.dialog.confirmText}</p>
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="secondary">{t.common.cancel}</Button>
+                </DialogClose>
+                <DialogClose asChild>
+                  <Button variant="danger" icon={<Trash2 className="size-4" aria-hidden />}>
+                    {g.buttons.danger}
+                  </Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={guardedOpen} onOpenChange={setGuardedOpen}>
+            <DialogTrigger asChild>
+              <Button variant="secondary">{g.dialog.guardedTrigger}</Button>
+            </DialogTrigger>
+            <DialogContent
+              title={g.dialog.guardedTitle}
+              description={g.dialog.sampleDescription}
+              closeLabel={t.versions.close}
+              onCloseRequest={() => setGuardedConfirm(true)}
+            >
+              <p className="text-sm text-muted">{g.dialog.guardedBody}</p>
+              <DialogFooter>
+                <Button variant="secondary" onClick={() => setGuardedConfirm(true)}>
+                  {t.common.cancel}
                 </Button>
-              </DialogClose>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-        <Rules items={[g.dialog.rule1, g.dialog.rule2, g.dialog.rule3, g.dialog.rule4]} />
+                <DialogClose asChild>
+                  <Button>{t.lotes.saveDevice}</Button>
+                </DialogClose>
+              </DialogFooter>
+              <Dialog open={guardedConfirm} onOpenChange={setGuardedConfirm}>
+                <DialogContent size="confirm" title={g.dialog.guardedConfirmTitle} closeLabel={t.versions.close}>
+                  <p className="text-sm text-muted">{g.dialog.guardedConfirmText}</p>
+                  <DialogFooter>
+                    <DialogClose asChild>
+                      <Button variant="secondary">{g.dialog.guardedKeep}</Button>
+                    </DialogClose>
+                    <Button
+                      variant="danger"
+                      onClick={() => {
+                        setGuardedConfirm(false)
+                        setGuardedOpen(false)
+                      }}
+                    >
+                      {g.dialog.guardedDiscard}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </DialogContent>
+          </Dialog>
+        </div>
+        <Rules items={[g.dialog.rule1, g.dialog.rule2, g.dialog.rule3, g.dialog.rule4, g.dialog.rule5]} />
       </Section>
 
       {/* TEMA E IDIOMA (FORA DO MENU) */}

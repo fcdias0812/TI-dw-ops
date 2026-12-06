@@ -11,6 +11,7 @@ import { Auditoria } from '../../pages/auditoria/Auditoria'
 import { Cargos } from '../../pages/cargos/Cargos'
 import { CategoriasClientes } from '../../pages/categorias-clientes/CategoriasClientes'
 import { Clientes } from '../../pages/clientes/Clientes'
+import { Dispositivos } from '../../pages/dispositivos/Dispositivos'
 import { Inicio } from '../../pages/Inicio'
 import { LoteDetalhe } from '../../pages/lotes/LoteDetalhe'
 import { Lotes } from '../../pages/lotes/Lotes'
@@ -133,6 +134,7 @@ export function AppShell() {
                 ))}
               {current === 'clientes' && <Clientes editable={editable} />}
               {current === 'categoriasClientes' && <CategoriasClientes editable={editable} />}
+              {current === 'dispositivos' && <Dispositivos editable={editable} />}
               {current === 'usuarios' && <Usuarios editable={editable} />}
               {current === 'cargos' && <Cargos editable={editable} />}
               {current === 'auditoria' && <Auditoria />}

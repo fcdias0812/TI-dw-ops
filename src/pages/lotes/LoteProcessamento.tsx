@@ -4,9 +4,9 @@ import { Card, CardHeader } from '../../components/ui/Card'
 import { Dialog } from '../../components/ui/Dialog'
 import { ScanField } from '../../components/ui/ScanField'
 import { Timeline } from '../../components/ui/Timeline'
-import { DEVICE_CATEGORIES, usesImei, type DeviceCategory } from '../../config/devices'
 import { PROCESSING_STAGES } from '../../config/processing'
 import { findConferido, findSheetRow } from '../../data/device-lookup'
+import { nameIn, useDevices } from '../../data/devices-context'
 import type { Equipamento, Lote } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
@@ -24,10 +24,15 @@ interface LoteProcessamentoProps {
  * o campo de bipar e a lista de equipamentos conferidos.
  */
 export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
-  const { t, formatNumber } = useI18n()
+  const { t, lang, formatNumber } = useI18n()
+  const { types } = useDevices()
   const l = t.lotes
   const d = t.devices
-  const [category, setCategory] = useState<DeviceCategory>('notebook')
+  // só as categorias ativas aparecem para bipar
+  const activeTypes = types.filter((x) => x.active)
+  const [chosen, setCategory] = useState('notebook')
+  const category = activeTypes.some((x) => x.id === chosen) ? chosen : (activeTypes[0]?.id ?? '')
+  const withImei = !!activeTypes.find((x) => x.id === category)?.fields.includes('imei')
   const [value, setValue] = useState('')
   const [scanError, setScanError] = useState<string>()
   const [scan, setScan] = useState<ScanResult | null>(null)
@@ -44,6 +49,10 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
       setScanError(l.scanEmpty)
       return
     }
+    if (!category) {
+      setScanError(l.noActiveCategory)
+      return
+    }
     if (findConferido(equipamentos, code)) {
       setScanError(fill(l.duplicate, { value: code }))
       return
@@ -52,7 +61,7 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
     setScan({
       category,
       value: code,
-      row: findSheetRow(lote.spreadsheet, code, category),
+      row: findSheetRow(lote.spreadsheet, code, withImei),
     })
   }
 
@@ -82,11 +91,8 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
               kindLabel={d.category}
               kind={category}
               onKindChange={setCategory}
-              kindOptions={DEVICE_CATEGORIES.map((c) => ({
-                value: c,
-                label: d.categories[c],
-              }))}
-              label={usesImei(category) ? l.scanLabelImei : l.scanLabel}
+              kindOptions={activeTypes.map((x) => ({ value: x.id, label: nameIn(x.name, lang) }))}
+              label={withImei ? l.scanLabelImei : l.scanLabel}
               value={value}
               onValueChange={(v) => {
                 setValue(v)
@@ -120,6 +126,7 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
             key={`${scan.category}|${scan.value}`}
             lote={lote}
             scan={scan}
+            onClose={closeDialog}
             onSaved={(serial) => {
               setValue('')
               setSaved(serial)
@@ -135,6 +142,7 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
             key={editing.id}
             lote={lote}
             equipamento={editing}
+            onClose={() => setEditing(null)}
             onSaved={(serial) => {
               setSaved(serial)
               setEditing(null)
