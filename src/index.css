@@ -60,13 +60,13 @@
   --color-neutral-ink: #344054;
 
   /* menu lateral (verde da marca) */
-  --color-sidebar: #c4e4cf;
-  --color-sidebar-hover: #b3dbc1;
-  --color-sidebar-active: #a6d3b6;
-  --color-sidebar-border: #a9d4b8;
-  --color-sidebar-ink: #0b3d24;
-  --color-sidebar-muted: #1d5a3a;
-  --color-sidebar-accent: #1b6e45;
+  --color-sidebar: #0e3b26;
+  --color-sidebar-hover: #134a31;
+  --color-sidebar-active: #18573a;
+  --color-sidebar-border: #1c4a34;
+  --color-sidebar-ink: #ffffff;
+  --color-sidebar-muted: #cfe0d6;
+  --color-sidebar-accent: #c5e03a;
 
   /* fundo escuro fixo (igual nos dois temas): vitrine do logo branco */
   --color-night: #101828;
@@ -115,10 +115,10 @@
   --color-neutral-soft: #22262f;
   --color-neutral-ink: #cecfd2;
 
-  --color-sidebar: #10241a;
-  --color-sidebar-hover: #173326;
-  --color-sidebar-active: #1d3f2f;
-  --color-sidebar-border: #1f3a2c;
+  --color-sidebar: #0a2219;
+  --color-sidebar-hover: #103124;
+  --color-sidebar-active: #16402f;
+  --color-sidebar-border: #1a3a2b;
   --color-sidebar-ink: #ffffff;
   --color-sidebar-muted: #c2d6cb;
   --color-sidebar-accent: #c5e03a;

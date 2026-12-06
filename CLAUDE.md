@@ -57,8 +57,23 @@ O sistema tem português (`pt-BR`, fonte), inglês (`en`) e mandarim tradicional
 fixo em tela: todo texto novo entra em `src/i18n/locales/` nos 3 arquivos (o TypeScript acusa chave
 faltando). Datas e números sempre por `formatDateTime` / `formatDate` / `formatNumber` do `useI18n()`.
 
-## 4. Jeito de trabalhar
+## 4. Módulos, categorias e perfis
+
+- O menu lateral é separado por **categorias** (`src/config/navigation.ts`). Todo módulo novo entra numa
+  categoria — pergunte ao usuário qual, se ele não disser. Nome da categoria em `nav.categories.<id>` e
+  título/descrição da tela em `pages.<id>`, nos 3 idiomas.
+- Perfis de acesso (`src/config/permissions.ts`): `admin` (Administrador), `tecnico` (Técnico), `leitura`
+  (Leitura). O item do menu declara `roles` quando é restrito; categoria sem item visível some do menu, e a
+  tela mostra "Acesso restrito" se aberta por quem não pode.
+- Usuários (`src/data/`): ainda sem servidor, ficam no navegador (localStorage) com a senha em hash. Os
+  usuários de exemplo e a senha inicial estão em `src/data/seed-users.ts`. Quando houver servidor, só a
+  camada `src/data/` muda.
+
+## 5. Jeito de trabalhar
 
 O usuário conta as funcionalidades aos poucos. Pergunte só o mínimo para a tela da vez e construa; não
 invente funcionalidade que ele não pediu. Antes de entregar: `npm run build` e `npm run lint` sem erro, e
-conferir a tela no navegador (tema claro e escuro).
+abrir no navegador **toda tela que a mudança tocou** — inclusive o Guia visual — no tema claro e no escuro.
+
+Se o navegador mostrar algo antigo ou uma tela em branco depois de editar arquivos, o servidor de
+desenvolvimento pode não ter percebido a alteração: reinicie o `npm run dev` antes de procurar outro erro.

@@ -1,6 +1,9 @@
 import {
-  BookCheck,
   Download,
+  KeyRound,
+  MoreHorizontal,
+  Pencil,
+  Users,
   House,
   LogIn,
   LogOut,
@@ -14,23 +17,26 @@ import {
   Sun,
   Trash2,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { LanguageSelect } from '../components/preferences/LanguageSelect'
 import { ThemeSwitch } from '../components/preferences/ThemeSwitch'
+import { Alert } from '../components/ui/Alert'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { Card, CardHeader } from '../components/ui/Card'
-import { Dialog, DialogContent, DialogTrigger } from '../components/ui/Dialog'
+import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '../components/ui/Dialog'
 import { Field } from '../components/ui/Field'
 import { Flag } from '../components/ui/Flag'
 import { Logo } from '../components/ui/Logo'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../components/ui/Menu'
 import { SearchInput } from '../components/ui/SearchInput'
+import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { StatCard } from '../components/ui/StatCard'
 import { StatusBadge, type Tone } from '../components/ui/StatusBadge'
 import { Table, type Column } from '../components/ui/Table'
 import { Tooltip } from '../components/ui/Tooltip'
 import { APP_NAME } from '../config/app'
+import { ROLES, type Role } from '../config/permissions'
 import { APP_VERSION } from '../config/versions'
 import { LANGUAGES, useI18n } from '../i18n/context'
 import { useTheme } from '../theme/context'
@@ -97,13 +103,14 @@ function Rules({ items }: { items: string[] }) {
 /** Miniatura do menu lateral (aberto ou recolhido) só para ilustrar. */
 function SidebarPreview({ collapsed }: { collapsed: boolean }) {
   const { t } = useI18n()
-  const items = [
-    { icon: House, label: t.pages.inicio.title, active: true },
-    { icon: Palette, label: t.pages.guiaVisual.title, active: false },
+  const categories = [
+    { title: '', items: [{ icon: House, label: t.pages.inicio.title, active: true }] },
+    { title: t.nav.categories.administracao, items: [{ icon: Users, label: t.pages.usuarios.title, active: false }] },
+    { title: t.nav.categories.sistema, items: [{ icon: Palette, label: t.pages.guiaVisual.title, active: false }] },
   ]
   return (
     <div
-      className={`flex h-80 flex-col rounded-xl bg-sidebar text-sidebar-ink shadow-card ${collapsed ? 'w-[72px]' : 'w-60'}`}
+      className={`flex h-[26rem] flex-col rounded-xl bg-sidebar text-sidebar-ink shadow-card ${collapsed ? 'w-[72px]' : 'w-60'}`}
       aria-hidden
     >
       <div className={`flex h-14 items-center gap-2.5 border-b border-sidebar-border ${collapsed ? 'justify-center' : 'px-4'}`}>
@@ -115,15 +122,25 @@ function SidebarPreview({ collapsed }: { collapsed: boolean }) {
           </div>
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-1 p-3">
-        {items.map(({ icon: Icon, label, active }) => (
-          <div
-            key={label}
-            className={`relative flex h-10 items-center gap-3 rounded-lg text-sm font-medium ${collapsed ? 'justify-center' : 'px-3'} ${active ? 'bg-sidebar-active' : 'text-sidebar-muted'}`}
-          >
-            {active && <span className="absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full bg-sidebar-accent" />}
-            <Icon className="size-5" />
-            {!collapsed && label}
+      <div className="flex flex-1 flex-col gap-4 p-3">
+        {categories.map((c) => (
+          <div key={c.title} className="flex flex-col gap-1">
+            {c.title &&
+              (collapsed ? (
+                <hr className="mx-2 mb-1 border-sidebar-border" />
+              ) : (
+                <p className="px-3 text-xs font-semibold tracking-wide text-sidebar-muted uppercase">{c.title}</p>
+              ))}
+            {c.items.map(({ icon: Icon, label, active }) => (
+              <div
+                key={label}
+                className={`relative flex h-10 items-center gap-3 rounded-lg text-sm font-medium ${collapsed ? 'justify-center' : 'px-3'} ${active ? 'bg-sidebar-active' : 'text-sidebar-muted'}`}
+              >
+                {active && <span className="absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full bg-sidebar-accent" />}
+                <Icon className="size-5" />
+                {!collapsed && label}
+              </div>
+            ))}
           </div>
         ))}
       </div>
@@ -144,6 +161,7 @@ function SidebarPreview({ collapsed }: { collapsed: boolean }) {
 export function GuiaVisual() {
   const { t, formatDateTime, formatNumber } = useI18n()
   const { theme } = useTheme()
+  const [sampleRole, setSampleRole] = useState<Role>('tecnico')
   const g = t.guide
 
   const statusLabel: Record<Tone, string> = {
@@ -160,16 +178,37 @@ export function GuiaVisual() {
     { key: 'qty', header: g.list.qty, kind: 'number', render: (r) => formatNumber(r.qty) },
     { key: 'date', header: g.list.date, kind: 'date', render: (r) => formatDateTime(r.date) },
     { key: 'status', header: g.list.status, kind: 'status', render: (r) => <StatusBadge tone={r.tone} label={statusLabel[r.tone]} /> },
+    {
+      key: 'actions',
+      header: t.common.actions,
+      kind: 'actions',
+      render: () => (
+        <Menu>
+          <Tooltip content={t.common.actions}>
+            <MenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label={t.common.actions}>
+                <MoreHorizontal aria-hidden />
+              </Button>
+            </MenuTrigger>
+          </Tooltip>
+          <MenuContent>
+            <MenuItem icon={<Pencil aria-hidden />}>{g.overlays.menuItem1}</MenuItem>
+            <MenuItem icon={<KeyRound aria-hidden />}>{g.overlays.menuItem2}</MenuItem>
+            <MenuSeparator />
+            <MenuItem tone="danger" icon={<Trash2 aria-hidden />}>
+              {g.buttons.danger}
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+      ),
+    },
   ]
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start gap-3 rounded-xl border border-info/30 bg-info-soft px-5 py-4">
-        <BookCheck className="mt-0.5 size-5 shrink-0 text-info-ink" aria-hidden />
-        <p className="text-sm text-info-ink">
-          <strong className="font-semibold">{g.bannerStrong}</strong> {g.banner}
-        </p>
-      </div>
+      <Alert tone="info">
+        <strong className="font-semibold">{g.bannerStrong}</strong> {g.banner}
+      </Alert>
 
       {/* LOGO */}
       <Section title={g.logo.title} description={g.logo.description}>
@@ -254,7 +293,7 @@ export function GuiaVisual() {
             </span>
           </div>
         </div>
-        <Rules items={[g.sidebar.rule1, g.sidebar.rule2, g.sidebar.rule3, g.sidebar.rule4]} />
+        <Rules items={[g.sidebar.rule1, g.sidebar.rule2, g.sidebar.rule5, g.sidebar.rule3, g.sidebar.rule4]} />
       </Section>
 
       {/* BOTÕES */}
@@ -272,8 +311,13 @@ export function GuiaVisual() {
           <Button size="sm" variant="secondary">
             {g.buttons.small}
           </Button>
+          <Tooltip content={g.buttons.iconOnly}>
+            <Button variant="ghost" size="icon" aria-label={g.buttons.iconOnly}>
+              <MoreHorizontal aria-hidden />
+            </Button>
+          </Tooltip>
         </div>
-        <Rules items={[g.buttons.rule1]} />
+        <Rules items={[g.buttons.rule1, g.buttons.rule2]} />
       </Section>
 
       {/* STATUS */}
@@ -283,6 +327,17 @@ export function GuiaVisual() {
             <StatusBadge key={tone} tone={tone} label={statusLabel[tone]} />
           ))}
         </div>
+      </Section>
+
+      {/* AVISO */}
+      <Section title={g.alert.title} description={g.alert.description}>
+        <div className="flex flex-col gap-3">
+          <Alert tone="info">{g.alert.info}</Alert>
+          <Alert tone="success">{g.alert.success}</Alert>
+          <Alert tone="warning">{g.alert.warning}</Alert>
+          <Alert tone="danger">{g.alert.danger}</Alert>
+        </div>
+        <Rules items={[g.alert.rule1]} />
       </Section>
 
       {/* INDICADORES */}
@@ -303,7 +358,7 @@ export function GuiaVisual() {
       <Section title={g.list.title} description={g.list.description}>
         <SearchInput className="mb-4 max-w-sm" label={g.list.search} />
         <Table columns={columns} rows={ROWS} rowKey={(r) => String(r.n)} />
-        <Rules items={[g.list.rule1, g.list.rule2]} />
+        <Rules items={[g.list.rule1, g.list.rule2, g.list.rule3]} />
       </Section>
 
       {/* FORMULÁRIO */}
@@ -313,7 +368,17 @@ export function GuiaVisual() {
           <Field label={g.form.withHint} placeholder={g.form.placeholder} hint={g.form.hint} />
           <Field label={g.form.withError} defaultValue="—" error={g.form.error} />
         </div>
-        <Rules items={[g.form.rule1]} />
+        <div className="mt-4 flex flex-col gap-1.5">
+          <span className="text-sm font-medium text-ink">{t.users.role}</span>
+          <SegmentedControl<Role>
+            label={t.users.role}
+            value={sampleRole}
+            onChange={setSampleRole}
+            options={ROLES.map((r) => ({ value: r, label: t.roles[r] }))}
+            className="w-full max-w-md"
+          />
+        </div>
+        <Rules items={[g.form.rule1, g.form.rule2]} />
       </Section>
 
       {/* DICA E MENU SUSPENSO */}
@@ -351,7 +416,27 @@ export function GuiaVisual() {
             <p className="text-sm text-muted">{g.dialog.sampleBody}</p>
           </DialogContent>
         </Dialog>
-        <Rules items={[g.dialog.rule1, g.dialog.rule2]} />
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="secondary" className="ml-3" icon={<Trash2 className="size-4" aria-hidden />}>
+              {g.dialog.confirmTrigger}
+            </Button>
+          </DialogTrigger>
+          <DialogContent title={t.users.removeTitle} closeLabel={t.versions.close}>
+            <p className="text-sm text-muted">{g.dialog.confirmText}</p>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="secondary">{t.common.cancel}</Button>
+              </DialogClose>
+              <DialogClose asChild>
+                <Button variant="danger" icon={<Trash2 className="size-4" aria-hidden />}>
+                  {g.buttons.danger}
+                </Button>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        <Rules items={[g.dialog.rule1, g.dialog.rule2, g.dialog.rule3]} />
       </Section>
 
       {/* TEMA E IDIOMA (FORA DO MENU) */}
@@ -367,10 +452,13 @@ export function GuiaVisual() {
       <Section title={g.profileMenu.title} description={g.profileMenu.description}>
         <div className="w-72 rounded-xl border border-border bg-surface p-1.5 text-sm shadow-pop" aria-hidden>
           <div className="flex items-center gap-3 px-2.5 py-2">
-            <Avatar login="joao.silva" />
+            <Avatar login="Maria Souza" />
             <div>
               <p className="text-xs text-subtle">{t.profile.signedInAs}</p>
-              <p className="font-semibold text-ink">joao.silva</p>
+              <p className="font-semibold text-ink">Maria Souza</p>
+              <p className="text-xs text-subtle">
+                <span className="font-mono">maria.souza</span> · {t.roles.tecnico}
+              </p>
             </div>
           </div>
           <div className="-mx-1.5 my-1.5 h-px bg-border" />

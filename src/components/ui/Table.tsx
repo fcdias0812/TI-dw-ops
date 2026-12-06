@@ -9,8 +9,9 @@ import { cn } from '../../lib/cn'
  *   date   → data/hora, números alinhados
  *   number → quantidade, alinhada à direita
  *   status → selo de status (StatusBadge)
+ *   actions → botão ⋯ com as ações da linha, alinhado à direita
  */
-export type ColumnKind = 'code' | 'text' | 'date' | 'number' | 'status'
+export type ColumnKind = 'code' | 'text' | 'date' | 'number' | 'status' | 'actions'
 
 export interface Column<Row> {
   key: string
@@ -25,6 +26,7 @@ const cellByKind: Record<ColumnKind, string> = {
   date: 'tabular-nums text-muted whitespace-nowrap',
   number: 'tabular-nums text-ink text-right',
   status: '',
+  actions: 'w-px py-1.5 text-right',
 }
 
 interface TableProps<Row> {
@@ -45,7 +47,7 @@ export function Table<Row>({ columns, rows, rowKey, empty }: TableProps<Row>) {
               <th
                 key={c.key}
                 scope="col"
-                className={cn('px-4 py-3 whitespace-nowrap', c.kind === 'number' && 'text-right')}
+                className={cn('px-4 py-3 whitespace-nowrap', (c.kind === 'number' || c.kind === 'actions') && 'text-right')}
               >
                 {c.header}
               </th>

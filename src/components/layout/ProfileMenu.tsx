@@ -24,10 +24,10 @@ import {
  * Ordem fixa: quem está conectado → tema → idioma → sair (vermelho, separado).
  */
 export function ProfileMenu() {
-  const { session, signOut } = useAuth()
+  const { user, signOut } = useAuth()
   const { t, lang, setLang } = useI18n()
   const { theme, setTheme } = useTheme()
-  const login = session?.login ?? ''
+  const name = user?.name ?? ''
 
   return (
     <Menu>
@@ -35,15 +35,18 @@ export function ProfileMenu() {
         aria-label={t.profile.open}
         className="rounded-full transition-shadow hover:ring-4 hover:ring-neutral-soft data-[state=open]:ring-4 data-[state=open]:ring-primary-soft"
       >
-        <Avatar login={login} />
+        <Avatar login={name} />
       </MenuTrigger>
 
       <MenuContent className="w-72">
         <div className="flex items-center gap-3 px-2.5 py-2">
-          <Avatar login={login} />
+          <Avatar login={name} />
           <div className="min-w-0">
             <p className="text-xs text-subtle">{t.profile.signedInAs}</p>
-            <p className="truncate font-semibold text-ink">{login}</p>
+            <p className="truncate font-semibold text-ink">{name}</p>
+            <p className="truncate text-xs text-subtle">
+              <span className="font-mono">{user?.login}</span> · {user ? t.roles[user.role] : ''}
+            </p>
           </div>
         </div>
 

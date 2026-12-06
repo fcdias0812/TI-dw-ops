@@ -1,8 +1,9 @@
 import { LogIn } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { useAuth } from '../auth/context'
+import { useAuth, type SignInResult } from '../auth/context'
 import { LanguageSelect } from '../components/preferences/LanguageSelect'
 import { ThemeSwitch } from '../components/preferences/ThemeSwitch'
+import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Field } from '../components/ui/Field'
@@ -17,14 +18,20 @@ export function Login() {
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const [result, setResult] = useState<SignInResult | null>(null)
+  const [busy, setBusy] = useState(false)
 
   const loginError = submitted && !login.trim() ? t.login.loginRequired : undefined
   const passwordError = submitted && !password ? t.login.passwordRequired : undefined
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setSubmitted(true)
-    if (login.trim() && password) signIn(login, password)
+    setResult(null)
+    if (!login.trim() || !password) return
+    setBusy(true)
+    setResult(await signIn(login, password))
+    setBusy(false)
   }
 
   return (
@@ -44,6 +51,17 @@ export function Login() {
         <Card className="p-6 sm:p-8">
           <h1 className="text-xl font-semibold text-ink">{t.login.title}</h1>
           <p className="mt-1 text-sm text-subtle">{t.login.subtitle}</p>
+
+          {result === 'invalid' && (
+            <Alert tone="danger" className="mt-5">
+              {t.login.invalid}
+            </Alert>
+          )}
+          {result === 'inactive' && (
+            <Alert tone="warning" className="mt-5">
+              {t.login.inactive}
+            </Alert>
+          )}
 
           <form className="mt-6 flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
             <Field
@@ -71,7 +89,7 @@ export function Login() {
               error={passwordError}
               required
             />
-            <Button type="submit" className="mt-2 w-full" icon={<LogIn className="size-4" aria-hidden />}>
+            <Button type="submit" disabled={busy} className="mt-2 w-full" icon={<LogIn className="size-4" aria-hidden />}>
               {t.login.submit}
             </Button>
           </form>

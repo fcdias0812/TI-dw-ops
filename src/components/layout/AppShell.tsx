@@ -1,16 +1,21 @@
 import { useState } from 'react'
-import type { PageId } from '../../config/navigation'
+import { useAuth } from '../../auth/context'
+import { pageRoles, type PageId } from '../../config/navigation'
+import { canAccess } from '../../config/permissions'
 import { useI18n } from '../../i18n/context'
 import { DESKTOP, useMediaQuery } from '../../lib/use-media-query'
 import { usePersistentState } from '../../lib/use-persistent-state'
 import { GuiaVisual } from '../../pages/GuiaVisual'
 import { Inicio } from '../../pages/Inicio'
+import { SemAcesso } from '../../pages/SemAcesso'
+import { Usuarios } from '../../pages/usuarios/Usuarios'
 import { PageHeader } from './PageHeader'
 import { Sidebar } from './Sidebar'
 
 /** Estrutura das telas depois de entrar: menu lateral + barra superior + conteúdo. */
 export function AppShell() {
   const { t } = useI18n()
+  const { user } = useAuth()
   const [page, setPage] = usePersistentState<PageId>('dwops.page', 'inicio')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = usePersistentState('dwops.sidebarCollapsed', false)
@@ -40,8 +45,15 @@ export function AppShell() {
           onOpenMenu={() => setMobileOpen(true)}
         />
         <main className="flex-1 px-4 py-6 sm:px-8">
-          {current === 'inicio' && <Inicio onNavigate={navigate} />}
-          {current === 'guiaVisual' && <GuiaVisual />}
+          {!canAccess(user?.role, pageRoles(current)) ? (
+            <SemAcesso />
+          ) : (
+            <>
+              {current === 'inicio' && <Inicio onNavigate={navigate} />}
+              {current === 'usuarios' && <Usuarios />}
+              {current === 'guiaVisual' && <GuiaVisual />}
+            </>
+          )}
         </main>
       </div>
     </div>

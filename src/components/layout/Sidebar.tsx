@@ -1,7 +1,9 @@
 import { History, PanelLeftClose, PanelLeftOpen, X, type LucideIcon } from 'lucide-react'
 import { forwardRef, type ComponentProps } from 'react'
+import { useAuth } from '../../auth/context'
 import { APP_NAME } from '../../config/app'
 import { NAVIGATION, type PageId } from '../../config/navigation'
+import { canAccess } from '../../config/permissions'
 import { APP_VERSION } from '../../config/versions'
 import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
@@ -61,6 +63,11 @@ const SidebarButton = forwardRef<HTMLButtonElement, SidebarButtonProps>(function
 
 export function Sidebar({ current, onNavigate, mobileOpen, onCloseMobile, collapsed, onToggleCollapsed }: SidebarProps) {
   const { t } = useI18n()
+  const { user } = useAuth()
+  // só os itens que o perfil pode ver; categoria vazia some
+  const categories = NAVIGATION.map((c) => ({ ...c, items: c.items.filter((i) => canAccess(user?.role, i.roles)) })).filter(
+    (c) => c.items.length > 0,
+  )
   const versionLabel = `${t.versions.label} ${APP_VERSION}`
 
   return (
@@ -110,18 +117,18 @@ export function Sidebar({ current, onNavigate, mobileOpen, onCloseMobile, collap
 
         {/* módulos */}
         <nav className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-4" aria-label={t.nav.mainMenu}>
-          {NAVIGATION.map((section, index) => (
-            <div key={section.titleKey ?? index} className={cn(index > 0 && 'mt-6')}>
-              {section.titleKey &&
+          {categories.map((category, index) => (
+            <div key={category.id ?? index} className={cn(index > 0 && 'mt-6')}>
+              {category.id &&
                 (collapsed ? (
                   <hr className="mx-2 mb-2 border-sidebar-border" />
                 ) : (
                   <p className="mb-1 truncate px-3 text-xs font-semibold tracking-wide text-sidebar-muted uppercase">
-                    {t.nav[section.titleKey]}
+                    {t.nav.categories[category.id]}
                   </p>
                 ))}
               <ul className="flex flex-col gap-1">
-                {section.items.map((item) => {
+                {category.items.map((item) => {
                   const label = t.pages[item.id].title
                   const active = item.id === current
                   return (

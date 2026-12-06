@@ -9,6 +9,7 @@ import { cn } from '../../lib/cn'
  */
 export const Dialog = D.Root
 export const DialogTrigger = D.Trigger
+export const DialogClose = D.Close
 
 interface DialogContentProps {
   title: string
@@ -50,4 +51,9 @@ export function DialogContent({ title, description, closeLabel, children, classN
       </D.Content>
     </D.Portal>
   )
+}
+
+/** Rodapé com os botões da janela: secundário à esquerda, ação principal (ou vermelha) à direita. */
+export function DialogFooter({ children }: { children: ReactNode }) {
+  return <div className="-mx-6 mt-6 -mb-5 flex justify-end gap-2 border-t border-border px-6 py-4">{children}</div>
 }

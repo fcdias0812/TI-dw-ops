@@ -1,12 +1,16 @@
 import { createContext, useContext } from 'react'
+import type { User } from '../data/users-context'
 
 export interface Session {
-  login: string
+  userId: string
 }
 
+export type SignInResult = 'ok' | 'invalid' | 'inactive'
+
 export interface AuthValue {
-  session: Session | null
-  signIn: (login: string, password: string) => void
+  /** Usuário conectado (null = tela de entrada). Sai sozinho se for desativado ou excluído. */
+  user: User | null
+  signIn: (login: string, password: string) => Promise<SignInResult>
   signOut: () => void
 }
 

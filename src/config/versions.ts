@@ -25,6 +25,52 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.5.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Módulo Administração › Usuários: cadastrar, editar, ativar/desativar, redefinir senha e excluir (só quem não tem registros no sistema).',
+          en: 'Administration › Users module: create, edit, activate/deactivate, reset password and delete (only users with no records in the system).',
+          'zh-TW': '管理 › 使用者模組：新增、編輯、啟用／停用、重設密碼與刪除（僅限系統中沒有資料的使用者）。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Perfis de acesso Administrador, Técnico e Leitura; a entrada confere login e senha dos usuários cadastrados.',
+          en: 'Administrator, Technician and Read-only profiles; sign-in checks the login and password of registered users.',
+          'zh-TW': '管理員、技術人員與唯讀權限；登入時會檢查已建立使用者的帳號與密碼。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Menu lateral separado por categorias; a categoria Administração só aparece para administradores.',
+          en: 'Sidebar grouped by category; the Administration category is shown to administrators only.',
+          'zh-TW': '側邊選單依類別分組；「管理」類別僅對管理員顯示。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Menu lateral em verde-escuro, para o logo aparecer melhor.',
+          en: 'Dark green sidebar so the logo stands out better.',
+          'zh-TW': '側邊選單改為深綠色，讓標誌更清楚。',
+        },
+      },
+      {
+        type: 'correcao',
+        text: {
+          'pt-BR': 'Guia visual voltou a abrir (a tela ficava em branco).',
+          en: 'The style guide opens again (the screen was blank).',
+          'zh-TW': '視覺指南可再次開啟（先前畫面空白）。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.4.1',
     date: '2026-12-06',
     changes: [
