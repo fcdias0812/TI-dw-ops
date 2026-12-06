@@ -1,0 +1,182 @@
+@import 'tailwindcss';
+
+/* "dark:" passa a valer quando o <html> tem a classe .dark (troca manual de tema). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Tokens de design do Data Wipe Operations.
+ * Telas usam só estes nomes (bg-surface, text-muted, bg-success-soft...),
+ * nunca cores soltas. A cor sempre segue o significado:
+ *   primary  = ação principal e links
+ *   success  = deu certo / concluído
+ *   warning  = atenção
+ *   danger   = erro / ação irreversível / sair
+ *   info     = informação / em andamento
+ *   neutral  = inativo / cancelado / sem dado
+ *   sidebar  = verde da marca, SÓ no fundo do menu lateral
+ *
+ * Os valores abaixo são do tema claro; o bloco .dark mais abaixo
+ * redefine as mesmas variáveis para o tema escuro.
+ */
+@theme {
+  --font-sans: 'Inter', 'Segoe UI', 'Microsoft JhengHei', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+
+  /* superfícies e texto */
+  --color-canvas: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-border: #e4e7ec;
+  --color-border-strong: #d0d5dd;
+  --color-ink: #101828;
+  --color-muted: #475467;
+  --color-subtle: #667085;
+
+  /* ação */
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-soft: #eff4ff;
+  --color-primary-ink: #1e40af;
+
+  /* status (forte = ícone/borda, soft = fundo, ink = texto sobre soft) */
+  --color-success: #12b76a;
+  --color-success-soft: #ecfdf3;
+  --color-success-ink: #027a48;
+
+  --color-warning: #f79009;
+  --color-warning-soft: #fffaeb;
+  --color-warning-ink: #b54708;
+
+  --color-danger: #f04438;
+  --color-danger-hover: #d92d20;
+  --color-danger-soft: #fef3f2;
+  --color-danger-ink: #b42318;
+
+  --color-info: #2e90fa;
+  --color-info-soft: #eff8ff;
+  --color-info-ink: #175cd3;
+
+  --color-neutral: #98a2b3;
+  --color-neutral-soft: #f2f4f7;
+  --color-neutral-ink: #344054;
+
+  /* menu lateral (verde da marca) */
+  --color-sidebar: #c4e4cf;
+  --color-sidebar-hover: #b3dbc1;
+  --color-sidebar-active: #a6d3b6;
+  --color-sidebar-border: #a9d4b8;
+  --color-sidebar-ink: #0b3d24;
+  --color-sidebar-muted: #1d5a3a;
+  --color-sidebar-accent: #1b6e45;
+
+  /* fundo escuro fixo (igual nos dois temas): vitrine do logo branco */
+  --color-night: #101828;
+
+  /* dica (tooltip) */
+  --color-tooltip: #101828;
+  --color-tooltip-ink: #ffffff;
+
+  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.05);
+  --shadow-pop: 0 12px 16px -4px rgb(16 24 40 / 0.08), 0 4px 6px -2px rgb(16 24 40 / 0.03);
+}
+
+/* Tema escuro: as mesmas variáveis com outros valores. */
+.dark {
+  --color-canvas: #0c111d;
+  --color-surface: #161b26;
+  --color-border: #262d3b;
+  --color-border-strong: #333d4f;
+  --color-ink: #f5f5f6;
+  --color-muted: #cecfd2;
+  --color-subtle: #94969c;
+
+  --color-primary: #3b82f6;
+  --color-primary-hover: #2563eb;
+  --color-primary-soft: #172554;
+  --color-primary-ink: #a4c2fd;
+
+  --color-success: #17b26a;
+  --color-success-soft: #053321;
+  --color-success-ink: #75e0a7;
+
+  --color-warning: #f79009;
+  --color-warning-soft: #4e1d09;
+  --color-warning-ink: #fec84b;
+
+  --color-danger: #f04438;
+  --color-danger-hover: #d92d20;
+  --color-danger-soft: #55160c;
+  --color-danger-ink: #fda29b;
+
+  --color-info: #2e90fa;
+  --color-info-soft: #102a56;
+  --color-info-ink: #84caff;
+
+  --color-neutral: #85888e;
+  --color-neutral-soft: #22262f;
+  --color-neutral-ink: #cecfd2;
+
+  --color-sidebar: #10241a;
+  --color-sidebar-hover: #173326;
+  --color-sidebar-active: #1d3f2f;
+  --color-sidebar-border: #1f3a2c;
+  --color-sidebar-ink: #ffffff;
+  --color-sidebar-muted: #c2d6cb;
+  --color-sidebar-accent: #c5e03a;
+
+  --color-tooltip: #f5f5f6;
+  --color-tooltip-ink: #101828;
+
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 12px 16px -4px rgb(0 0 0 / 0.4), 0 4px 6px -2px rgb(0 0 0 / 0.3);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+}
+
+/* Animações curtas dos menus e dicas (respeitam "reduzir movimento"). */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@utility animate-fade {
+  animation: fade-in 150ms ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility animate-pop {
+  animation: pop-in 120ms ease-out;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

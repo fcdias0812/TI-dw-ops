@@ -1,0 +1,57 @@
+# Data Wipe Operations (DW Ops) — regras do projeto
+
+Sistema de processamento de lotes do setor de TI. "DW Ops" / `dw-ops` é só o nome curto da pasta e do
+repositório; nas telas o nome é **Data Wipe Operations** (`APP_NAME` em `src/config/app.ts`).
+
+Projeto feito do zero: **não usar** template, skills ou padrões da Re-Teck (a empresa só entra com o
+logo, em `public/brand/`).
+
+Stack: React + Vite + TypeScript + Tailwind CSS 4. Comandos: `npm run dev`, `npm run build`, `npm run lint`.
+
+## 1. Versionamento (obrigatório a cada modificação)
+
+Toda modificação entregue ao usuário gera **uma versão nova**, seguindo o
+[Versionamento Semântico 2.0.0](https://semver.org/) — `MAJOR.MINOR.PATCH`:
+
+| Sobe       | Quando                                                                                   | Exemplo         |
+| ---------- | ---------------------------------------------------------------------------------------- | --------------- |
+| **MAJOR**  | mudança incompatível: quebra o jeito de usar, dados antigos ou integrações               | 1.4.2 → 2.0.0   |
+| **MINOR**  | funcionalidade nova, compatível com o que já existe                                      | 1.4.2 → 1.5.0   |
+| **PATCH**  | correção ou ajuste pequeno, sem funcionalidade nova (texto, cor, alinhamento, bug)       | 1.4.2 → 1.4.3   |
+
+- Ao subir MAJOR, MINOR e PATCH voltam a 0; ao subir MINOR, PATCH volta a 0.
+- Enquanto o sistema estiver em construção (protótipo), a versão fica em **0.x.y**. A 1.0.0 só é lançada
+  quando o usuário disser que o sistema está pronto para uso.
+- Uma entrega com vários itens gera **uma** versão; o tipo dela é o do item mais alto (se tiver ao menos uma
+  funcionalidade nova, é MINOR).
+
+**Como registrar** (sempre os três, na mesma entrega):
+
+1. Acrescente a versão **no topo** de `RELEASES` em `src/config/versions.ts`: número, data (`AAAA-MM-DD`,
+   dia da entrega) e cada mudança com o tipo (`novo` | `ajuste` | `correcao`) e o texto nos **3 idiomas**.
+   É daí que sai o histórico mostrado no sistema (ícone de versão no menu lateral) e o número da versão atual.
+2. Atualize `"version"` no `package.json` para o mesmo número.
+3. Diga ao usuário, no fim da entrega, qual versão foi criada.
+
+## 2. Guia visual é a regra
+
+A tela **Guia visual** (`src/pages/GuiaVisual.tsx`) é a regra de design e deve ser seguida à risca.
+
+- Telas usam **só** componentes de `src/components/ui/` e as cores (tokens) de `src/index.css`. Nada de cor
+  solta (`#hex`, `bg-red-500`).
+- A cor segue o significado: azul = ação/link; verde = sucesso; laranja = atenção; vermelho = erro,
+  irreversível, sair; azul claro = informação/em andamento; cinza = inativo. Verde da marca só no logo e no
+  menu lateral.
+- Necessidade nova? O componente entra **primeiro** no guia (com suas regras) e só depois na tela.
+
+## 3. Idiomas
+
+O sistema tem português (`pt-BR`, fonte), inglês (`en`) e mandarim tradicional (`zh-TW`). Nenhum texto
+fixo em tela: todo texto novo entra em `src/i18n/locales/` nos 3 arquivos (o TypeScript acusa chave
+faltando). Datas e números sempre por `formatDateTime` / `formatDate` / `formatNumber` do `useI18n()`.
+
+## 4. Jeito de trabalhar
+
+O usuário conta as funcionalidades aos poucos. Pergunte só o mínimo para a tela da vez e construa; não
+invente funcionalidade que ele não pediu. Antes de entregar: `npm run build` e `npm run lint` sem erro, e
+conferir a tela no navegador (tema claro e escuro).

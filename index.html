@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/brand/simbolo-512.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/simbolo-180.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Data Wipe Operations</title>
+    <script>
+      // Aplica o tema salvo antes de a página aparecer (evita piscar claro→escuro).
+      try {
+        var t = JSON.parse(localStorage.getItem('dwops.theme') || '"system"')
+        var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) document.documentElement.classList.add('dark')
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,441 @@
+import {
+  BookCheck,
+  Download,
+  House,
+  LogIn,
+  LogOut,
+  Monitor,
+  Moon,
+  MousePointerClick,
+  Palette,
+  History,
+  PanelLeftClose,
+  Plus,
+  Sun,
+  Trash2,
+} from 'lucide-react'
+import type { ReactNode } from 'react'
+import { LanguageSelect } from '../components/preferences/LanguageSelect'
+import { ThemeSwitch } from '../components/preferences/ThemeSwitch'
+import { Avatar } from '../components/ui/Avatar'
+import { Button } from '../components/ui/Button'
+import { Card, CardHeader } from '../components/ui/Card'
+import { Dialog, DialogContent, DialogTrigger } from '../components/ui/Dialog'
+import { Field } from '../components/ui/Field'
+import { Flag } from '../components/ui/Flag'
+import { Logo } from '../components/ui/Logo'
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../components/ui/Menu'
+import { SearchInput } from '../components/ui/SearchInput'
+import { StatCard } from '../components/ui/StatCard'
+import { StatusBadge, type Tone } from '../components/ui/StatusBadge'
+import { Table, type Column } from '../components/ui/Table'
+import { Tooltip } from '../components/ui/Tooltip'
+import { APP_NAME } from '../config/app'
+import { APP_VERSION } from '../config/versions'
+import { LANGUAGES, useI18n } from '../i18n/context'
+import { useTheme } from '../theme/context'
+
+/**
+ * GUIA VISUAL — é a regra do sistema.
+ * Toda tela usa SÓ os componentes mostrados aqui (pasta components/ui) e as cores
+ * definidas em index.css. Se uma tela precisar de algo que não está aqui,
+ * o componente novo entra primeiro neste guia e só depois na tela.
+ * Os dados desta página são apenas de exemplo.
+ */
+
+const TONES: Tone[] = ['success', 'warning', 'danger', 'info', 'neutral']
+
+const SWATCHES = [
+  { key: 'primary', className: 'bg-primary' },
+  { key: 'success', className: 'bg-success' },
+  { key: 'warning', className: 'bg-warning' },
+  { key: 'danger', className: 'bg-danger' },
+  { key: 'info', className: 'bg-info' },
+  { key: 'neutral', className: 'bg-neutral' },
+  { key: 'sidebar', className: 'bg-sidebar' },
+] as const
+
+interface ExampleRow {
+  n: number
+  qty: number
+  date: Date
+  tone: Tone
+}
+
+const ROWS: ExampleRow[] = [
+  { n: 1, qty: 40, date: new Date('2026-12-05T12:14:00Z'), tone: 'success' },
+  { n: 2, qty: 12, date: new Date('2026-12-05T13:02:00Z'), tone: 'info' },
+  { n: 3, qty: 7, date: new Date('2026-12-05T13:47:00Z'), tone: 'warning' },
+  { n: 4, qty: 25, date: new Date('2026-12-04T20:30:00Z'), tone: 'danger' },
+  { n: 5, qty: 3, date: new Date('2026-12-04T18:05:00Z'), tone: 'neutral' },
+]
+
+function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return (
+    <Card>
+      <CardHeader title={title} description={description} />
+      <div className="p-5">{children}</div>
+    </Card>
+  )
+}
+
+function Rules({ items }: { items: string[] }) {
+  return (
+    <ul className="mt-5 flex flex-col gap-1.5">
+      {items.map((text) => (
+        <li
+          key={text}
+          className="flex gap-2 text-sm text-muted before:mt-2 before:size-1 before:shrink-0 before:rounded-full before:bg-subtle"
+        >
+          {text}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Miniatura do menu lateral (aberto ou recolhido) só para ilustrar. */
+function SidebarPreview({ collapsed }: { collapsed: boolean }) {
+  const { t } = useI18n()
+  const items = [
+    { icon: House, label: t.pages.inicio.title, active: true },
+    { icon: Palette, label: t.pages.guiaVisual.title, active: false },
+  ]
+  return (
+    <div
+      className={`flex h-80 flex-col rounded-xl bg-sidebar text-sidebar-ink shadow-card ${collapsed ? 'w-[72px]' : 'w-60'}`}
+      aria-hidden
+    >
+      <div className={`flex h-14 items-center gap-2.5 border-b border-sidebar-border ${collapsed ? 'justify-center' : 'px-4'}`}>
+        <Logo variant="simbolo" className="size-9" />
+        {!collapsed && (
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-sm font-bold">{APP_NAME}</p>
+            <p className="truncate text-xs text-sidebar-muted">{t.app.subtitle}</p>
+          </div>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col gap-1 p-3">
+        {items.map(({ icon: Icon, label, active }) => (
+          <div
+            key={label}
+            className={`relative flex h-10 items-center gap-3 rounded-lg text-sm font-medium ${collapsed ? 'justify-center' : 'px-3'} ${active ? 'bg-sidebar-active' : 'text-sidebar-muted'}`}
+          >
+            {active && <span className="absolute top-1/2 left-0 h-5 w-1 -translate-y-1/2 rounded-r-full bg-sidebar-accent" />}
+            <Icon className="size-5" />
+            {!collapsed && label}
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-col gap-1 border-t border-sidebar-border p-3 text-sm font-medium text-sidebar-muted">
+        <div className={`flex h-10 items-center gap-3 ${collapsed ? 'justify-center' : 'px-3'}`}>
+          <History className="size-5" />
+          {!collapsed && `${t.versions.label} ${APP_VERSION}`}
+        </div>
+        <div className={`flex h-10 items-center gap-3 ${collapsed ? 'justify-center' : 'px-3'}`}>
+          <PanelLeftClose className={`size-5 ${collapsed ? 'rotate-180' : ''}`} />
+          {!collapsed && t.nav.collapse}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function GuiaVisual() {
+  const { t, formatDateTime, formatNumber } = useI18n()
+  const { theme } = useTheme()
+  const g = t.guide
+
+  const statusLabel: Record<Tone, string> = {
+    success: g.status.success,
+    warning: g.status.warning,
+    danger: g.status.danger,
+    info: g.status.info,
+    neutral: g.status.neutral,
+  }
+
+  const columns: Column<ExampleRow>[] = [
+    { key: 'code', header: g.list.code, kind: 'code', render: (r) => `EX-${String(r.n).padStart(4, '0')}` },
+    { key: 'name', header: g.list.name, kind: 'text', render: (r) => `${g.list.rowName} ${r.n}` },
+    { key: 'qty', header: g.list.qty, kind: 'number', render: (r) => formatNumber(r.qty) },
+    { key: 'date', header: g.list.date, kind: 'date', render: (r) => formatDateTime(r.date) },
+    { key: 'status', header: g.list.status, kind: 'status', render: (r) => <StatusBadge tone={r.tone} label={statusLabel[r.tone]} /> },
+  ]
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-start gap-3 rounded-xl border border-info/30 bg-info-soft px-5 py-4">
+        <BookCheck className="mt-0.5 size-5 shrink-0 text-info-ink" aria-hidden />
+        <p className="text-sm text-info-ink">
+          <strong className="font-semibold">{g.bannerStrong}</strong> {g.banner}
+        </p>
+      </div>
+
+      {/* LOGO */}
+      <Section title={g.logo.title} description={g.logo.description}>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <figure className="flex flex-col gap-2">
+            <div className="grid h-32 place-items-center rounded-lg border border-border bg-white p-6">
+              <Logo variant="colorido" className="h-14" />
+            </div>
+            <figcaption className="text-sm">
+              <span className="font-semibold text-ink">{g.logo.color}</span>
+              <span className="text-subtle"> · {g.logo.colorUse}</span>
+            </figcaption>
+          </figure>
+          <figure className="flex flex-col gap-2">
+            <div className="grid h-32 place-items-center rounded-lg border border-border bg-night p-6">
+              <Logo variant="branco" className="h-14" />
+            </div>
+            <figcaption className="text-sm">
+              <span className="font-semibold text-ink">{g.logo.white}</span>
+              <span className="text-subtle"> · {g.logo.whiteUse}</span>
+            </figcaption>
+          </figure>
+          <figure className="flex flex-col gap-2">
+            <div className="grid h-32 place-items-center rounded-lg bg-sidebar p-6">
+              <Logo variant="simbolo" className="size-16" />
+            </div>
+            <figcaption className="text-sm">
+              <span className="font-semibold text-ink">{g.logo.symbol}</span>
+              <span className="text-subtle"> · {g.logo.symbolUse}</span>
+            </figcaption>
+          </figure>
+        </div>
+        <Rules items={[g.logo.rule1, g.logo.rule2, g.logo.rule3]} />
+      </Section>
+
+      {/* CORES */}
+      <Section title={g.colors.title} description={g.colors.description}>
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {SWATCHES.map((s) => (
+            <li key={s.key} className="flex items-center gap-3 rounded-lg border border-border p-3">
+              <span className={`size-10 shrink-0 rounded-lg ${s.className}`} aria-hidden />
+              <div>
+                <p className="text-sm font-semibold text-ink">{g.colors[s.key]}</p>
+                <p className="text-xs text-subtle">{g.colors[`${s.key}Use`]}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      {/* TEMA */}
+      <Section title={g.theme.title} description={g.theme.description}>
+        <div className="flex flex-wrap gap-3">
+          {[
+            { key: 'light', icon: Sun, label: t.profile.themeLight },
+            { key: 'dark', icon: Moon, label: t.profile.themeDark },
+            { key: 'system', icon: Monitor, label: t.profile.themeSystem },
+          ].map(({ key, icon: Icon, label }) => {
+            const active = key === theme
+            return (
+              <span
+                key={key}
+                className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${active ? 'border-primary bg-primary-soft font-semibold text-primary-ink' : 'border-border text-muted'}`}
+              >
+                <Icon className="size-4" aria-hidden />
+                {label}
+              </span>
+            )
+          })}
+        </div>
+        <Rules items={[g.theme.rule1, g.theme.rule2]} />
+      </Section>
+
+      {/* MENU LATERAL */}
+      <Section title={g.sidebar.title} description={g.sidebar.description}>
+        <div className="flex flex-wrap items-start gap-6">
+          <SidebarPreview collapsed={false} />
+          <div className="flex items-start gap-3">
+            <SidebarPreview collapsed />
+            <span className="relative mt-[70px] rounded-lg bg-tooltip px-3 py-1.5 text-xs font-semibold text-tooltip-ink shadow-pop before:absolute before:top-1/2 before:-left-1 before:size-2 before:-translate-y-1/2 before:rotate-45 before:bg-tooltip">
+              {t.pages.inicio.title}
+            </span>
+          </div>
+        </div>
+        <Rules items={[g.sidebar.rule1, g.sidebar.rule2, g.sidebar.rule3, g.sidebar.rule4]} />
+      </Section>
+
+      {/* BOTÕES */}
+      <Section title={g.buttons.title} description={g.buttons.description}>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button icon={<Plus className="size-4" aria-hidden />}>{g.buttons.primary}</Button>
+          <Button variant="secondary" icon={<Download className="size-4" aria-hidden />}>
+            {g.buttons.secondary}
+          </Button>
+          <Button variant="ghost">{g.buttons.ghost}</Button>
+          <Button variant="danger" icon={<Trash2 className="size-4" aria-hidden />}>
+            {g.buttons.danger}
+          </Button>
+          <Button disabled>{g.buttons.disabled}</Button>
+          <Button size="sm" variant="secondary">
+            {g.buttons.small}
+          </Button>
+        </div>
+        <Rules items={[g.buttons.rule1]} />
+      </Section>
+
+      {/* STATUS */}
+      <Section title={g.status.title} description={g.status.description}>
+        <div className="flex flex-wrap gap-2">
+          {TONES.map((tone) => (
+            <StatusBadge key={tone} tone={tone} label={statusLabel[tone]} />
+          ))}
+        </div>
+      </Section>
+
+      {/* INDICADORES */}
+      <Section title={g.kpis.title} description={g.kpis.description}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {(['success', 'info', 'warning', 'danger'] as Tone[]).map((tone, i) => (
+            <StatCard
+              key={tone}
+              label={`${g.kpis.label} ${String.fromCharCode(65 + i)}`}
+              value={formatNumber([128, 14, 3, 1][i])}
+              tone={tone}
+            />
+          ))}
+        </div>
+      </Section>
+
+      {/* LISTA */}
+      <Section title={g.list.title} description={g.list.description}>
+        <SearchInput className="mb-4 max-w-sm" label={g.list.search} />
+        <Table columns={columns} rows={ROWS} rowKey={(r) => String(r.n)} />
+        <Rules items={[g.list.rule1, g.list.rule2]} />
+      </Section>
+
+      {/* FORMULÁRIO */}
+      <Section title={g.form.title} description={g.form.description}>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <Field label={g.form.required} placeholder={g.form.placeholder} required />
+          <Field label={g.form.withHint} placeholder={g.form.placeholder} hint={g.form.hint} />
+          <Field label={g.form.withError} defaultValue="—" error={g.form.error} />
+        </div>
+        <Rules items={[g.form.rule1]} />
+      </Section>
+
+      {/* DICA E MENU SUSPENSO */}
+      <Section title={g.overlays.title} description={g.overlays.description}>
+        <div className="flex flex-wrap items-center gap-3">
+          <Tooltip content={g.overlays.tooltipText}>
+            <Button variant="secondary" icon={<MousePointerClick className="size-4" aria-hidden />}>
+              {g.overlays.tooltipTrigger}
+            </Button>
+          </Tooltip>
+          <Menu>
+            <MenuTrigger asChild>
+              <Button variant="secondary">{g.overlays.menuTrigger}</Button>
+            </MenuTrigger>
+            <MenuContent align="start">
+              <MenuItem icon={<Plus aria-hidden />}>{g.overlays.menuItem1}</MenuItem>
+              <MenuItem icon={<Download aria-hidden />}>{g.overlays.menuItem2}</MenuItem>
+              <MenuSeparator />
+              <MenuItem tone="danger" icon={<Trash2 aria-hidden />}>
+                {g.buttons.danger}
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        </div>
+        <Rules items={[g.overlays.rule1, g.overlays.rule2]} />
+      </Section>
+
+      {/* JANELA (MODAL) */}
+      <Section title={g.dialog.title} description={g.dialog.description}>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="secondary">{g.dialog.trigger}</Button>
+          </DialogTrigger>
+          <DialogContent title={g.dialog.sampleTitle} description={g.dialog.sampleDescription} closeLabel={t.versions.close}>
+            <p className="text-sm text-muted">{g.dialog.sampleBody}</p>
+          </DialogContent>
+        </Dialog>
+        <Rules items={[g.dialog.rule1, g.dialog.rule2]} />
+      </Section>
+
+      {/* TEMA E IDIOMA (FORA DO MENU) */}
+      <Section title={g.preferences.title} description={g.preferences.description}>
+        <div className="flex flex-wrap items-center gap-3">
+          <ThemeSwitch />
+          <LanguageSelect />
+        </div>
+        <Rules items={[g.preferences.rule1, g.preferences.rule2]} />
+      </Section>
+
+      {/* MENU DO PERFIL */}
+      <Section title={g.profileMenu.title} description={g.profileMenu.description}>
+        <div className="w-72 rounded-xl border border-border bg-surface p-1.5 text-sm shadow-pop" aria-hidden>
+          <div className="flex items-center gap-3 px-2.5 py-2">
+            <Avatar login="joao.silva" />
+            <div>
+              <p className="text-xs text-subtle">{t.profile.signedInAs}</p>
+              <p className="font-semibold text-ink">joao.silva</p>
+            </div>
+          </div>
+          <div className="-mx-1.5 my-1.5 h-px bg-border" />
+          <p className="px-2.5 pt-1.5 pb-1 text-xs font-medium text-subtle">{t.profile.theme}</p>
+          <div className="mx-1 grid grid-cols-3 gap-1 rounded-lg bg-neutral-soft p-1 text-xs font-medium">
+            <span className="flex h-8 items-center justify-center gap-1.5 rounded-md bg-surface text-ink shadow-card">
+              <Sun className="size-3.5" /> {t.profile.themeLight}
+            </span>
+            <span className="flex h-8 items-center justify-center gap-1.5 text-muted">
+              <Moon className="size-3.5" /> {t.profile.themeDark}
+            </span>
+            <span className="flex h-8 items-center justify-center gap-1.5 text-muted">
+              <Monitor className="size-3.5" /> {t.profile.themeSystem}
+            </span>
+          </div>
+          <div className="mt-1.5 flex h-9 items-center gap-2.5 rounded-lg px-2.5">
+            <span className="flex-1 text-ink">{t.profile.language}</span>
+            <span className="flex items-center gap-1">
+              {LANGUAGES.map((l) => (
+                <Flag key={l} lang={l} />
+              ))}
+            </span>
+          </div>
+          <div className="-mx-1.5 my-1.5 h-px bg-border" />
+          <div className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-danger-ink">
+            <LogOut className="size-4 text-danger" /> {t.profile.logout}
+          </div>
+        </div>
+        <Rules items={[g.profileMenu.rule1, g.profileMenu.rule2]} />
+      </Section>
+
+      {/* TELA DE ENTRADA */}
+      <Section title={g.loginScreen.title} description={g.loginScreen.description}>
+        <div className="max-w-xs rounded-xl border border-border bg-canvas p-5" aria-hidden>
+          <div className="mb-3 flex justify-end gap-1.5">
+            <span className="flex h-6 items-center gap-1 rounded-md border border-border bg-neutral-soft px-1.5 text-subtle">
+              <Sun className="size-3" />
+              <Moon className="size-3" />
+              <Monitor className="size-3" />
+            </span>
+            <span className="flex h-6 items-center rounded-md border border-border bg-surface px-1.5">
+              <Flag lang="pt-BR" className="h-3" />
+            </span>
+          </div>
+          <div className="mb-4 flex flex-col items-center gap-1">
+            <Logo variant="completo" className="h-9" />
+            <p className="text-xs font-semibold text-muted">{APP_NAME}</p>
+          </div>
+          <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 shadow-card">
+            <p className="text-sm font-semibold text-ink">{t.login.title}</p>
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-ink">{t.login.login}</span>
+              <span className="h-8 rounded-md border border-border-strong bg-surface" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-ink">{t.login.password}</span>
+              <span className="h-8 rounded-md border border-border-strong bg-surface" />
+            </div>
+            <span className="flex h-8 items-center justify-center gap-1.5 rounded-md bg-primary text-xs font-semibold text-white">
+              <LogIn className="size-3.5" /> {t.login.submit}
+            </span>
+          </div>
+        </div>
+        <Rules items={[g.loginScreen.rule1, g.loginScreen.rule2]} />
+      </Section>
+    </div>
+  )
+}
