@@ -30,10 +30,12 @@ import { Card, CardHeader } from '../components/ui/Card'
 import { ChangeList } from '../components/ui/ChangeList'
 import { CheckList } from '../components/ui/CheckList'
 import { CheckMatrix } from '../components/ui/CheckMatrix'
+import { DetailList } from '../components/ui/DetailList'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '../components/ui/Dialog'
 import { Field } from '../components/ui/Field'
 import { FileCard, FileDrop, FilePickButton } from '../components/ui/FileDrop'
 import { Flag } from '../components/ui/Flag'
+import { ItemHeader } from '../components/ui/ItemHeader'
 import { Logo } from '../components/ui/Logo'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../components/ui/Menu'
 import { SearchInput } from '../components/ui/SearchInput'
@@ -42,7 +44,7 @@ import { Select } from '../components/ui/Select'
 import { StatCard } from '../components/ui/StatCard'
 import { StatusBadge, type Tone } from '../components/ui/StatusBadge'
 import { StepList } from '../components/ui/StepList'
-import { Table, type Column } from '../components/ui/Table'
+import { RowLink, Table, type Column } from '../components/ui/Table'
 import { Tooltip } from '../components/ui/Tooltip'
 import { APP_NAME } from '../config/app'
 import { BUILTIN_CARGOS, type Access, type BuiltinCargo } from '../config/permissions'
@@ -87,9 +89,9 @@ const ROWS: ExampleRow[] = [
   { n: 5, qty: 3, date: new Date('2026-12-04T18:05:00Z'), tone: 'neutral' },
 ]
 
-function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+function Section({ id, title, description, children }: { id?: string; title: string; description: string; children: ReactNode }) {
   return (
-    <Card>
+    <Card id={id} className={id ? 'scroll-mt-4' : undefined}>
       <CardHeader title={title} description={description} />
       <div className="p-5">{children}</div>
     </Card>
@@ -180,6 +182,9 @@ export function GuiaVisual() {
   const [sampleChecks, setSampleChecks] = useState<string[]>(['A', 'B'])
   const [sampleSteps, setSampleSteps] = useState(['1', '2', '3'])
   const g = t.guide
+  // linha aberta na lista de exemplo (mostrada em "Página de um item")
+  const [openedRow, setOpenedRow] = useState<ExampleRow | null>(null)
+  const sampleCode = (r: ExampleRow) => `EX-${String(r.n).padStart(4, '0')}`
 
   const statusLabel: Record<Tone, string> = {
     success: g.status.success,
@@ -190,7 +195,7 @@ export function GuiaVisual() {
   }
 
   const columns: Column<ExampleRow>[] = [
-    { key: 'code', header: g.list.code, kind: 'code', render: (r) => `EX-${String(r.n).padStart(4, '0')}` },
+    { key: 'code', header: g.list.code, kind: 'code', render: (r) => <RowLink onClick={() => setOpenedRow(r)}>{sampleCode(r)}</RowLink> },
     { key: 'name', header: g.list.name, kind: 'text', render: (r) => `${g.list.rowName} ${r.n}` },
     { key: 'qty', header: g.list.qty, kind: 'number', render: (r) => formatNumber(r.qty) },
     { key: 'date', header: g.list.date, kind: 'date', render: (r) => formatDateTime(r.date) },
@@ -372,10 +377,54 @@ export function GuiaVisual() {
       </Section>
 
       {/* LISTA */}
-      <Section title={g.list.title} description={g.list.description}>
+      <Section id="guia-lista" title={g.list.title} description={g.list.description}>
         <SearchInput className="mb-4 max-w-sm" label={g.list.search} />
-        <Table columns={columns} rows={ROWS} rowKey={(r) => String(r.n)} />
-        <Rules items={[g.list.rule1, g.list.rule2, g.list.rule3, g.list.rule4]} />
+        <Table columns={columns} rows={ROWS} rowKey={(r) => String(r.n)} onRowClick={setOpenedRow} />
+        <p className="mt-3 min-h-5 text-sm text-muted" aria-live="polite">
+          {openedRow ? fill(g.list.opened, { code: sampleCode(openedRow) }) : ''}
+        </p>
+        <Rules items={[g.list.rule1, g.list.rule2, g.list.rule3, g.list.rule4, g.list.rule5]} />
+      </Section>
+
+      {/* PÁGINA DE UM ITEM */}
+      <Section title={g.itemPage.title} description={g.itemPage.description}>
+        {(() => {
+          const row = openedRow ?? ROWS[0]
+          return (
+            <div className="flex flex-col gap-4">
+              <ItemHeader
+                backLabel={g.itemPage.back}
+                onBack={() => document.getElementById('guia-lista')?.scrollIntoView({ behavior: 'smooth' })}
+                title={<span className="font-mono">{sampleCode(row)}</span>}
+                subtitle={`${g.list.rowName} ${row.n}`}
+                actions={
+                  <>
+                    <Button variant="secondary" icon={<Pencil className="size-4" aria-hidden />}>
+                      {g.buttons.secondary}
+                    </Button>
+                    <Button>{g.buttons.primary}</Button>
+                  </>
+                }
+              />
+              <Card>
+                <CardHeader title={g.itemPage.detailsTitle} />
+                <div className="p-5">
+                  <DetailList
+                    items={[
+                      { label: g.list.code, value: <span className="font-mono">{sampleCode(row)}</span> },
+                      { label: g.list.name, value: `${g.list.rowName} ${row.n}` },
+                      { label: g.list.qty, value: formatNumber(row.qty) },
+                      { label: g.list.status, value: <StatusBadge tone={row.tone} label={statusLabel[row.tone]} /> },
+                      { label: g.itemPage.registeredAt, value: formatDateTime(row.date) },
+                      { label: g.itemPage.empty },
+                    ]}
+                  />
+                </div>
+              </Card>
+            </div>
+          )
+        })()}
+        <Rules items={[g.itemPage.rule1, g.itemPage.rule2, g.itemPage.rule3, g.itemPage.rule4]} />
       </Section>
 
       {/* HISTÓRICO (AUDITORIA) */}

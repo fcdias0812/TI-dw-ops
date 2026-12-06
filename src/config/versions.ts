@@ -25,6 +25,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.14.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Página de cada lote: clicar em qualquer parte da linha (ou no código) abre os dados do lote e o histórico de responsáveis, com os botões de editar e trocar responsável.',
+          en: 'A page for each batch: clicking anywhere on the row (or on the code) opens the batch details and the history of responsible people, with the edit and change-responsible buttons.',
+          'zh-TW': '每個批次的專屬頁面：點擊列的任何位置（或代碼）即可開啟批次資料與負責人歷程，並提供編輯與更換負責人的按鈕。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Guia visual: regra da linha clicável na Lista e a nova seção “Página de um item”.',
+          en: 'Visual guide: clickable-row rule in List and the new “Item page” section.',
+          'zh-TW': '視覺指南：清單新增「可點擊的列」規則，並新增「項目頁面」章節。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.13.0',
     date: '2026-12-06',
     changes: [

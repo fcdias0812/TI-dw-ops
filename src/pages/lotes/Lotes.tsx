@@ -1,10 +1,10 @@
 import { History, MoreHorizontal, Pencil, Plus, UserRoundPen } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/Menu'
 import { SearchInput } from '../../components/ui/SearchInput'
-import { Table, type Column } from '../../components/ui/Table'
+import { RowLink, Table, type Column } from '../../components/ui/Table'
 import { Tooltip } from '../../components/ui/Tooltip'
 import { useClientes } from '../../data/clientes-context'
 import { currentResponsible, dateOnly, useLotes, type Lote } from '../../data/lotes-context'
@@ -28,17 +28,29 @@ const plain = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').t
 interface LotesProps {
   /** Cargo com permissão Editar; só Ver = lista e histórico, sem cadastrar nem alterar. */
   editable: boolean
+  /** Abre a página do lote (clique na linha ou no código). */
+  onOpen: (id: string) => void
+  /** Pesquisa (fica guardada fora da tela, para continuar ao voltar da página do lote). */
+  query: string
+  onQueryChange: (query: string) => void
+  /** Lote que estava aberto: o código dele recebe o foco ao voltar. */
+  focusId?: string | null
 }
 
 /** Operação › Lotes: lotes que chegam na empresa e quem é responsável por cada um. */
-export function Lotes({ editable }: LotesProps) {
+export function Lotes({ editable, onOpen, query, onQueryChange: setQuery, focusId }: LotesProps) {
   const { t, lang, formatDate, formatDateTime } = useI18n()
   const { lotes } = useLotes()
   const { clientes } = useClientes()
   const { users } = useUsers()
   const l = t.lotes
-  const [query, setQuery] = useState('')
   const [dialog, setDialog] = useState<DialogState>(null)
+  // ao voltar da página do lote, o foco (e a rolagem) volta para o código dele
+  const listRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!focusId) return
+    listRef.current?.querySelector<HTMLElement>(`[data-lote-id="${CSS.escape(focusId)}"]`)?.focus()
+  }, [focusId])
 
   // nomes de agora (a pessoa ou o cliente pode ter sido renomeado depois)
   const clienteName = (id: string) => clientes.find((c) => c.id === id)?.name ?? '—'
@@ -61,7 +73,14 @@ export function Lotes({ editable }: LotesProps) {
   const live = (x: Lote) => lotes.find((y) => y.id === x.id) ?? x
 
   const allColumns: (Column<Lote> | false)[] = [
-    { key: 'code', header: l.colCode, kind: 'code', render: (x) => <span className="whitespace-nowrap">{x.code}</span> },
+    { key: 'code', header: l.colCode, kind: 'code', render: (x) => (
+        <span className="whitespace-nowrap">
+          <RowLink label={fill(l.open, { code: x.code })} onClick={() => onOpen(x.id)} data-lote-id={x.id}>
+            {x.code}
+          </RowLink>
+        </span>
+      ),
+    },
     { key: 'client', header: l.colClient, kind: 'text', render: (x) => <span className="block min-w-36">{clienteName(x.clienteId)}</span> },
     { key: 'arrival', header: l.colArrival, kind: 'date', render: (x) => formatDate(dateOnly(x.arrivalDate)) },
     {
@@ -128,7 +147,9 @@ export function Lotes({ editable }: LotesProps) {
         )}
       </div>
 
-      <Table columns={columns} rows={rows} rowKey={(x) => x.id} empty={l.empty} />
+      <div ref={listRef}>
+        <Table columns={columns} rows={rows} rowKey={(x) => x.id} empty={l.empty} onRowClick={(x) => onOpen(x.id)} />
+      </div>
 
       <Dialog open={dialog !== null} onOpenChange={(open) => !open && close()}>
         {dialog?.kind === 'create' && <LoteFormDialog onDone={close} />}
