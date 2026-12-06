@@ -25,6 +25,44 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.7.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Módulo Administração › Cargos: cadastrar e editar cargos e escolher, módulo por módulo, se cada um tem Sem acesso, Ver ou Editar.',
+          en: 'Administration › Roles module: create and edit roles and choose, module by module, whether each one has No access, View or Edit.',
+          'zh-TW': '管理 › 職位模組：新增與編輯職位，並逐一設定每個模組為無權限、查看或編輯。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'O menu e as telas seguem as permissões do cargo; quem só pode ver consulta as listas sem cadastrar nem alterar.',
+          en: 'The menu and screens follow the role permissions; users with view access see the lists without creating or changing anything.',
+          'zh-TW': '選單與畫面依職位權限顯示；僅有查看權限者只能瀏覽清單，無法新增或修改。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': '“Perfil de acesso” passa a se chamar “Cargo” em Usuários.',
+          en: '“Access profile” is now called “Role” in Users.',
+          'zh-TW': '使用者中的「存取權限」改稱為「職位」。',
+        },
+      },
+      {
+        type: 'correcao',
+        text: {
+          'pt-BR': 'Ícones do menu lateral recolhido ficam na mesma altura do menu aberto.',
+          en: 'Collapsed sidebar icons stay at the same height as in the expanded sidebar.',
+          'zh-TW': '收合側邊選單的圖示與展開時位於相同高度。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.6.0',
     date: '2026-12-06',
     changes: [

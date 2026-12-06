@@ -1,11 +1,11 @@
 import { createContext, useContext } from 'react'
-import type { Role } from '../config/permissions'
 
 export interface User {
   id: string
   name: string
   login: string
-  role: Role
+  /** Id do cargo (Administração › Cargos). O nome "role" ficou dos antigos perfis fixos. */
+  role: string
   active: boolean
   /** Registros salvos no sistema com o nome da pessoa (>0 = não pode excluir). */
   recordCount: number
@@ -17,7 +17,8 @@ export interface User {
 export interface UserInput {
   name: string
   login: string
-  role: Role
+  /** Id do cargo. */
+  role: string
 }
 
 /** Códigos de erro (a tela traduz). */

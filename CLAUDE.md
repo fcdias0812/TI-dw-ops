@@ -62,9 +62,15 @@ faltando). Datas e números sempre por `formatDateTime` / `formatDate` / `format
 - O menu lateral é separado por **categorias** (`src/config/navigation.ts`). Todo módulo novo entra numa
   categoria — pergunte ao usuário qual, se ele não disser. Nome da categoria em `nav.categories.<id>` e
   título/descrição da tela em `pages.<id>`, nos 3 idiomas.
-- Perfis de acesso (`src/config/permissions.ts`): `admin` (Administrador), `tecnico` (Técnico), `leitura`
-  (Leitura). O item do menu declara `roles` quando é restrito; categoria sem item visível some do menu, e a
-  tela mostra "Acesso restrito" se aberta por quem não pode.
+- **Cargos** (Administração › Cargos; dados em `src/data/`, níveis em `src/config/permissions.ts`): cada
+  cargo tem, por módulo, **Sem acesso**, **Ver** ou **Editar** (editar inclui ver). Todo módulo novo declara
+  `permission` no `navigation.ts` (`public` = todos veem, fora da lista de permissões; `view` = só consulta;
+  `edit` = consulta e alteração) e passa a aparecer sozinho na tela Cargos. A tela recebe `editable` do
+  `AppShell`: com só **Ver**, mostra os dados sem botões de cadastrar/alterar. Categoria sem item visível
+  some do menu, e a tela mostra "Acesso restrito" se aberta por quem não pode.
+- Cargos que vêm com o sistema: `admin` (Administrador), `tecnico` (Técnico), `leitura` (Leitura), em
+  `src/data/seed-cargos.ts`. O Administrador tem sempre acesso total (as permissões dele não mudam), e
+  ninguém altera o próprio cargo nem as permissões dele — para o sistema nunca ficar sem quem o administre.
 - Usuários (`src/data/`): ainda sem servidor, ficam no navegador (localStorage) com a senha em hash. Os
   usuários de exemplo e a senha inicial estão em `src/data/seed-users.ts`. Quando houver servidor, só a
   camada `src/data/` muda.

@@ -2,8 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Button } from '../../components/ui/Button'
 import { DialogClose, DialogContent, DialogFooter } from '../../components/ui/Dialog'
 import { Field } from '../../components/ui/Field'
-import { SegmentedControl } from '../../components/ui/SegmentedControl'
-import { ROLES, type Role } from '../../config/permissions'
+import { Select } from '../../components/ui/Select'
+import { useCargos } from '../../data/cargos-context'
 import { useUsers, type User } from '../../data/users-context'
 import { useI18n } from '../../i18n/context'
 
@@ -21,10 +21,11 @@ interface UserFormDialogProps {
 export function UserFormDialog({ user, onDone }: UserFormDialogProps) {
   const { t } = useI18n()
   const { create, update } = useUsers()
+  const { cargos, labelOf } = useCargos()
   const u = t.users
   const [name, setName] = useState(user?.name ?? '')
   const [login, setLogin] = useState(user?.login ?? '')
-  const [role, setRole] = useState<Role>(user?.role ?? 'leitura')
+  const [role, setRole] = useState(user?.role ?? (cargos.some((c) => c.id === 'leitura') ? 'leitura' : cargos[0]?.id ?? ''))
   const [password, setPassword] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [loginTaken, setLoginTaken] = useState(false)
@@ -83,16 +84,16 @@ export function UserFormDialog({ user, onDone }: UserFormDialogProps) {
           required
         />
         {!user && (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col items-start gap-1.5">
             <span className="text-sm font-medium text-ink">
               {u.role}
               <span className="ml-0.5 text-danger">*</span>
             </span>
-            <SegmentedControl<Role>
+            <Select
               label={u.role}
               value={role}
               onChange={setRole}
-              options={ROLES.map((r) => ({ value: r, label: t.roles[r] }))}
+              options={cargos.map((c) => ({ value: c.id, label: labelOf(c.id) }))}
               className="w-full"
             />
           </div>

@@ -1,5 +1,6 @@
 import { Languages, LogOut, Monitor, Moon, Sun } from 'lucide-react'
 import { useAuth } from '../../auth/context'
+import { useCargos } from '../../data/cargos-context'
 import { LANGUAGES, useI18n, type Language } from '../../i18n/context'
 import { useTheme, type ThemeChoice } from '../../theme/context'
 import { Avatar } from '../ui/Avatar'
@@ -25,6 +26,7 @@ import {
  */
 export function ProfileMenu() {
   const { user, signOut } = useAuth()
+  const { labelOf } = useCargos()
   const { t, lang, setLang } = useI18n()
   const { theme, setTheme } = useTheme()
   const name = user?.name ?? ''
@@ -45,7 +47,7 @@ export function ProfileMenu() {
             <p className="text-xs text-subtle">{t.profile.signedInAs}</p>
             <p className="truncate font-semibold text-ink">{name}</p>
             <p className="truncate text-xs text-subtle">
-              <span className="font-mono">{user?.login}</span> · {user ? t.roles[user.role] : ''}
+              <span className="font-mono">{user?.login}</span> · {user ? labelOf(user.role) : ''}
             </p>
           </div>
         </div>

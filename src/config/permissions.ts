@@ -1,16 +1,27 @@
 /**
- * Perfis de acesso do sistema.
- *   admin   → Administrador: tudo, inclusive a categoria Administração
- *   tecnico → Técnico: trabalha nos módulos de operação
- *   leitura → Leitura: só consulta
- * Nomes nas telas: t.roles.<perfil>.
+ * PERMISSÕES — o que cada CARGO pode fazer em cada módulo.
+ * Os cargos são cadastrados em Administração › Cargos (dados em src/data/).
+ *
+ *   none → Sem acesso: o módulo nem aparece no menu
+ *   view → Ver: abre a tela, mas não cadastra nem altera nada
+ *   edit → Editar: vê e altera (editar já inclui ver)
+ *
+ * Nomes nas telas: t.access.<nível>.
  */
-export type Role = 'admin' | 'tecnico' | 'leitura'
+export type Access = 'none' | 'view' | 'edit'
 
-export const ROLES: Role[] = ['admin', 'tecnico', 'leitura']
+export const ACCESS_LEVELS: Access[] = ['none', 'view', 'edit']
 
-/** true se o perfil pode acessar algo restrito a `allowed` (sem lista = todos). */
-export function canAccess(role: Role | undefined, allowed?: Role[]) {
-  if (!allowed) return true
-  return role !== undefined && allowed.includes(role)
-}
+/** Cargos que já vêm com o sistema (nome traduzido em t.roles.<id>). */
+export type BuiltinCargo = 'admin' | 'tecnico' | 'leitura'
+
+export const BUILTIN_CARGOS: BuiltinCargo[] = ['admin', 'tecnico', 'leitura']
+
+/**
+ * O cargo Administrador tem sempre acesso total e as permissões dele não
+ * mudam: assim o sistema nunca fica sem alguém que consiga administrá-lo.
+ */
+export const ADMIN_CARGO: BuiltinCargo = 'admin'
+
+export const canView = (access: Access) => access !== 'none'
+export const canEdit = (access: Access) => access === 'edit'

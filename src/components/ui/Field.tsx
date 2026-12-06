@@ -38,6 +38,7 @@ export function Field({ label, hint, error, className, id, type, ...props }: Fie
           className={cn(
             'h-10 w-full rounded-lg border bg-surface px-3 text-sm text-ink shadow-card placeholder:text-subtle',
             'focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary-soft',
+            'disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:text-muted',
             // o olho do próprio Edge sairia junto com o nosso
             isPassword && 'pr-11 [&::-ms-reveal]:hidden',
             error ? 'border-danger' : 'border-border-strong',

@@ -1,4 +1,4 @@
-import type { Role } from '../config/permissions'
+import type { BuiltinCargo } from '../config/permissions'
 
 /**
  * DADOS DE EXEMPLO DO PROTÓTIPO.
@@ -18,7 +18,7 @@ export const SEED_PASSWORD = 'dwops@2026'
 export interface SeedUser {
   name: string
   login: string
-  role: Role
+  role: BuiltinCargo
   active: boolean
   recordCount: number
 }

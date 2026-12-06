@@ -1,21 +1,26 @@
-import { House, Palette, Users, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, House, Palette, Users, type LucideIcon } from 'lucide-react'
 import type { Dictionary } from '../i18n/locales/pt-BR'
-import type { Role } from './permissions'
 
 /**
  * Menu do sistema, separado por CATEGORIAS.
  * Todo módulo novo entra numa categoria (nova ou existente), com título e
  * descrição em i18n/locales (chave "pages.<id>") e o nome da categoria em
  * "nav.categories.<categoria>".
- * `roles` limita quem vê o item; categoria sem nenhum item visível some do menu.
+ *
+ * `permission` diz como o módulo aparece em Administração › Cargos:
+ *   public → todo mundo vê; não entra na lista de permissões (ex.: Início)
+ *   view   → módulo só de consulta: Sem acesso / Ver
+ *   edit   → Sem acesso / Ver / Editar
+ * Categoria sem nenhum item visível para o cargo some do menu.
  */
 export type PageId = keyof Dictionary['pages']
 export type CategoryId = keyof Dictionary['nav']['categories']
+export type ModulePermission = 'public' | 'view' | 'edit'
 
 export interface NavItem {
   id: PageId
   icon: LucideIcon
-  roles?: Role[]
+  permission: ModulePermission
 }
 
 export interface NavCategory {
@@ -26,23 +31,27 @@ export interface NavCategory {
 
 export const NAVIGATION: NavCategory[] = [
   {
-    items: [{ id: 'inicio', icon: House }],
+    items: [{ id: 'inicio', icon: House, permission: 'public' }],
   },
   {
     id: 'administracao',
-    items: [{ id: 'usuarios', icon: Users, roles: ['admin'] }],
+    items: [
+      { id: 'usuarios', icon: Users, permission: 'edit' },
+      { id: 'cargos', icon: BadgeCheck, permission: 'edit' },
+    ],
   },
   {
     id: 'sistema',
-    items: [{ id: 'guiaVisual', icon: Palette }],
+    items: [{ id: 'guiaVisual', icon: Palette, permission: 'view' }],
   },
 ]
 
-/** Perfis que podem abrir a tela (sem lista = todos). */
-export function pageRoles(id: PageId): Role[] | undefined {
-  for (const category of NAVIGATION) {
-    const item = category.items.find((i) => i.id === id)
-    if (item) return item.roles
-  }
-  return undefined
+/** Todos os itens do menu, na ordem em que aparecem. */
+export const NAV_ITEMS: NavItem[] = NAVIGATION.flatMap((c) => c.items)
+
+/** Módulos que entram na lista de permissões dos cargos (todos menos os públicos). */
+export const PERMISSION_MODULES: NavItem[] = NAV_ITEMS.filter((i) => i.permission !== 'public')
+
+export function navItem(id: PageId): NavItem | undefined {
+  return NAV_ITEMS.find((i) => i.id === id)
 }

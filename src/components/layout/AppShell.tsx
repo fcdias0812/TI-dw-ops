@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useAuth } from '../../auth/context'
-import { pageRoles, type PageId } from '../../config/navigation'
-import { canAccess } from '../../config/permissions'
+import { type PageId } from '../../config/navigation'
+import { canEdit, canView } from '../../config/permissions'
+import { useCargos } from '../../data/cargos-context'
 import { useI18n } from '../../i18n/context'
 import { DESKTOP, useMediaQuery } from '../../lib/use-media-query'
 import { usePersistentState } from '../../lib/use-persistent-state'
 import { GuiaVisual } from '../../pages/GuiaVisual'
+import { Cargos } from '../../pages/cargos/Cargos'
 import { Inicio } from '../../pages/Inicio'
 import { SemAcesso } from '../../pages/SemAcesso'
 import { Usuarios } from '../../pages/usuarios/Usuarios'
@@ -16,11 +18,14 @@ import { Sidebar } from './Sidebar'
 export function AppShell() {
   const { t } = useI18n()
   const { user } = useAuth()
+  const { accessOf } = useCargos()
   const [page, setPage] = usePersistentState<PageId>('dwops.page', 'inicio')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = usePersistentState('dwops.sidebarCollapsed', false)
   const isDesktop = useMediaQuery(DESKTOP)
   const current = t.pages[page] ? page : 'inicio'
+  const access = accessOf(user?.role, current)
+  const editable = canEdit(access)
 
   function navigate(id: PageId) {
     setPage(id)
@@ -45,12 +50,13 @@ export function AppShell() {
           onOpenMenu={() => setMobileOpen(true)}
         />
         <main className="flex-1 px-4 py-6 sm:px-8">
-          {!canAccess(user?.role, pageRoles(current)) ? (
+          {!canView(access) ? (
             <SemAcesso />
           ) : (
             <>
               {current === 'inicio' && <Inicio onNavigate={navigate} />}
-              {current === 'usuarios' && <Usuarios />}
+              {current === 'usuarios' && <Usuarios editable={editable} />}
+              {current === 'cargos' && <Cargos editable={editable} />}
               {current === 'guiaVisual' && <GuiaVisual />}
             </>
           )}

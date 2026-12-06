@@ -21,6 +21,7 @@ import {
 import { useState, type ReactNode } from 'react'
 import { LanguageSelect } from '../components/preferences/LanguageSelect'
 import { ThemeSwitch } from '../components/preferences/ThemeSwitch'
+import { AccessMatrix } from '../components/ui/AccessMatrix'
 import { Alert } from '../components/ui/Alert'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
@@ -38,7 +39,7 @@ import { StatusBadge, type Tone } from '../components/ui/StatusBadge'
 import { Table, type Column } from '../components/ui/Table'
 import { Tooltip } from '../components/ui/Tooltip'
 import { APP_NAME } from '../config/app'
-import { ROLES, type Role } from '../config/permissions'
+import { BUILTIN_CARGOS, type Access, type BuiltinCargo } from '../config/permissions'
 import { APP_VERSION } from '../config/versions'
 import { LANGUAGES, useI18n } from '../i18n/context'
 import { useTheme } from '../theme/context'
@@ -127,12 +128,15 @@ function SidebarPreview({ collapsed }: { collapsed: boolean }) {
       <div className="flex flex-1 flex-col gap-4 p-3">
         {categories.map((c) => (
           <div key={c.title} className="flex flex-col gap-1">
-            {c.title &&
-              (collapsed ? (
-                <hr className="mx-2 mb-1 border-sidebar-border" />
-              ) : (
-                <p className="px-3 text-xs font-semibold tracking-wide text-sidebar-muted uppercase">{c.title}</p>
-              ))}
+            {c.title && (
+              <div className={`flex h-5 items-center ${collapsed ? 'px-2' : 'px-3'}`}>
+                {collapsed ? (
+                  <hr className="w-full border-sidebar-border" />
+                ) : (
+                  <p className="truncate text-xs font-semibold tracking-wide text-sidebar-muted uppercase">{c.title}</p>
+                )}
+              </div>
+            )}
             {c.items.map(({ icon: Icon, label, active }) => (
               <div
                 key={label}
@@ -163,7 +167,8 @@ function SidebarPreview({ collapsed }: { collapsed: boolean }) {
 export function GuiaVisual() {
   const { t, formatDateTime, formatNumber } = useI18n()
   const { theme } = useTheme()
-  const [sampleRole, setSampleRole] = useState<Role>('tecnico')
+  const [sampleRole, setSampleRole] = useState<BuiltinCargo>('tecnico')
+  const [sampleAccess, setSampleAccess] = useState<Record<'a' | 'b', Access>>({ a: 'edit', b: 'view' })
   const g = t.guide
 
   const statusLabel: Record<Tone, string> = {
@@ -373,24 +378,49 @@ export function GuiaVisual() {
         </div>
         <div className="mt-4 flex flex-col gap-1.5">
           <span className="text-sm font-medium text-ink">{t.users.role}</span>
-          <SegmentedControl<Role>
+          <SegmentedControl<BuiltinCargo>
             label={t.users.role}
             value={sampleRole}
             onChange={setSampleRole}
-            options={ROLES.map((r) => ({ value: r, label: t.roles[r] }))}
+            options={BUILTIN_CARGOS.map((r) => ({ value: r, label: t.roles[r] }))}
             className="w-full max-w-md"
           />
         </div>
         <div className="mt-4 flex flex-col items-start gap-1.5">
           <span className="text-sm font-medium text-ink">{g.form.select}</span>
-          <Select<Role>
+          <Select<BuiltinCargo>
             label={g.form.select}
             value={sampleRole}
             onChange={setSampleRole}
-            options={ROLES.map((r) => ({ value: r, label: t.roles[r] }))}
+            options={BUILTIN_CARGOS.map((r) => ({ value: r, label: t.roles[r] }))}
           />
         </div>
         <Rules items={[g.form.rule1, g.form.rule2, g.form.rule3, g.form.rule4]} />
+      </Section>
+
+      {/* PERMISSÕES POR MÓDULO */}
+      <Section title={g.permissions.title} description={g.permissions.description}>
+        <div className="flex max-w-2xl flex-col gap-3">
+          <AccessMatrix<'a' | 'b'>
+            rows={[
+              { id: 'a', label: g.permissions.sampleA, icon: <Users aria-hidden /> },
+              { id: 'b', label: g.permissions.sampleB, icon: <Palette aria-hidden />, viewOnly: true },
+            ]}
+            value={sampleAccess}
+            onChange={(id, access) => setSampleAccess((prev) => ({ ...prev, [id]: access }))}
+          />
+          <Alert tone="info">{t.cargos.adminLocked}</Alert>
+          <AccessMatrix<'a' | 'b'>
+            rows={[
+              { id: 'a', label: g.permissions.sampleA, icon: <Users aria-hidden /> },
+              { id: 'b', label: g.permissions.sampleB, icon: <Palette aria-hidden />, viewOnly: true },
+            ]}
+            value={{ a: 'edit', b: 'view' }}
+            onChange={() => {}}
+            disabled
+          />
+        </div>
+        <Rules items={[g.permissions.rule1, g.permissions.rule2, g.permissions.rule3]} />
       </Section>
 
       {/* DICA E MENU SUSPENSO */}

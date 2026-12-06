@@ -9,7 +9,7 @@ import { Select } from '../../components/ui/Select'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { Table, type Column } from '../../components/ui/Table'
 import { Tooltip } from '../../components/ui/Tooltip'
-import { ROLES, type Role } from '../../config/permissions'
+import { useCargos } from '../../data/cargos-context'
 import { useUsers, type User } from '../../data/users-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
@@ -27,10 +27,16 @@ type DialogState =
 /** Busca sem diferença de maiúsculas e acentos. */
 const plain = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
-/** Administração › Usuários (só administradores). */
-export function Usuarios() {
+interface UsuariosProps {
+  /** Cargo com permissão Editar; só Ver = lista sem cadastrar nem alterar. */
+  editable: boolean
+}
+
+/** Administração › Usuários. */
+export function Usuarios({ editable }: UsuariosProps) {
   const { t, lang } = useI18n()
   const { users, setActive, update } = useUsers()
+  const { cargos, labelOf } = useCargos()
   const { user: me } = useAuth()
   const u = t.users
   const [query, setQuery] = useState('')
@@ -45,7 +51,8 @@ export function Usuarios() {
 
   const close = () => setDialog(null)
 
-  const columns: Column<User>[] = [
+  // sem permissão de editar, a coluna Ações nem aparece
+  const allColumns: (Column<User> | false)[] = [
     {
       key: 'name',
       header: u.colName,
@@ -63,13 +70,14 @@ export function Usuarios() {
       header: u.colRole,
       kind: 'text',
       render: (x) => {
+        if (!editable) return labelOf(x.role)
         const isSelf = x.id === me?.id
         const select = (
-          <Select<Role>
+          <Select
             label={fill(u.roleOf, { name: x.name })}
             value={x.role}
             onChange={(role) => update(x.id, { name: x.name, login: x.login, role })}
-            options={ROLES.map((r) => ({ value: r, label: t.roles[r] }))}
+            options={cargos.map((c) => ({ value: c.id, label: labelOf(c.id) }))}
             disabled={isSelf}
           />
         )
@@ -91,7 +99,7 @@ export function Usuarios() {
       kind: 'status',
       render: (x) => <StatusBadge tone={x.active ? 'success' : 'neutral'} label={x.active ? u.active : u.inactive} />,
     },
-    {
+    editable && {
       key: 'actions',
       header: t.common.actions,
       kind: 'actions',
@@ -137,6 +145,7 @@ export function Usuarios() {
       },
     },
   ]
+  const columns = allColumns.filter((c): c is Column<User> => c !== false)
 
   return (
     <div className="flex flex-col gap-4">
@@ -147,9 +156,11 @@ export function Usuarios() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setDialog({ kind: 'create' })}>
-          {u.new}
-        </Button>
+        {editable && (
+          <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setDialog({ kind: 'create' })}>
+            {u.new}
+          </Button>
+        )}
       </div>
 
       <Table columns={columns} rows={rows} rowKey={(x) => x.id} empty={u.empty} />

@@ -3,7 +3,8 @@ import { forwardRef, type ComponentProps } from 'react'
 import { useAuth } from '../../auth/context'
 import { APP_NAME } from '../../config/app'
 import { NAVIGATION, type PageId } from '../../config/navigation'
-import { canAccess } from '../../config/permissions'
+import { canView } from '../../config/permissions'
+import { useCargos } from '../../data/cargos-context'
 import { APP_VERSION } from '../../config/versions'
 import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
@@ -64,10 +65,12 @@ const SidebarButton = forwardRef<HTMLButtonElement, SidebarButtonProps>(function
 export function Sidebar({ current, onNavigate, mobileOpen, onCloseMobile, collapsed, onToggleCollapsed }: SidebarProps) {
   const { t } = useI18n()
   const { user } = useAuth()
-  // só os itens que o perfil pode ver; categoria vazia some
-  const categories = NAVIGATION.map((c) => ({ ...c, items: c.items.filter((i) => canAccess(user?.role, i.roles)) })).filter(
-    (c) => c.items.length > 0,
-  )
+  const { accessOf } = useCargos()
+  // só os módulos que o cargo pode ver; categoria vazia some
+  const categories = NAVIGATION.map((c) => ({
+    ...c,
+    items: c.items.filter((i) => canView(accessOf(user?.role, i.id))),
+  })).filter((c) => c.items.length > 0)
   const versionLabel = `${t.versions.label} ${APP_VERSION}`
 
   return (
@@ -119,14 +122,18 @@ export function Sidebar({ current, onNavigate, mobileOpen, onCloseMobile, collap
         <nav className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-4" aria-label={t.nav.mainMenu}>
           {categories.map((category, index) => (
             <div key={category.id ?? index} className={cn(index > 0 && 'mt-6')}>
-              {category.id &&
-                (collapsed ? (
-                  <hr className="mx-2 mb-2 border-sidebar-border" />
-                ) : (
-                  <p className="mb-1 truncate px-3 text-xs font-semibold tracking-wide text-sidebar-muted uppercase">
-                    {t.nav.categories[category.id]}
-                  </p>
-                ))}
+              {/* mesma altura aberto (nome) e recolhido (linha): os ícones não saem do lugar */}
+              {category.id && (
+                <div className={cn('mb-1 flex h-5 items-center', collapsed ? 'px-2' : 'px-3')}>
+                  {collapsed ? (
+                    <hr className="w-full border-sidebar-border" />
+                  ) : (
+                    <p className="truncate text-xs font-semibold tracking-wide text-sidebar-muted uppercase">
+                      {t.nav.categories[category.id]}
+                    </p>
+                  )}
+                </div>
+              )}
               <ul className="flex flex-col gap-1">
                 {category.items.map((item) => {
                   const label = t.pages[item.id].title
