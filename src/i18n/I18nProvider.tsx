@@ -24,6 +24,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     })
     const longDate = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: TIME_ZONE })
     const number = new Intl.NumberFormat(lang)
+    // datas sem fuso (só dia e mês): em UTC, para o dia não mudar
+    const dayMonth = new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit', timeZone: 'UTC' })
+    const month = new Intl.DateTimeFormat(lang, { month: 'long', timeZone: 'UTC' })
+    const weekday = new Intl.DateTimeFormat(lang, { weekday: 'long', timeZone: 'UTC' })
     return {
       lang,
       setLang,
@@ -31,6 +35,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       formatDateTime: (d) => dateTime.format(d),
       formatDate: (d) => longDate.format(d),
       formatNumber: (n) => number.format(n),
+      formatDayMonth: (m, d) => dayMonth.format(Date.UTC(2024, m - 1, d)),
+      monthName: (m) => month.format(Date.UTC(2024, m - 1, 1)),
+      // 07/01/2024 foi um domingo
+      weekdayName: (d) => weekday.format(Date.UTC(2024, 0, 7 + d)),
     }
   }, [lang, setLang])
 

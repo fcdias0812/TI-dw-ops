@@ -4,14 +4,18 @@ import { Card, CardHeader } from '../../components/ui/Card'
 import { Dialog } from '../../components/ui/Dialog'
 import { ScanField } from '../../components/ui/ScanField'
 import { Timeline } from '../../components/ui/Timeline'
-import { PROCESSING_STAGES } from '../../config/processing'
 import { findConferido, findSheetRow } from '../../data/device-lookup'
 import { nameIn, useDevices } from '../../data/devices-context'
-import type { Equipamento, Lote } from '../../data/lotes-context'
+import { stageIndex, type Equipamento, type Lote } from '../../data/lotes-context'
+import { useSla } from '../../data/sla-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
+import { loteSla } from '../../lib/lote-sla'
+import { useNow } from '../../lib/use-now'
+import { formatDuration } from '../sla/describe'
 import { EquipamentoDialog, type ScanResult } from './EquipamentoDialog'
 import { EquipamentosList } from './EquipamentosList'
+import { StageControls } from './StageControls'
 
 interface LoteProcessamentoProps {
   lote: Lote
@@ -25,6 +29,8 @@ interface LoteProcessamentoProps {
  */
 export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
   const { t, lang, formatNumber } = useI18n()
+  const sla = useSla()
+  const now = useNow()
   const { types } = useDevices()
   const l = t.lotes
   const d = t.devices
@@ -72,13 +78,26 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
   }
 
   const count = equipamentos.length
+  const times = loteSla(lote, sla, now)
 
   return (
     <div className="flex flex-col gap-6">
       <Card>
         <CardHeader title={l.timelineTitle} description={l.timelineDescription} />
         <div className="p-5">
-          <Timeline label={l.timelineTitle} current={0} items={PROCESSING_STAGES.map((id) => ({ id, title: l.stages[id] }))} />
+          <Timeline
+            label={l.timelineTitle}
+            current={times.finished ? undefined : stageIndex(times.current)}
+            items={times.stages.map((s) => ({
+              id: s.stage,
+              title: l.stages[s.stage],
+              // tempo útil de quem já passou pela etapa
+              description: s.firstFrom ? formatDuration(s.minutes, t, { formatNumber }) : undefined,
+            }))}
+          />
+        </div>
+        <div className="border-t border-border p-5">
+          <StageControls lote={lote} />
         </div>
       </Card>
 

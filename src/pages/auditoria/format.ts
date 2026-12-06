@@ -1,28 +1,40 @@
 import type { ChangeItem } from '../../components/ui/ChangeList'
 import type { PageId } from '../../config/navigation'
+import type { ProcessingStage } from '../../config/processing'
 import type { AuditChange, AuditEntry, AuditField, AuditValue } from '../../data/audit-context'
 import { nameIn, type LocalizedName } from '../../data/devices-context'
 import { dateOnly } from '../../data/lotes-context'
 import { SEED_QUESTIONS, SEED_TYPES } from '../../data/seed-devices'
+import type { SlaTarget } from '../../data/sla-context'
 import type { I18nValue } from '../../i18n/context'
 import type { Dictionary } from '../../i18n/locales/pt-BR'
 import { fill } from '../../lib/fill'
+import { describeHoliday, describeVacation } from '../sla/describe'
 
 /** Nome do campo no idioma atual (permissão de módulo = nome do módulo). */
 function fieldLabel(field: AuditField, t: Dictionary) {
   if (field.startsWith('perm:')) return t.pages[field.slice(5) as PageId]?.title ?? field
+  if (field.startsWith('sla:')) return fill(t.audit.slaTargetOf, { stage: t.lotes.stages[field.slice(4) as ProcessingStage] ?? field })
   return t.audit.fields[field as keyof Dictionary['audit']['fields']]
 }
 
-/** Idioma e datas no formato do idioma atual (do useI18n). */
-type DateFormats = Pick<I18nValue, 'formatDateTime' | 'formatDate' | 'lang'>
+/** Idioma, datas e números no formato do idioma atual (do useI18n). */
+type DateFormats = Pick<I18nValue, 'formatDateTime' | 'formatDate' | 'formatNumber' | 'formatDayMonth' | 'weekdayName' | 'lang'>
+
+/** Segunda a domingo (0 = domingo vai para o fim). */
+const weekOrder = (d: number) => (d === 0 ? 7 : d)
+
+const targetLabel = (target: SlaTarget, t: Dictionary, fmt: DateFormats) =>
+  `${fmt.formatNumber(target.value)} ${
+    target.unit === 'hours' ? (target.value === 1 ? t.sla.unitHourOne : t.sla.unitHours) : target.value === 1 ? t.sla.unitDayOne : t.sla.unitDays
+  }`
 
 // registros antigos guardavam só o id da categoria ou da pergunta (as que vinham com o sistema)
 const seedTypeName = (id: string) => SEED_TYPES.find((x) => x.id === id)?.name
 const seedQuestionText = (id: string) => SEED_QUESTIONS.find((x) => x.id === id)?.text
 
 /** Valor em poucas palavras, no idioma atual. */
-function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats) {
+function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats): string {
   const tr = (name: LocalizedName | undefined, fallback: string) => nameIn(name, fmt.lang) || fallback
   switch (value.t) {
     case 'text':
@@ -75,6 +87,24 @@ function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats) {
       return value.v.map((f) => t.devices.fields[f]).join(', ')
     case 'dependsOn':
       return fill(t.audit.dependsOnItem, { question: tr(value.question, ''), answer: value.when ? t.common.yes : t.common.no })
+    case 'target':
+      return value.v ? targetLabel(value.v, t, fmt) : t.sla.noTarget
+    case 'globalTarget':
+      return value.mode === 'fixed' && value.fixed
+        ? `${t.sla.globalFixed}: ${targetLabel(value.fixed, t, fmt)}`
+        : t.sla.globalSum
+    case 'weekdays':
+      return value.v.length === 0
+        ? t.audit.emptyList
+        : [...value.v].sort((a, b) => weekOrder(a) - weekOrder(b)).map(fmt.weekdayName).join(', ')
+    case 'holidayRule':
+      return describeHoliday(value.v, t, fmt)
+    case 'vacationRule':
+      return describeVacation(value.v, t, fmt)
+    case 'holidayScope':
+      return t.sla.scopes[value.v]
+    case 'stage':
+      return value.v === 'finished' ? t.audit.stageFinished : t.lotes.stages[value.v]
   }
 }
 

@@ -14,6 +14,7 @@ import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
 import { LoteFormDialog } from './LoteFormDialog'
 import { LoteProcessamento } from './LoteProcessamento'
+import { LoteTempos } from './LoteTempos'
 import { ResponsibleDialog } from './ResponsibleDialog'
 import { ResponsibleHistoryTable } from './ResponsibleHistoryTable'
 
@@ -26,7 +27,7 @@ interface LoteDetalheProps {
 }
 
 /**
- * Página de um lote, em abas: Informações (dados e histórico de responsáveis)
+ * Página de um lote, em abas: Informações (dados, tempo por etapa e históricos)
  * e Processamento (linha do tempo, conferência e equipamentos).
  */
 export function LoteDetalhe({ loteId, editable, onBack }: LoteDetalheProps) {
@@ -125,6 +126,8 @@ export function LoteDetalhe({ loteId, editable, onBack }: LoteDetalheProps) {
                 />
               </div>
             </Card>
+
+            <LoteTempos lote={lote} />
 
             <Card>
               <CardHeader title={l.historyTitle} description={l.historyCardDescription} />

@@ -8,7 +8,7 @@ import type { Access, BuiltinCargo } from '../config/permissions'
  * Módulo que não aparece na lista = Sem acesso.
  */
 export const SEED_CARGOS: { id: BuiltinCargo; permissions: Partial<Record<PageId, Access>> }[] = [
-  { id: 'admin', permissions: { lotes: 'edit', clientes: 'edit', categoriasClientes: 'edit', dispositivos: 'edit', usuarios: 'edit', cargos: 'edit', auditoria: 'view', guiaVisual: 'view' } },
+  { id: 'admin', permissions: { lotes: 'edit', clientes: 'edit', categoriasClientes: 'edit', dispositivos: 'edit', sla: 'edit', usuarios: 'edit', cargos: 'edit', auditoria: 'view', guiaVisual: 'view' } },
   { id: 'tecnico', permissions: { guiaVisual: 'view' } },
   { id: 'leitura', permissions: { guiaVisual: 'view' } },
 ]

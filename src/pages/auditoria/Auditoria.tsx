@@ -14,7 +14,8 @@ const plain = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').t
  * para o mais antigo. Só consulta — nada aqui é alterado nem apagado.
  */
 export function Auditoria() {
-  const { t, lang, formatDateTime, formatDate } = useI18n()
+  const i18n = useI18n()
+  const { t, formatDateTime } = i18n
   const { entries } = useAudit()
   const a = t.audit
   const [query, setQuery] = useState('')
@@ -46,13 +47,13 @@ export function Auditoria() {
       key: 'before',
       header: a.colBefore,
       kind: 'text',
-      render: (e) => <ChangeList side="before" items={describeChanges(e.changes, 'before', t, { formatDateTime, formatDate, lang })} />,
+      render: (e) => <ChangeList side="before" items={describeChanges(e.changes, 'before', t, i18n)} />,
     },
     {
       key: 'after',
       header: a.colAfter,
       kind: 'text',
-      render: (e) => <ChangeList side="after" items={describeChanges(e.changes, 'after', t, { formatDateTime, formatDate, lang })} />,
+      render: (e) => <ChangeList side="after" items={describeChanges(e.changes, 'after', t, i18n)} />,
     },
   ]
 

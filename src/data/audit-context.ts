@@ -1,9 +1,12 @@
 import { createContext, useContext } from 'react'
 import type { DeviceField, DeviceFlag } from '../config/devices'
+import type { ProcessingStage } from '../config/processing'
+import type { HolidayRule, VacationRule } from '../lib/business-time'
 import type { PageId } from '../config/navigation'
 import type { Access, BuiltinCargo } from '../config/permissions'
 import type { BuiltinCategory } from './clientes-context'
 import type { LocalizedName } from './devices-context'
+import type { GlobalMode, HolidayScope, SlaTarget } from './sla-context'
 
 /**
  * AUDITORIA — tudo o que alguém faz no sistema fica registrado aqui:
@@ -44,6 +47,17 @@ export type AuditAction =
   | 'questionUpdate'
   | 'questionMove'
   | 'questionDelete'
+  | 'slaTargets'
+  | 'slaSchedule'
+  | 'holidayCreate'
+  | 'holidayUpdate'
+  | 'holidayDelete'
+  | 'vacationCreate'
+  | 'vacationUpdate'
+  | 'vacationDelete'
+  | 'lotStageAdvance'
+  | 'lotStageReturn'
+  | 'lotFinish'
 
 /** Onde a ação foi feita: o módulo, ou "sessao" para entrar/sair. */
 export type AuditWhere = PageId | 'sessao'
@@ -81,7 +95,17 @@ export type AuditField =
   | 'dependsOn'
   | 'block'
   | 'position'
+  | 'globalTarget'
+  | 'workDays'
+  | 'workHours'
+  | 'breaks'
+  | 'holidayScope'
+  | 'when'
+  | 'stage'
+  | 'note'
   | `perm:${PageId}`
+  /** Meta de uma etapa do lote. */
+  | `sla:${ProcessingStage}`
 
 /** Valor guardado como estava na hora (a tela traduz). Senhas nunca são guardadas. */
 export type AuditValue =
@@ -113,6 +137,18 @@ export type AuditValue =
   | { t: 'deviceFields'; v: DeviceField[] }
   /** Condição da pergunta: só aparece quando outra tem esta resposta. */
   | { t: 'dependsOn'; question: LocalizedName; when: boolean }
+  /** Meta de tempo (sem `v` = sem meta). */
+  | { t: 'target'; v?: SlaTarget }
+  /** Meta global: soma das etapas ou valor próprio. */
+  | { t: 'globalTarget'; mode: GlobalMode; fixed?: SlaTarget }
+  /** Dias da semana (0 = domingo). */
+  | { t: 'weekdays'; v: number[] }
+  /** Quando é o feriado / as férias. */
+  | { t: 'holidayRule'; v: HolidayRule }
+  | { t: 'vacationRule'; v: VacationRule }
+  | { t: 'holidayScope'; v: HolidayScope }
+  /** Etapa do lote ("finished" = lote finalizado). */
+  | { t: 'stage'; v: ProcessingStage | 'finished' }
 
 export interface AuditChange {
   field: AuditField

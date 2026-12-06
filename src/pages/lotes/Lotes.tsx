@@ -3,14 +3,20 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/Menu'
+import { SlaBadge } from '../../components/ui/SlaBadge'
+import { StatusBadge } from '../../components/ui/StatusBadge'
 import { SearchInput } from '../../components/ui/SearchInput'
 import { RowLink, Table, type Column } from '../../components/ui/Table'
 import { Tooltip } from '../../components/ui/Tooltip'
 import { useClientes } from '../../data/clientes-context'
 import { currentResponsible, dateOnly, useLotes, type Lote } from '../../data/lotes-context'
+import { SLA_PAUSE_STAGE } from '../../config/processing'
+import { useSla } from '../../data/sla-context'
 import { useUsers } from '../../data/users-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
+import { loteSla } from '../../lib/lote-sla'
+import { useNow } from '../../lib/use-now'
 import { LoteFormDialog } from './LoteFormDialog'
 import { ResponsibleDialog } from './ResponsibleDialog'
 import { ResponsibleHistoryDialog } from './ResponsibleHistoryDialog'
@@ -43,6 +49,10 @@ export function Lotes({ editable, onOpen, query, onQueryChange: setQuery, focusI
   const { lotes } = useLotes()
   const { clientes } = useClientes()
   const { users } = useUsers()
+  const sla = useSla()
+  const now = useNow()
+  // tempo útil e % da meta de cada lote (recalcula a cada minuto)
+  const slaById = useMemo(() => new Map(lotes.map((x) => [x.id, loteSla(x, sla, now)])), [lotes, sla, now])
   const l = t.lotes
   const [dialog, setDialog] = useState<DialogState>(null)
   // ao voltar da página do lote, o foco (e a rolagem) volta para o código dele
@@ -82,6 +92,30 @@ export function Lotes({ editable, onOpen, query, onQueryChange: setQuery, focusI
       ),
     },
     { key: 'client', header: l.colClient, kind: 'text', render: (x) => <span className="block min-w-36">{clienteName(x.clienteId)}</span> },
+    {
+      key: 'stageSla',
+      header: l.colStageSla,
+      kind: 'text',
+      render: (x) => {
+        const s = slaById.get(x.id) ?? loteSla(x, sla, now)
+        if (s.finished) return <StatusBadge tone="success" label={l.finished} />
+        return (
+          <div className="flex min-w-36 flex-col items-start gap-1">
+            {s.current === SLA_PAUSE_STAGE ? <SlaBadge paused /> : <SlaBadge percent={s.stage.percent} />}
+            <span className="text-xs text-subtle">{l.stages[s.current]}</span>
+          </div>
+        )
+      },
+    },
+    {
+      key: 'globalSla',
+      header: l.colGlobalSla,
+      kind: 'text',
+      render: (x) => {
+        const g = (slaById.get(x.id) ?? loteSla(x, sla, now)).global
+        return <SlaBadge percent={g.percent} paused={g.paused} />
+      },
+    },
     { key: 'arrival', header: l.colArrival, kind: 'date', render: (x) => formatDate(dateOnly(x.arrivalDate)) },
     {
       key: 'responsible',

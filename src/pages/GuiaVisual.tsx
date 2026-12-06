@@ -32,8 +32,10 @@ import { Card, CardHeader } from '../components/ui/Card'
 import { ChangeList } from '../components/ui/ChangeList'
 import { CheckList } from '../components/ui/CheckList'
 import { CheckMatrix } from '../components/ui/CheckMatrix'
+import { DayMonthInput } from '../components/ui/DayMonthInput'
 import { DetailList } from '../components/ui/DetailList'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '../components/ui/Dialog'
+import { DurationInput } from '../components/ui/DurationInput'
 import { Field } from '../components/ui/Field'
 import { FileCard, FileDrop, FilePickButton } from '../components/ui/FileDrop'
 import { ALL, DateRangeFilter, FilterBar, FilterSelect } from '../components/ui/Filters'
@@ -47,6 +49,7 @@ import { Pagination } from '../components/ui/Pagination'
 import { ScanField } from '../components/ui/ScanField'
 import { SearchInput } from '../components/ui/SearchInput'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
+import { SlaBadge } from '../components/ui/SlaBadge'
 import { Select } from '../components/ui/Select'
 import { StatCard } from '../components/ui/StatCard'
 import { StatusBadge, type Tone } from '../components/ui/StatusBadge'
@@ -204,6 +207,8 @@ export function GuiaVisual() {
   const [sampleYesNo, setSampleYesNo] = useState({ q1: true, q2: false, q3: false })
   const [sampleModel, setSampleModel] = useState('latitude 5420')
   const [sampleName, setSampleName] = useState<LocalizedName>({ 'pt-BR': 'Notebook', en: 'Laptop', 'zh-TW': '' })
+  const [sampleDuration, setSampleDuration] = useState({ value: '4', unit: 'hours' as 'hours' | 'days' })
+  const [sampleDayMonth, setSampleDayMonth] = useState({ day: 21, month: 12 })
   const [guardedOpen, setGuardedOpen] = useState(false)
   const [guardedConfirm, setGuardedConfirm] = useState(false)
   const [scanKind, setScanKind] = useState('1')
@@ -562,14 +567,14 @@ export function GuiaVisual() {
       <Section title={g.timeline.title} description={g.timeline.description}>
         <Timeline
           label={g.timeline.title}
-          current={0}
+          current={1}
           items={[
-            { id: '1', title: g.steps.item1 },
-            { id: '2', title: g.steps.item2 },
+            { id: '1', title: g.steps.item1, description: g.timeline.sampleTime },
+            { id: '2', title: g.steps.item2, description: g.timeline.sampleTime2 },
             { id: '3', title: g.steps.item3 },
           ]}
         />
-        <Rules items={[g.timeline.rule1, g.timeline.rule2, g.timeline.rule3, g.timeline.rule4]} />
+        <Rules items={[g.timeline.rule1, g.timeline.rule2, g.timeline.rule3, g.timeline.rule4, g.timeline.rule5]} />
       </Section>
 
       {/* CAMPO DE BIPAR */}
@@ -632,6 +637,19 @@ export function GuiaVisual() {
           <StatusBadge tone="warning" label={g.flags.blocksSample2} />
         </div>
         <Rules items={[g.flags.rule1, g.flags.rule2, g.flags.rule3, g.flags.rule4]} />
+      </Section>
+
+      {/* SLA */}
+      <Section title={g.sla.title} description={g.sla.description}>
+        <div className="flex flex-wrap items-center gap-2">
+          <SlaBadge percent={45} />
+          <SlaBadge percent={92} />
+          <SlaBadge percent={130} />
+          <SlaBadge />
+          <SlaBadge percent={60} paused />
+          <StatusBadge tone="success" label={t.lotes.finished} />
+        </div>
+        <Rules items={[g.sla.rule1, g.sla.rule2, g.sla.rule3, g.sla.rule4, g.sla.rule5]} />
       </Section>
 
       {/* TRAVA */}
@@ -721,6 +739,33 @@ export function GuiaVisual() {
         <div className="mt-4">
           <LocalizedFields label={g.form.localized} value={sampleName} onChange={setSampleName} required hint={t.dispositivos.nameHint} />
         </div>
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <Field label={g.form.time} type="time" defaultValue="08:00" />
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium text-ink" aria-hidden>
+              {g.form.duration}
+            </span>
+            <DurationInput<'hours' | 'days'>
+              label={g.form.duration}
+              value={sampleDuration.value}
+              onValueChange={(value) => setSampleDuration((p) => ({ ...p, value }))}
+              unit={sampleDuration.unit}
+              onUnitChange={(unit) => setSampleDuration((p) => ({ ...p, unit }))}
+              unitLabel={fill(t.sla.unitOf, { name: g.form.duration })}
+              units={[
+                { value: 'hours', label: t.sla.unitHours },
+                { value: 'days', label: t.sla.unitDays },
+              ]}
+              placeholder={t.sla.noTargetPlaceholder}
+            />
+          </div>
+          <DayMonthInput
+            label={g.form.dayMonth}
+            day={sampleDayMonth.day}
+            month={sampleDayMonth.month}
+            onChange={(day, month) => setSampleDayMonth({ day, month })}
+          />
+        </div>
         <div className="mt-4 flex flex-col items-start gap-1.5">
           <span className="text-sm font-medium text-ink">{g.form.select}</span>
           <Select<BuiltinCargo>
@@ -730,7 +775,9 @@ export function GuiaVisual() {
             options={BUILTIN_CARGOS.map((r) => ({ value: r, label: t.roles[r] }))}
           />
         </div>
-        <Rules items={[g.form.rule1, g.form.rule2, g.form.rule3, g.form.rule4, g.form.rule5, g.form.rule6, g.form.rule7]} />
+        <Rules
+          items={[g.form.rule1, g.form.rule2, g.form.rule3, g.form.rule4, g.form.rule5, g.form.rule6, g.form.rule7, g.form.rule8, g.form.rule9, g.form.rule10]}
+        />
       </Section>
 
       {/* PERMISSÕES POR MÓDULO */}

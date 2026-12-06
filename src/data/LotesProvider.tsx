@@ -15,10 +15,13 @@ import {
   type LocalizedName,
 } from './devices-context'
 import { findConferido, findSheetRow, flagOf, normType } from './device-lookup'
+import { PROCESSING_STAGES } from '../config/processing'
 import {
   LotesContext,
   MIN_ARRIVAL_DATE,
   currentResponsible,
+  stageIndex,
+  stagePeriods,
   type Equipamento,
   type EquipamentoInput,
   type Lote,
@@ -171,6 +174,8 @@ export function LotesProvider({ children }: { children: ReactNode }) {
           arrivalDate: input.arrivalDate,
           createdAt: now,
           responsibles: [{ userId: user.id, userName: user.name, from: now }],
+          // todo lote começa na Conferência, no cadastro
+          stages: [{ stage: 'conferencia', from: now }],
           ...(input.spreadsheet ? { spreadsheet: input.spreadsheet } : {}),
         }
         const next = [...lotes, lote]
@@ -286,6 +291,79 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         if (flag) changes.push({ field: 'situation', after: { t: 'flag', v: flag } })
         record({ where: 'lotes', action: 'deviceCheckIn', target: lote.code, changes })
         return { ok: true, value: equipamento }
+      },
+
+      advanceStage(loteId, by) {
+        const lote = find(loteId)
+        if (!lote) return { ok: false, error: 'notFound' }
+        const periods = stagePeriods(lote)
+        const current = periods[periods.length - 1].stage
+        const next = PROCESSING_STAGES[stageIndex(current) + 1]
+        if (lote.finishedAt || !next) return { ok: false, error: 'invalidStage' }
+        const now = new Date().toISOString()
+        const stages = [...periods.map((p) => (p.to ? p : { ...p, to: now })), { stage: next, from: now, byId: by.id, byName: by.name }]
+        setLotes((prev) => prev.map((l) => (l.id === loteId ? { ...l, stages } : l)))
+        record({
+          where: 'lotes',
+          action: 'lotStageAdvance',
+          target: lote.code,
+          changes: [{ field: 'stage', before: { t: 'stage', v: current }, after: { t: 'stage', v: next } }],
+        })
+        return { ok: true, value: undefined }
+      },
+
+      returnStage(loteId, stage, note, by) {
+        const lote = find(loteId)
+        if (!lote) return { ok: false, error: 'notFound' }
+        const text_ = note.trim()
+        if (!text_) return { ok: false, error: 'noteRequired' }
+        const periods = stagePeriods(lote)
+        const current = periods[periods.length - 1].stage
+        // para trás; no lote finalizado, também pode reabrir na mesma etapa
+        const ok = stageIndex(stage) < stageIndex(current) || (!!lote.finishedAt && stage === current)
+        if (!ok) return { ok: false, error: 'invalidStage' }
+        const now = new Date().toISOString()
+        const stages = [
+          ...periods.map((p) => (p.to ? p : { ...p, to: now })),
+          { stage, from: now, byId: by.id, byName: by.name, note: text_ },
+        ]
+        setLotes((prev) =>
+          prev.map((l) => {
+            if (l.id !== loteId) return l
+            const updated: Lote = { ...l, stages }
+            delete updated.finishedAt
+            delete updated.finishedBy
+            return updated
+          }),
+        )
+        record({
+          where: 'lotes',
+          action: 'lotStageReturn',
+          target: lote.code,
+          changes: [
+            { field: 'stage', before: { t: 'stage', v: lote.finishedAt ? 'finished' : current }, after: { t: 'stage', v: stage } },
+            { field: 'note', after: text(text_) },
+          ],
+        })
+        return { ok: true, value: undefined }
+      },
+
+      finishLote(loteId, by) {
+        const lote = find(loteId)
+        if (!lote) return { ok: false, error: 'notFound' }
+        const periods = stagePeriods(lote)
+        const current = periods[periods.length - 1].stage
+        if (lote.finishedAt || stageIndex(current) !== PROCESSING_STAGES.length - 1) return { ok: false, error: 'invalidStage' }
+        const now = new Date().toISOString()
+        const stages = periods.map((p) => (p.to ? p : { ...p, to: now }))
+        setLotes((prev) => prev.map((l) => (l.id === loteId ? { ...l, stages, finishedAt: now, finishedBy: { id: by.id, name: by.name } } : l)))
+        record({
+          where: 'lotes',
+          action: 'lotFinish',
+          target: lote.code,
+          changes: [{ field: 'stage', before: { t: 'stage', v: current }, after: { t: 'stage', v: 'finished' } }],
+        })
+        return { ok: true, value: undefined }
       },
 
       updateEquipamento(loteId, equipamentoId, input) {

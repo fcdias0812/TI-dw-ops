@@ -17,6 +17,12 @@ export interface I18nValue {
   formatDate: (date: Date) => string
   /** Número no formato do idioma atual. */
   formatNumber: (n: number) => string
+  /** Dia e mês curtos, sem ano (ex.: 21/12), para datas que se repetem todo ano. */
+  formatDayMonth: (month: number, day: number) => string
+  /** Nome do mês (1 = janeiro). */
+  monthName: (month: number) => string
+  /** Nome do dia da semana (0 = domingo). */
+  weekdayName: (day: number) => string
 }
 
 export const I18nContext = createContext<I18nValue | null>(null)

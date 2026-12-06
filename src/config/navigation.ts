@@ -1,4 +1,4 @@
-import { BadgeCheck, Boxes, Building2, House, MonitorSmartphone, Palette, ScrollText, Tags, Users, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, Boxes, Building2, House, MonitorSmartphone, Palette, ScrollText, Tags, Timer, Users, type LucideIcon } from 'lucide-react'
 import type { Dictionary } from '../i18n/locales/pt-BR'
 
 /**
@@ -43,6 +43,7 @@ export const NAVIGATION: NavCategory[] = [
       { id: 'clientes', icon: Building2, permission: 'edit' },
       { id: 'categoriasClientes', icon: Tags, permission: 'edit' },
       { id: 'dispositivos', icon: MonitorSmartphone, permission: 'edit' },
+      { id: 'sla', icon: Timer, permission: 'edit' },
     ],
   },
   {

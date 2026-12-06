@@ -25,6 +25,39 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.19.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Nova tela Cadastros › SLA: meta de tempo de cada etapa (em horas ou dias úteis), meta global (soma das etapas ou valor próprio), expediente com as pausas, feriados (nacionais, de SP, Carnaval e Corpus Christi já cadastrados) e férias coletivas. O tempo conta só dentro do expediente.',
+          en: 'New screen Master data › SLA: time target for each stage (in working hours or days), overall target (sum of the stages or its own value), working hours with breaks, holidays (national, São Paulo, Carnival and Corpus Christi already registered) and company vacations. Time only counts within working hours.',
+          'zh-TW': '新畫面 基本資料 › SLA：各階段的時間目標（以工作小時或工作天計）、整體目標（各階段總和或自訂數值）、上班時間與休息時間、假日（已預先登記全國、聖保羅州、嘉年華與基督聖體節）以及公司休假。時間只在上班時間內計算。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Etapas do lote: o Administrador avança o lote para a próxima etapa (ou finaliza, no Estoque) e pode voltar a uma etapa anterior com uma observação obrigatória. A linha do tempo mostra a etapa atual e o tempo útil em cada uma.',
+          en: 'Batch stages: the Administrator moves the batch to the next stage (or finishes it, at Stock) and can send it back to a previous stage with a required note. The timeline shows the current stage and the working time in each one.',
+          'zh-TW': '批次階段：管理員可將批次推進到下一階段（在庫存階段則完成批次），也可以退回之前的階段並必須填寫備註。時間軸會顯示目前階段以及每個階段的工作時間。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'SLA dos lotes: na aba Informações, o tempo útil de cada etapa com o % da meta, o SLA global e o histórico de etapas; na lista de Lotes, as colunas SLA da etapa e SLA global. Aguardar Cliente congela o SLA global.',
+          en: 'Batch SLA: in the Information tab, the working time of each stage with the % of the target, the overall SLA and the stage history; in the Batches list, the Stage SLA and Overall SLA columns. Awaiting Customer freezes the overall SLA.',
+          'zh-TW': '批次 SLA：在「資訊」分頁顯示每個階段的工作時間與目標百分比、整體 SLA 以及階段紀錄；在批次清單中新增「階段 SLA」與「整體 SLA」欄。等待客戶期間整體 SLA 暫停計算。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.18.0',
     date: '2026-12-06',
     changes: [

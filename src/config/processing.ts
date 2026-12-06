@@ -14,3 +14,6 @@ export const PROCESSING_STAGES = [
 ] as const
 
 export type ProcessingStage = (typeof PROCESSING_STAGES)[number]
+
+/** Etapa em que o lote espera o cliente: não tem meta e congela o SLA global. */
+export const SLA_PAUSE_STAGE: ProcessingStage = 'aguardarCliente'
