@@ -517,7 +517,7 @@ export function GuiaVisual() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-        <Rules items={[g.dialog.rule1, g.dialog.rule2, g.dialog.rule3]} />
+        <Rules items={[g.dialog.rule1, g.dialog.rule2, g.dialog.rule3, g.dialog.rule4]} />
       </Section>
 
       {/* TEMA E IDIOMA (FORA DO MENU) */}

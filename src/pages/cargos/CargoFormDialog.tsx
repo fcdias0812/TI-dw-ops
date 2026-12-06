@@ -53,7 +53,7 @@ export function CargoFormDialog({ cargo, readOnly = false, onDone }: CargoFormDi
   const title = readOnly ? c.viewTitle : cargo ? c.editTitle : c.createTitle
 
   return (
-    <DialogContent title={title} description={c.formDescription} closeLabel={c.close} className="max-w-xl">
+    <DialogContent title={title} description={c.formDescription} closeLabel={c.close}>
       <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         <Field
           label={c.name}

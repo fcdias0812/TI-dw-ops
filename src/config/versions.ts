@@ -25,6 +25,20 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.10.1',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'As janelas de ações e edição ficaram maiores (até 768 px de largura), com espaço para configurações grandes.',
+          en: 'Action and edit dialogs are now larger (up to 768 px wide), with room for large settings.',
+          'zh-TW': '操作與編輯視窗變得更大（最寬 768 px），可容納較大的設定內容。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.10.0',
     date: '2026-12-06',
     changes: [
