@@ -1,4 +1,6 @@
 import type { CategoryPreset, CategoryTemplate, TemplateColumn } from '../../data/clientes-context'
+import type { Dictionary } from '../../i18n/locales/pt-BR'
+import { fill } from '../../lib/fill'
 import { fromBase64, readWorkbook, sheetColumns, toBase64, XlsxError, type WorkbookMap } from '../../lib/xlsx-map'
 
 /** Mesma coluna em outra planilha/linha: mesmos textos de grupo e mesmo título. */
@@ -79,4 +81,9 @@ export async function importFile(file: File): Promise<{ template: CategoryTempla
       columns: columnsOf(workbook, workSheet, headerRow),
     },
   }
+}
+
+/** "1 coluna" / "4 colunas", no idioma atual. */
+export function columnsCountLabel(count: number, c: Dictionary['categoriasClientes'], formatNumber: (n: number) => string) {
+  return count === 1 ? c.presetColumnsOne : fill(c.presetColumnsCount, { count: formatNumber(count) })
 }

@@ -29,6 +29,7 @@ import { Button } from '../components/ui/Button'
 import { Card, CardHeader } from '../components/ui/Card'
 import { ChangeList } from '../components/ui/ChangeList'
 import { CheckList } from '../components/ui/CheckList'
+import { CheckMatrix } from '../components/ui/CheckMatrix'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '../components/ui/Dialog'
 import { Field } from '../components/ui/Field'
 import { FileCard, FileDrop, FilePickButton } from '../components/ui/FileDrop'
@@ -570,6 +571,28 @@ export function GuiaVisual() {
           <StepList items={[]} empty={g.steps.empty} />
         </div>
         <Rules items={[g.steps.rule1, g.steps.rule2, g.steps.rule3, g.steps.rule4]} />
+      </Section>
+
+      {/* QUADRO DE MARCAÇÃO */}
+      <Section title={g.checkMatrix.title} description={g.checkMatrix.description}>
+        <div className="max-w-3xl">
+          <CheckMatrix
+            rowHeader={g.checkMatrix.rowHeader}
+            rows={[
+              { id: 'A', badge: 'A', label: g.checkList.item1, description: g.checkList.group },
+              { id: 'B', badge: 'B', label: g.checkList.item2, description: g.checkList.group },
+              { id: 'C', badge: 'C', label: g.checkList.item3 },
+              { id: 'D', badge: 'D', label: g.checkList.item4 },
+            ]}
+            columns={[
+              { id: '1', label: g.steps.item1, note: t.categoriasClientes.presetColumnsOne },
+              { id: '2', label: g.steps.item2, note: fill(t.categoriasClientes.presetColumnsCount, { count: formatNumber(3) }) },
+              { id: '3', label: g.steps.item3, note: fill(t.categoriasClientes.presetColumnsCount, { count: formatNumber(2) }) },
+            ]}
+            value={{ '1': ['B'], '2': ['A', 'B', 'C'], '3': ['A', 'B'] }}
+          />
+        </div>
+        <Rules items={[g.checkMatrix.rule1, g.checkMatrix.rule2, g.checkMatrix.rule3, g.checkMatrix.rule4]} />
       </Section>
 
       {/* JANELA (MODAL) */}

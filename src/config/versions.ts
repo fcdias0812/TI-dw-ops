@@ -25,6 +25,37 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.12.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Categorias de clientes: botão “Ver quadro” mostra todas as colunas da planilha e em quais pré-sets cada uma é usada, para conferir a seleção (mesmo antes de salvar).',
+          en: 'Customer categories: the “View grid” button shows every spreadsheet column and which presets use it, to check the selection (even before saving).',
+          'zh-TW': '客戶類別：「檢視總表」按鈕會列出試算表的所有欄位及各欄位用於哪些預設集，方便核對選擇（即使尚未儲存）。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Guia visual: novo componente Quadro de marcação.',
+          en: 'Visual guide: new Check grid component.',
+          'zh-TW': '視覺指南：新增「勾選總表」元件。',
+        },
+      },
+      {
+        type: 'correcao',
+        text: {
+          'pt-BR': 'Pré-set com uma coluna só aparecia como “1 colunas”; agora mostra “1 coluna”.',
+          en: 'A preset with a single column showed “1 columns”; it now shows “1 column”.',
+          'zh-TW': '修正只有一欄的預設集在葡萄牙文與英文中的欄數文字（改為單數）。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.11.0',
     date: '2026-12-06',
     changes: [

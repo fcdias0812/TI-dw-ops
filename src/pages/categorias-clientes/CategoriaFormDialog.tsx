@@ -1,4 +1,4 @@
-import { Plus, RefreshCw } from 'lucide-react'
+import { Plus, RefreshCw, Table2 } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -14,7 +14,8 @@ import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
 import { candidateHeaderRows, MAX_XLSX_BYTES, sheetColumns, XlsxError, type WorkbookMap } from '../../lib/xlsx-map'
 import { PresetDialog } from './PresetDialog'
-import { columnsOf, importFile, reconcilePresets, reopen } from './template-logic'
+import { PresetMatrixDialog } from './PresetMatrixDialog'
+import { columnsCountLabel, columnsOf, importFile, reconcilePresets, reopen } from './template-logic'
 
 type SheetRow = CategoryTemplate['sheets'][number]
 type PresetEditing = { kind: 'new' } | { kind: 'edit'; preset: CategoryPreset } | null
@@ -43,6 +44,7 @@ export function CategoriaFormDialog({ category, readOnly = false, onDone }: Cate
   const [fileError, setFileError] = useState<string>()
   const [lost, setLost] = useState(0)
   const [editing, setEditing] = useState<PresetEditing>(null)
+  const [showMatrix, setShowMatrix] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [nameTaken, setNameTaken] = useState(false)
   const [storageFull, setStorageFull] = useState(false)
@@ -263,24 +265,35 @@ export function CategoriaFormDialog({ category, readOnly = false, onDone }: Cate
                 </h3>
                 <p className="text-xs text-subtle">{c.presetsHint}</p>
               </div>
-              {!readOnly && (
+              <div className="flex flex-wrap gap-2">
                 <Button
                   variant="secondary"
                   size="sm"
-                  icon={<Plus className="size-4" aria-hidden />}
-                  disabled={!template || columnsCount === 0}
-                  onClick={() => setEditing({ kind: 'new' })}
+                  icon={<Table2 className="size-4" aria-hidden />}
+                  disabled={!template || columnsCount === 0 || presets.length === 0}
+                  onClick={() => setShowMatrix(true)}
                 >
-                  {c.newPreset}
+                  {c.viewMatrix}
                 </Button>
-              )}
+                {!readOnly && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<Plus className="size-4" aria-hidden />}
+                    disabled={!template || columnsCount === 0}
+                    onClick={() => setEditing({ kind: 'new' })}
+                  >
+                    {c.newPreset}
+                  </Button>
+                )}
+              </div>
             </div>
             {lost > 0 && <Alert tone="warning">{fill(c.columnsLost, { count: formatNumber(lost) })}</Alert>}
             <StepList
               items={presets.map((p) => ({
                 id: p.id,
                 title: p.name,
-                description: fill(c.presetColumnsCount, { count: formatNumber(p.columns.length) }),
+                description: columnsCountLabel(p.columns.length, c, formatNumber),
               }))}
               empty={template ? c.noPresets : c.noPresetsWithoutTemplate}
               readOnly={readOnly}
@@ -328,6 +341,10 @@ export function CategoriaFormDialog({ category, readOnly = false, onDone }: Cate
             onSave={savePreset}
           />
         )}
+      </Dialog>
+
+      <Dialog open={showMatrix} onOpenChange={setShowMatrix}>
+        {showMatrix && template && <PresetMatrixDialog template={template} presets={presets} />}
       </Dialog>
     </>
   )
