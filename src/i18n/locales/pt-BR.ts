@@ -302,6 +302,8 @@ export const ptBR = {
     tabProcessing: 'Processamento',
     timelineTitle: 'Linha do tempo',
     timelineDescription: 'Estágios do processamento do lote, em ordem.',
+    checkInTimer: 'Tempo desta conferência',
+    checkInTimeTaken: 'Tempo que a conferência levou',
     advanceTo: 'Avançar para {stage}',
     advanceTitle: 'Avançar etapa',
     advanceConfirm: 'Passar o lote {code} de “{from}” para “{to}”? O tempo da nova etapa começa a contar agora.',
@@ -944,6 +946,15 @@ export const ptBR = {
       rule4: 'O tempo conta só dentro do expediente; fora do horário, nas pausas, nos fins de semana, feriados e férias coletivas, o relógio para.',
       rule5: 'Na lista de lotes, o SLA da etapa vem com o nome da etapa embaixo; lote finalizado mostra “Finalizado” em verde.',
     },
+    stopwatch: {
+      title: 'Cronômetro',
+      description: 'Quanto tempo algo está levando (ex.: a conferência de cada equipamento).',
+      running: 'Contando',
+      stopped: 'Parado',
+      rule1: 'Contando: azul claro (em andamento), com o ícone de cronômetro, atualizando a cada segundo. Mostra minutos e segundos (02:35); a partir de 1 hora, horas também (1:02:35).',
+      rule2: 'Parado (tempo já registrado, ex.: ao abrir um equipamento já salvo): cinza.',
+      rule3: 'Numa janela, fica no topo, ao lado do X. Passar o mouse mostra o que está sendo contado.',
+    },
     lockToggle: {
       title: 'Trava',
       description: 'Protege um campo da lista contra troca sem querer (ex.: cargo dos usuários, categoria dos clientes).',
@@ -1092,6 +1103,7 @@ export const ptBR = {
       guardedKeep: 'Continuar',
       guardedDiscard: 'Descartar',
       rule5: 'Janela protegida: quando fechar sem querer faria perder trabalho ou tempo contado (ex.: conferência de equipamento), clicar fora não fecha; Esc, X e Cancelar abrem uma confirmação com “Continuar” e “Descartar” (vermelho).',
+      rule6: 'No topo da janela, ao lado do X, pode vir um item curto, como o cronômetro da conferência (abra a janela protegida para ver).',
     },
     preferences: {
       title: 'Tema e idioma (fora do menu)',

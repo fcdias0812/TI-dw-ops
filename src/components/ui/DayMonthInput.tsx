@@ -19,12 +19,12 @@ interface DayMonthInputProps {
 export function DayMonthInput({ label, day, month, onChange, disabled, error, required }: DayMonthInputProps) {
   const { t, formatNumber, monthName } = useI18n()
   return (
-    <fieldset className="flex flex-col gap-1.5">
+    <fieldset className="flex min-w-0 flex-1 flex-col gap-1.5">
       <legend className="mb-1.5 text-sm font-medium text-ink">
         {label}
         {required && <span className="ml-0.5 text-danger">*</span>}
       </legend>
-      <div className="grid w-full grid-cols-[5.5rem_minmax(0,1fr)] gap-2 sm:w-72">
+      <div className="grid w-full max-w-72 grid-cols-[5.5rem_minmax(0,1fr)] gap-2">
         <Select
           label={fill(t.common.dayOf, { name: label })}
           value={String(day)}

@@ -3,6 +3,7 @@ import { useAuth } from '../../auth/context'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogFooter } from '../../components/ui/Dialog'
+import { Stopwatch } from '../../components/ui/Stopwatch'
 import { Field } from '../../components/ui/Field'
 import { Select } from '../../components/ui/Select'
 import { YesNoSwitch } from '../../components/ui/YesNoSwitch'
@@ -130,6 +131,14 @@ export function EquipamentoDialog({ lote, scan, equipamento, onSaved, onClose }:
       }
       closeLabel={t.versions.close}
       onCloseRequest={guarded ? () => setConfirmDiscard(true) : undefined}
+      headerExtra={
+        equipamento ? (
+          // já salvo: o tempo que a conferência levou (registros antigos não têm)
+          equipamento.startedAt && <Stopwatch since={equipamento.startedAt} until={equipamento.createdAt} label={l.checkInTimeTaken} />
+        ) : (
+          <Stopwatch since={startedAt} label={l.checkInTimer} />
+        )
+      }
     >
       <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
         {notice}

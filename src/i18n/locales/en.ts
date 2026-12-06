@@ -300,6 +300,8 @@ export const en: Dictionary = {
     tabProcessing: 'Processing',
     timelineTitle: 'Timeline',
     timelineDescription: 'Batch processing stages, in order.',
+    checkInTimer: 'Time of this check-in',
+    checkInTimeTaken: 'Time the check-in took',
     advanceTo: 'Move to {stage}',
     advanceTitle: 'Next stage',
     advanceConfirm: 'Move the batch {code} from “{from}” to “{to}”? The time of the new stage starts counting now.',
@@ -942,6 +944,15 @@ export const en: Dictionary = {
       rule4: 'Time only counts within working hours; outside them, during breaks, on weekends, holidays and company vacations, the clock stops.',
       rule5: 'In the batch list, the stage SLA shows the stage name below it; a finished batch shows “Finished” in green.',
     },
+    stopwatch: {
+      title: 'Stopwatch',
+      description: 'How long something is taking (e.g. the check-in of each device).',
+      running: 'Running',
+      stopped: 'Stopped',
+      rule1: 'Running: light blue (in progress), with the stopwatch icon, updating every second. Shows minutes and seconds (02:35); from 1 hour on, hours too (1:02:35).',
+      rule2: 'Stopped (time already recorded, e.g. when opening a saved device): gray.',
+      rule3: 'In a dialog, it sits at the top, next to the X. Hovering shows what is being timed.',
+    },
     lockToggle: {
       title: 'Lock',
       description: 'Protects a list field from accidental changes (e.g. user roles, customer categories).',
@@ -1090,6 +1101,7 @@ export const en: Dictionary = {
       guardedKeep: 'Continue',
       guardedDiscard: 'Discard',
       rule5: 'Protected dialog: when closing by accident would lose work or counted time (e.g.: device check-in), clicking outside does not close it; Esc, X and Cancel open a confirmation with “Continue” and “Discard” (red).',
+      rule6: 'At the top of the dialog, next to the X, there may be a short item, such as the check-in stopwatch (open the protected dialog to see it).',
     },
     preferences: {
       title: 'Theme and language (outside the menu)',

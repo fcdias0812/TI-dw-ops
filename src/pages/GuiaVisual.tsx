@@ -54,6 +54,7 @@ import { Select } from '../components/ui/Select'
 import { StatCard } from '../components/ui/StatCard'
 import { StatusBadge, type Tone } from '../components/ui/StatusBadge'
 import { StepList } from '../components/ui/StepList'
+import { Stopwatch } from '../components/ui/Stopwatch'
 import { RowLink, Table, type Column } from '../components/ui/Table'
 import { TabPanel, Tabs } from '../components/ui/Tabs'
 import { Timeline } from '../components/ui/Timeline'
@@ -210,6 +211,9 @@ export function GuiaVisual() {
   const [sampleDuration, setSampleDuration] = useState({ value: '4', unit: 'hours' as 'hours' | 'days' })
   const [sampleDayMonth, setSampleDayMonth] = useState({ day: 21, month: 12 })
   const [guardedOpen, setGuardedOpen] = useState(false)
+  // início do cronômetro: quando a página abriu (exemplo contando) e quando a janela protegida abriu
+  const [stopwatchSince] = useState(() => new Date().toISOString())
+  const [guardedSince, setGuardedSince] = useState(stopwatchSince)
   const [guardedConfirm, setGuardedConfirm] = useState(false)
   const [scanKind, setScanKind] = useState('1')
   const [scanValue, setScanValue] = useState('')
@@ -575,6 +579,21 @@ export function GuiaVisual() {
           ]}
         />
         <Rules items={[g.timeline.rule1, g.timeline.rule2, g.timeline.rule3, g.timeline.rule4, g.timeline.rule5]} />
+      </Section>
+
+      {/* CRONÔMETRO */}
+      <Section title={g.stopwatch.title} description={g.stopwatch.description}>
+        <div className="flex flex-wrap items-center gap-6">
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted">{g.stopwatch.running}:</span>
+            <Stopwatch since={stopwatchSince} label={t.lotes.checkInTimer} />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted">{g.stopwatch.stopped}:</span>
+            <Stopwatch since="2026-01-01T08:00:00Z" until="2026-01-01T08:04:12Z" label={t.lotes.checkInTimeTaken} />
+          </div>
+        </div>
+        <Rules items={[g.stopwatch.rule1, g.stopwatch.rule2, g.stopwatch.rule3]} />
       </Section>
 
       {/* CAMPO DE BIPAR */}
@@ -962,7 +981,13 @@ export function GuiaVisual() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
-          <Dialog open={guardedOpen} onOpenChange={setGuardedOpen}>
+          <Dialog
+            open={guardedOpen}
+            onOpenChange={(open) => {
+              if (open) setGuardedSince(new Date().toISOString())
+              setGuardedOpen(open)
+            }}
+          >
             <DialogTrigger asChild>
               <Button variant="secondary">{g.dialog.guardedTrigger}</Button>
             </DialogTrigger>
@@ -971,6 +996,7 @@ export function GuiaVisual() {
               description={g.dialog.sampleDescription}
               closeLabel={t.versions.close}
               onCloseRequest={() => setGuardedConfirm(true)}
+              headerExtra={<Stopwatch since={guardedSince} label={t.lotes.checkInTimer} />}
             >
               <p className="text-sm text-muted">{g.dialog.guardedBody}</p>
               <DialogFooter>
@@ -1003,7 +1029,7 @@ export function GuiaVisual() {
             </DialogContent>
           </Dialog>
         </div>
-        <Rules items={[g.dialog.rule1, g.dialog.rule2, g.dialog.rule3, g.dialog.rule4, g.dialog.rule5]} />
+        <Rules items={[g.dialog.rule1, g.dialog.rule2, g.dialog.rule3, g.dialog.rule4, g.dialog.rule5, g.dialog.rule6]} />
       </Section>
 
       {/* TEMA E IDIOMA (FORA DO MENU) */}

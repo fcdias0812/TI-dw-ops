@@ -25,6 +25,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.20.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Cronômetro na conferência: no topo da janela do equipamento, ao lado do X, aparece o tempo contando desde que o serial foi bipado. Ao abrir um equipamento já salvo, aparece em cinza o tempo que a conferência levou.',
+          en: 'Check-in stopwatch: at the top of the device dialog, next to the X, the time since the serial was scanned is shown counting. When opening a saved device, the time the check-in took is shown in gray.',
+          'zh-TW': '點收計時器：設備視窗頂端 X 旁邊會顯示從掃描序號開始的計時。開啟已儲存的設備時，以灰色顯示點收花費的時間。',
+        },
+      },
+      {
+        type: 'correcao',
+        text: {
+          'pt-BR': 'O campo de dia e mês (feriados e férias) não passa mais da largura da tela no tablet.',
+          en: 'The day and month field (holidays and vacations) no longer goes past the screen width on tablets.',
+          'zh-TW': '日與月欄位（假日與休假）在平板上不再超出畫面寬度。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.19.0',
     date: '2026-12-06',
     changes: [

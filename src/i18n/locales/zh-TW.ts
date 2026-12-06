@@ -300,6 +300,8 @@ export const zhTW: Dictionary = {
     tabProcessing: '處理',
     timelineTitle: '時間軸',
     timelineDescription: '批次處理的各階段，依順序排列。',
+    checkInTimer: '本次點收時間',
+    checkInTimeTaken: '點收花費的時間',
     advanceTo: '推進到{stage}',
     advanceTitle: '推進階段',
     advanceConfirm: '將批次 {code} 從「{from}」推進到「{to}」？新階段的時間從現在開始計算。',
@@ -939,6 +941,15 @@ export const zhTW: Dictionary = {
       rule4: '時間只在上班時間內計算；下班後、休息時間、週末、假日與公司休假期間，時間停止計算。',
       rule5: '在批次清單中，階段 SLA 下方會顯示階段名稱；已完成的批次以綠色顯示「已完成」。',
     },
+    stopwatch: {
+      title: '計時器',
+      description: '某件事花了多少時間（例如每台設備的點收）。',
+      running: '計時中',
+      stopped: '已停止',
+      rule1: '計時中：淺藍色（進行中），附計時器圖示，每秒更新。顯示分與秒（02:35）；超過 1 小時也顯示小時（1:02:35）。',
+      rule2: '已停止（時間已記錄，例如開啟已儲存的設備）：灰色。',
+      rule3: '在視窗中位於頂端、X 旁邊。滑鼠移上去會顯示正在計時的項目。',
+    },
     lockToggle: {
       title: '鎖定',
       description: '保護清單中的欄位，避免誤改（例如使用者職位、客戶類別）。',
@@ -1087,6 +1098,7 @@ export const zhTW: Dictionary = {
       guardedKeep: '繼續',
       guardedDiscard: '捨棄',
       rule5: '受保護的視窗：不小心關閉會遺失工作或已計算的時間時（例如：設備點收），點擊外面不會關閉；Esc、X 和「取消」會開啟確認，有「繼續」和「捨棄」（紅色）。',
+      rule6: '視窗頂端 X 旁邊可以放一個簡短的項目，例如點收計時器（開啟受保護的視窗即可看到）。',
     },
     preferences: {
       title: '主題與語言（選單外）',

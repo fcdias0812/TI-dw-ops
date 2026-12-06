@@ -9,6 +9,7 @@ import { cn } from '../../lib/cn'
  * Janela protegida (`onCloseRequest`, ex.: conferência com tempo contando):
  * clicar fora não faz nada, e Esc, X e Cancelar pedem para confirmar antes de
  * fechar (quem usa abre a confirmação em onCloseRequest).
+ * No topo, ao lado do X, pode vir um item curto (`headerExtra`, ex.: o cronômetro da conferência).
  * Dois tamanhos (no celular, os dois ocupam a tela menos as margens; o que
  * passar da altura rola dentro da janela):
  *   default → até 768 px: cadastros, edições e configurações
@@ -29,9 +30,20 @@ interface DialogContentProps {
   className?: string
   /** Janela protegida: clicar fora não fecha; Esc e X chamam esta função (que pede confirmação). */
   onCloseRequest?: () => void
+  /** Item curto no topo, ao lado do X (ex.: cronômetro). */
+  headerExtra?: ReactNode
 }
 
-export function DialogContent({ title, description, closeLabel, children, size = 'default', className, onCloseRequest }: DialogContentProps) {
+export function DialogContent({
+  title,
+  description,
+  closeLabel,
+  children,
+  size = 'default',
+  className,
+  onCloseRequest,
+  headerExtra,
+}: DialogContentProps) {
   const closeClass = '-mr-2 rounded-lg p-1.5 text-subtle transition-colors hover:bg-neutral-soft hover:text-ink'
   return (
     <D.Portal>
@@ -48,9 +60,7 @@ export function DialogContent({ title, description, closeLabel, children, size =
         }
         // ao abrir, o cursor vai para o primeiro campo (se houver), e não para o botão X
         onOpenAutoFocus={(e) => {
-          const field = (e.currentTarget as HTMLElement).querySelector<HTMLElement>(
-            'input:not([disabled]), textarea:not([disabled])',
-          )
+          const field = (e.currentTarget as HTMLElement).querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled])')
           if (field) {
             e.preventDefault()
             field.focus()
@@ -64,7 +74,7 @@ export function DialogContent({ title, description, closeLabel, children, size =
         )}
       >
         <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
-          <div>
+          <div className="min-w-0">
             <D.Title className="text-lg font-semibold text-ink">{title}</D.Title>
             {description ? (
               <D.Description className="mt-0.5 text-sm text-subtle">{description}</D.Description>
@@ -72,15 +82,18 @@ export function DialogContent({ title, description, closeLabel, children, size =
               <D.Description className="sr-only">{title}</D.Description>
             )}
           </div>
-          {onCloseRequest ? (
-            <button type="button" aria-label={closeLabel} className={closeClass} onClick={onCloseRequest}>
-              <X className="size-5" aria-hidden />
-            </button>
-          ) : (
-            <D.Close aria-label={closeLabel} className={closeClass}>
-              <X className="size-5" aria-hidden />
-            </D.Close>
-          )}
+          <div className="flex shrink-0 items-center gap-3">
+            {headerExtra}
+            {onCloseRequest ? (
+              <button type="button" aria-label={closeLabel} className={closeClass} onClick={onCloseRequest}>
+                <X className="size-5" aria-hidden />
+              </button>
+            ) : (
+              <D.Close aria-label={closeLabel} className={closeClass}>
+                <X className="size-5" aria-hidden />
+              </D.Close>
+            )}
+          </div>
         </div>
         <div className="overflow-y-auto px-6 py-5">{children}</div>
       </D.Content>
