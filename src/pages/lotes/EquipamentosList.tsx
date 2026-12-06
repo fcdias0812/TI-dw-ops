@@ -1,4 +1,4 @@
-import { FileText, HardDrive, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { Award, FileText, HardDrive, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { ALL, DateRangeFilter, FilterBar, FilterSelect } from '../../components/ui/Filters'
@@ -9,7 +9,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge'
 import { RowLink, Table, type Column } from '../../components/ui/Table'
 import { Tooltip } from '../../components/ui/Tooltip'
 import { DEVICE_FLAGS, FLAG_TONE, type DeviceFlag } from '../../config/devices'
-import { DOCS_PER_DEVICE } from '../../config/processing'
+import { DOCS_PER_DEVICE, GRADES, type Grade } from '../../config/processing'
 import { normCode } from '../../data/device-lookup'
 import { blocksOf, missingComponentsOf, nameIn, useDevices } from '../../data/devices-context'
 import { hasSsd, type Equipamento } from '../../data/lotes-context'
@@ -27,7 +27,7 @@ const NO_BLOCK = '__noBlock__'
 /** Filtro de componentes: equipamento sem nenhum faltando. */
 const NO_MISSING = '__noMissing__'
 
-type FilterKey = 'category' | 'marca' | 'modelo' | 'flag' | 'block' | 'component' | 'user'
+type FilterKey = 'category' | 'marca' | 'modelo' | 'flag' | 'block' | 'component' | 'grade' | 'user'
 
 const NO_FILTERS: Record<FilterKey, string> = {
   category: ALL,
@@ -36,6 +36,7 @@ const NO_FILTERS: Record<FilterKey, string> = {
   flag: ALL,
   block: ALL,
   component: ALL,
+  grade: ALL,
   user: ALL,
 }
 
@@ -51,10 +52,14 @@ interface EquipamentosListProps {
   onDocs?: (equipamento: Equipamento, other: boolean) => void
   /** Mostra a opção "SSD sanitizado em outro equipamento" (quem pode enviar documentos). */
   canSendDocs?: boolean
+  /** A partir da etapa Testes + Grade: coluna e filtro da grade. */
+  grades?: boolean
+  /** Abre a janela de gradear o equipamento (etapa Testes + Grade, quem pode editar). */
+  onGrade?: (equipamento: Equipamento) => void
 }
 
 /** Lista dos equipamentos conferidos no lote: busca, filtros por coluna, ordenação e páginas. */
-export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs, canSendDocs }: EquipamentosListProps) {
+export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs, canSendDocs, grades, onGrade }: EquipamentosListProps) {
   const { t, lang, formatDateTime } = useI18n()
   const { questions, typeName } = useDevices()
   const l = t.lotes
@@ -88,6 +93,7 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
       missing(e)
         .map((q) => q.id)
         .join(' '),
+    grade: (e) => e.grade ?? '',
     user: (e) => e.userName,
   }
   const labelOf: Record<FilterKey, (v: string) => string> = {
@@ -97,6 +103,7 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
     flag: (v) => d.flags[v as DeviceFlag] ?? v,
     block: blockLabel,
     component: missingLabel,
+    grade: (v) => v,
     user: (v) => v,
   }
 
@@ -132,9 +139,11 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
       .sort((a, b) =>
         key === 'flag'
           ? DEVICE_FLAGS.indexOf(a.value as DeviceFlag) - DEVICE_FLAGS.indexOf(b.value as DeviceFlag)
-          : a.label.localeCompare(b.label, lang),
+          : key === 'grade'
+            ? GRADES.indexOf(a.value as Grade) - GRADES.indexOf(b.value as Grade)
+            : a.label.localeCompare(b.label, lang),
       )
-    return values.includes('') ? [...list, { value: EMPTY, label: l.noValue }] : list
+    return values.includes('') ? [...list, { value: EMPTY, label: key === 'grade' ? t.grading.noGrade : l.noValue }] : list
   }
 
   const allColumns: (Column<Equipamento> | false)[] = [
@@ -251,6 +260,19 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
       },
       sortValue: (e) => (hasSsd(e) ? (docs.count.get(e.id) ?? 0) * 2 + (docs.validatedIds.has(e.id) ? 1 : 0) : -1),
     },
+    !!grades && {
+      key: 'grade',
+      header: t.grading.colGrade,
+      kind: 'status',
+      render: (e) =>
+        e.grade ? (
+          <span className="font-semibold whitespace-nowrap text-ink">{e.grade}</span>
+        ) : (
+          <StatusBadge tone="neutral" label={t.grading.noGrade} />
+        ),
+      // sem grade por último
+      sortValue: (e) => (e.grade ? GRADES.indexOf(e.grade) : GRADES.length),
+    },
     {
       key: 'createdAt',
       header: l.colCheckedAt,
@@ -265,7 +287,7 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
       render: (e) => <span className="whitespace-nowrap">{e.userName}</span>,
       sortValue: (e) => e.userName,
     },
-    !!(onOpen || onRemove || onDocs) && {
+    !!(onOpen || onRemove || onDocs || onGrade) && {
       key: 'actions',
       header: t.common.actions,
       kind: 'actions',
@@ -279,6 +301,11 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
             </MenuTrigger>
           </Tooltip>
           <MenuContent>
+            {onGrade && (
+              <MenuItem icon={<Award aria-hidden />} onSelect={() => onGrade(e)}>
+                {t.grading.gradeAction}
+              </MenuItem>
+            )}
             {onOpen && (
               <MenuItem icon={<Pencil aria-hidden />} onSelect={() => onOpen(e)}>
                 {t.clientes.edit}
@@ -341,8 +368,11 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
     flag: l.colSituation,
     block: l.colBlocks,
     component: l.colComponents,
+    grade: t.grading.colGrade,
     user: l.colCheckedBy,
   }
+  // a grade só entra nos filtros a partir da etapa Testes + Grade
+  const filterKeys = (Object.keys(filterLabels) as FilterKey[]).filter((key) => key !== 'grade' || grades)
 
   return (
     <div className="flex flex-col gap-4">
@@ -363,7 +393,7 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
           setPage(1)
         }}
       >
-        {(Object.keys(filterLabels) as FilterKey[]).map((key) => (
+        {filterKeys.map((key) => (
           <FilterSelect
             key={key}
             label={filterLabels[key]}

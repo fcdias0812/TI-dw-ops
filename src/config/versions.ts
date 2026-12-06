@@ -25,6 +25,44 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.24.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Etapa Instalação do SO: registre, para o lote todo, se a instalação deu certo ou não, com uma observação. É opcional: o lote avança sem o registro.',
+          en: 'OS installation stage: record, for the whole lot, whether the installation worked, with a note. It is optional: the lot moves on without it.',
+          'zh-TW': '作業系統安裝階段：為整個批次記錄安裝是否成功，並可加上備註。此為選填：沒有記錄也可以進入下一階段。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Etapa Testes + Grade: bipe o serial ou IMEI e a janela mostra as informações do equipamento à esquerda e a grade (AA, A, A-, B, C ou D) à direita. Teclas 1 a 6 escolhem; bipar o próximo confirma e abre o seguinte; Enter vazio confirma e fecha. O lote só avança com todos os equipamentos gradeados.',
+          en: 'Tests + Grade stage: scan the serial or IMEI and the window shows the device information on the left and the grade (AA, A, A-, B, C or D) on the right. Keys 1 to 6 pick; scanning the next one confirms and opens it; empty Enter confirms and closes. The lot only moves on with every device graded.',
+          'zh-TW': '測試 + 分級階段：掃描序號或 IMEI，視窗左側顯示設備資訊，右側選擇等級（AA、A、A-、B、C 或 D）。按 1 到 6 選擇；掃描下一台會確認並開啟下一台；空白 Enter 確認並關閉。所有設備都評等後批次才能進入下一階段。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Lista de equipamentos: coluna e filtro da grade (a partir da etapa Testes + Grade) e a opção “Gradear” no menu de cada equipamento. O espaço do relatório da ferramenta de testes já aparece na janela, aguardando o relatório.',
+          en: 'Device list: grade column and filter (from the Tests + Grade stage on) and the “Grade” option in each device menu. The space for the test tool report already shows in the window, waiting for the report.',
+          'zh-TW': '設備清單：等級欄位與篩選（自測試 + 分級階段起），以及每台設備選單中的「評等」選項。視窗中已預留測試工具報告的位置，等待報告。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Guia visual: nova regra “Escolha de grade”.',
+          en: 'Visual guide: new “Grade choice” rule.',
+          'zh-TW': '視覺指南：新增「等級選擇」規則。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.23.0',
     date: '2026-12-06',
     changes: [

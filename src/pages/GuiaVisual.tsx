@@ -38,6 +38,7 @@ import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from 
 import { DurationInput } from '../components/ui/DurationInput'
 import { Field } from '../components/ui/Field'
 import { FileCard, FileDrop, FilePickButton } from '../components/ui/FileDrop'
+import { GradePicker } from '../components/ui/GradePicker'
 import { ALL, DateRangeFilter, FilterBar, FilterSelect } from '../components/ui/Filters'
 import { Flag } from '../components/ui/Flag'
 import { ItemHeader } from '../components/ui/ItemHeader'
@@ -66,7 +67,7 @@ import { APP_NAME } from '../config/app'
 import { DEVICE_FLAGS, FLAG_TONE, formatDeviceField } from '../config/devices'
 import { BUILTIN_CARGOS, type Access, type BuiltinCargo } from '../config/permissions'
 import type { LocalizedName } from '../data/devices-context'
-import { PROCESSING_STAGES, type ProcessingStage } from '../config/processing'
+import { GRADES, PROCESSING_STAGES, type Grade, type ProcessingStage } from '../config/processing'
 import { APP_VERSION } from '../config/versions'
 import { LANGUAGES, useI18n } from '../i18n/context'
 import { pageOf, sortRows, type PageSize, type SortState } from '../lib/list'
@@ -201,6 +202,7 @@ export function GuiaVisual() {
   const [sampleRole, setSampleRole] = useState<BuiltinCargo>('tecnico')
   const [sampleAccess, setSampleAccess] = useState<Record<'a' | 'b', Access>>({ a: 'edit', b: 'view' })
   const [sampleChecks, setSampleChecks] = useState<string[]>(['A', 'B'])
+  const [sampleGrade, setSampleGrade] = useState<Grade>()
   const [sampleStages, setSampleStages] = useState<ProcessingStage[]>(() =>
     PROCESSING_STAGES.filter((s) => s !== 'aguardarCliente' && s !== 'cod'),
   )
@@ -903,6 +905,22 @@ export function GuiaVisual() {
           <LockedSection title={g.lockedSection.sampleTitle} message={g.lockedSection.sampleMessage} />
         </div>
         <Rules items={[g.lockedSection.rule1, g.lockedSection.rule2]} />
+      </Section>
+
+      {/* ESCOLHA DE GRADE */}
+      <Section title={g.gradePicker.title} description={g.gradePicker.description}>
+        <div
+          className="max-w-sm"
+          // teclas 1 a 6 escolhem, como na janela de gradear
+          onKeyDown={(e) => {
+            const grade = GRADES[Number(e.key) - 1]
+            if (grade && !e.ctrlKey && !e.metaKey && !e.altKey) setSampleGrade(grade)
+          }}
+        >
+          <p className="mb-2 text-sm font-medium text-ink">{t.grading.choose}</p>
+          <GradePicker label={t.grading.gradeLabel} options={GRADES} value={sampleGrade} onChange={setSampleGrade} />
+        </div>
+        <Rules items={[g.gradePicker.rule1, g.gradePicker.rule2, g.gradePicker.rule3, g.gradePicker.rule4]} />
       </Section>
 
       {/* LISTA DE MARCAÇÃO */}

@@ -63,6 +63,8 @@ export type AuditAction =
   | 'lotStageAdvance'
   | 'lotStageReturn'
   | 'lotFinish'
+  | 'osInstall'
+  | 'deviceGrade'
 
 /** Onde a ação foi feita: o módulo, ou "sessao" para entrar/sair. */
 export type AuditWhere = PageId | 'sessao'
@@ -114,6 +116,10 @@ export type AuditField =
   | 'stages'
   | 'document'
   | 'validationDocument'
+  /** Resultado da instalação do SO do lote. */
+  | 'osInstall'
+  /** Grade do equipamento (serial: grade). */
+  | 'grade'
   | `perm:${PageId}`
   /** Meta de uma etapa do lote. */
   | `sla:${ProcessingStage}`
@@ -164,6 +170,8 @@ export type AuditValue =
   | { t: 'stages'; v: ProcessingStage[] }
   /** Documento: nome, serial do equipamento dono (sem = para conferir) e o do equipamento usado no SSD trocado. */
   | { t: 'doc'; name: string; device?: string; host?: string }
+  /** Instalação do SO: deu certo ou não, com a observação. */
+  | { t: 'os'; ok: boolean; note?: string }
 
 export interface AuditChange {
   field: AuditField

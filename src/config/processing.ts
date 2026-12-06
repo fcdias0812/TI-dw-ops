@@ -39,6 +39,17 @@ export const sameRoute = (a: readonly ProcessingStage[], b: readonly ProcessingS
  */
 export const CHECK_IN_STAGES: readonly ProcessingStage[] = ['conferencia', 'aguardarCliente']
 
+/** Etapa da instalação do sistema operacional: registra, para o lote todo, se deu certo (opcional). */
+export const OS_STAGE: ProcessingStage = 'instalacaoSO'
+
+/** Etapa dos testes e da grade: só sai com todos os equipamentos gradeados. */
+export const GRADING_STAGE: ProcessingStage = 'testesGrade'
+
+/** Grades, da melhor para a pior. A tecla 1–6 escolhe na janela de gradear. */
+export const GRADES = ['AA', 'A', 'A-', 'B', 'C', 'D'] as const
+
+export type Grade = (typeof GRADES)[number]
+
 /** Etapa em que se enviam os documentos de sanitização e a validação. */
 export const SANITIZATION_STAGE: ProcessingStage = 'sanitizacaoValidacao'
 

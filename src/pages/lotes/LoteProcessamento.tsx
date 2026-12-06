@@ -8,8 +8,9 @@ import { ScanField } from '../../components/ui/ScanField'
 import { Timeline } from '../../components/ui/Timeline'
 import { findConferido, findSheetRow } from '../../data/device-lookup'
 import { nameIn, useDevices } from '../../data/devices-context'
-import { CHECK_IN_STAGES, SANITIZATION_STAGE } from '../../config/processing'
-import { currentStage, loteRoute, sanitizationStatus, useLotes, type Equipamento, type Lote } from '../../data/lotes-context'
+import { CHECK_IN_STAGES, GRADING_STAGE, OS_STAGE, SANITIZATION_STAGE } from '../../config/processing'
+import { useClientes } from '../../data/clientes-context'
+import { currentStage, gradingStatus, loteRoute, sanitizationStatus, useLotes, type Equipamento, type Lote } from '../../data/lotes-context'
 import { useSla } from '../../data/sla-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
@@ -20,6 +21,9 @@ import { RemoveDialog } from '../sla/RemoveDialog'
 import { DeviceDocsDialog } from './DeviceDocsDialog'
 import { EquipamentoDialog, type ScanResult } from './EquipamentoDialog'
 import { EquipamentosList } from './EquipamentosList'
+import { GradeDialog } from './GradeDialog'
+import { GradingCard } from './GradingCard'
+import { OsInstallCard } from './OsInstallCard'
 import { SanitizacaoDocs } from './SanitizacaoDocs'
 import { StageControls } from './StageControls'
 
@@ -59,7 +63,12 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
   const [adding, setAdding] = useState(false)
   /** Documentos de um equipamento (other = envio do SSD sanitizado em outro equipamento). */
   const [docsOf, setDocsOf] = useState<{ id: string; other: boolean } | null>(null)
+  /** Equipamento aberto para gradear (etapa Testes + Grade). */
+  const [gradingId, setGradingId] = useState<string | null>(null)
+  const [gradeNotice, setGradeNotice] = useState<string | null>(null)
+  const { clientes } = useClientes()
   const inputRef = useRef<HTMLInputElement>(null)
+  const gradeInputRef = useRef<HTMLInputElement>(null)
   const equipamentos = lote.equipamentos ?? []
 
   const stage = currentStage(lote)
@@ -73,6 +82,20 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
   const showDocs = sanitizationAt >= 0 && (finished || route.indexOf(stage) >= sanitizationAt)
   const docStatus = sanitizationStatus(lote)
   const docsDevice = docsOf ? equipamentos.find((e) => e.id === docsOf.id) : undefined
+  const atOs = !finished && stage === OS_STAGE
+  const atGrading = !finished && stage === GRADING_STAGE
+  // a coluna da grade aparece a partir da etapa Testes + Grade
+  const gradingAt = route.indexOf(GRADING_STAGE)
+  const showGrades = gradingAt >= 0 && (finished || route.indexOf(stage) >= gradingAt)
+  const gradingDevice = gradingId ? equipamentos.find((e) => e.id === gradingId) : undefined
+  const clientName = clientes.find((c) => c.id === lote.clienteId)?.name ?? '—'
+
+  function closeGrading(saved?: string) {
+    setGradingId(null)
+    if (saved) setGradeNotice(saved)
+    // de volta ao campo de bipar, pronto para o próximo
+    window.setTimeout(() => gradeInputRef.current?.focus(), 0)
+  }
 
   function search() {
     setNotice(null)
@@ -164,7 +187,13 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
                 </Button>
               )
             }
-            advanceBlocked={atSanitization && !docStatus.ready ? t.docs.advanceBlocked : undefined}
+            advanceBlocked={
+              atSanitization && !docStatus.ready
+                ? t.docs.advanceBlocked
+                : atGrading && !gradingStatus(lote).done
+                  ? t.grading.advanceBlocked
+                  : undefined
+            }
           />
         </div>
       </Card>
@@ -184,6 +213,21 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
 
       {atSanitization && <SanitizacaoDocs lote={lote} editable={editable} />}
 
+      {atOs && <OsInstallCard lote={lote} editable={editable} />}
+
+      {atGrading && (
+        <GradingCard
+          lote={lote}
+          editable={editable}
+          notice={gradeNotice}
+          inputRef={gradeInputRef}
+          onOpen={(id) => {
+            setGradeNotice(null)
+            setGradingId(id)
+          }}
+        />
+      )}
+
       <Card>
         <CardHeader
           title={l.devicesTitle}
@@ -202,6 +246,15 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
             docs={showDocs ? docStatus : undefined}
             onDocs={showDocs ? (e, other) => setDocsOf({ id: e.id, other }) : undefined}
             canSendDocs={editable && atSanitization}
+            grades={showGrades}
+            onGrade={
+              editable && atGrading
+                ? (e) => {
+                    setGradeNotice(null)
+                    setGradingId(e.id)
+                  }
+                : undefined
+            }
           />
         </div>
       </Card>
@@ -222,6 +275,22 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
             canChange={editable && atSanitization}
             lockedNote={editable ? fill(t.docs.lockedAfterStage, { stage: l.stages[SANITIZATION_STAGE] }) : undefined}
             other={docsOf.other}
+          />
+        )}
+      </Dialog>
+
+      <Dialog open={!!gradingDevice} onOpenChange={(open) => !open && closeGrading()}>
+        {gradingDevice && (
+          <GradeDialog
+            key={gradingDevice.id}
+            lote={lote}
+            equipamento={gradingDevice}
+            clientName={clientName}
+            onClose={closeGrading}
+            onNext={(id, saved) => {
+              setGradeNotice(saved)
+              setGradingId(id)
+            }}
           />
         )}
       </Dialog>

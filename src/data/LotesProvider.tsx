@@ -15,7 +15,7 @@ import {
   type LocalizedName,
 } from './devices-context'
 import { findConferido, findSheetRow, flagOf, normType } from './device-lookup'
-import { DOCS_PER_DEVICE, SANITIZATION_STAGE, normalizeRoute, sameRoute, type ProcessingStage } from '../config/processing'
+import { DOCS_PER_DEVICE, GRADING_STAGE, SANITIZATION_STAGE, normalizeRoute, sameRoute, type ProcessingStage } from '../config/processing'
 import { normSerial } from '../lib/sanitization-docs'
 import { deleteFiles, saveFiles } from './document-store'
 import {
@@ -24,12 +24,14 @@ import {
   currentResponsible,
   loteRoute,
   lockedStages,
+  gradingStatus,
   hasSsd,
   sanitizationStatus,
   stagePeriods,
   type DocImportSummary,
   type Equipamento,
   type LoteDocument,
+  type OsInstall,
   type EquipamentoInput,
   type Lote,
   type LoteSpreadsheet,
@@ -321,6 +323,8 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         if (lote.finishedAt || !next) return { ok: false, error: 'invalidStage' }
         // da sanitização só sai com os documentos e a validação enviados
         if (current === SANITIZATION_STAGE && !sanitizationStatus(lote).ready) return { ok: false, error: 'docsMissing' }
+        // dos testes só sai com todos os equipamentos gradeados
+        if (current === GRADING_STAGE && !gradingStatus(lote).done) return { ok: false, error: 'notGraded' }
         const now = new Date().toISOString()
         const stages = [...periods.map((p) => (p.to ? p : { ...p, to: now })), { stage: next, from: now, byId: by.id, byName: by.name }]
         setLotes((prev) => prev.map((l) => (l.id === loteId ? { ...l, stages } : l)))
@@ -647,6 +651,55 @@ export function LotesProvider({ children }: { children: ReactNode }) {
           ],
         })
         return { ok: true, value: undefined }
+      },
+
+      setOsInstall(loteId, ok, note, by) {
+        const lote = find(loteId)
+        if (!lote) return { ok: false, error: 'notFound' }
+        const clean = note.trim().slice(0, 500)
+        const before = lote.osInstall
+        if (before && before.ok === ok && (before.note ?? '') === clean) return { ok: true, value: undefined }
+        const osInstall: OsInstall = { ok, ...(clean ? { note: clean } : {}), at: new Date().toISOString(), by }
+        setLotes((prev) => prev.map((l) => (l.id === loteId ? { ...l, osInstall } : l)))
+        record({
+          where: 'lotes',
+          action: 'osInstall',
+          target: lote.code,
+          changes: [
+            {
+              field: 'osInstall',
+              before: before ? { t: 'os', ok: before.ok, note: before.note } : undefined,
+              after: { t: 'os', ok, note: clean || undefined },
+            },
+          ],
+        })
+        return { ok: true, value: undefined }
+      },
+
+      setGrade(loteId, equipamentoId, grade, by) {
+        const lote = find(loteId)
+        const current = lote?.equipamentos?.find((e) => e.id === equipamentoId)
+        if (!lote || !current) return { ok: false, error: 'notFound' }
+        if (current.grade === grade) return { ok: true, value: current }
+        const updated: Equipamento = { ...current, grade, gradedAt: new Date().toISOString(), gradedBy: by }
+        setLotes((prev) =>
+          prev.map((l) =>
+            l.id === loteId ? { ...l, equipamentos: (l.equipamentos ?? []).map((e) => (e.id === equipamentoId ? updated : e)) } : l,
+          ),
+        )
+        record({
+          where: 'lotes',
+          action: 'deviceGrade',
+          target: lote.code,
+          changes: [
+            {
+              field: 'grade',
+              before: current.grade ? { t: 'text', v: `${current.info.serial ?? '—'}: ${current.grade}` } : undefined,
+              after: { t: 'text', v: `${current.info.serial ?? '—'}: ${grade}` },
+            },
+          ],
+        })
+        return { ok: true, value: updated }
       },
 
       async removeDocument(loteId, docId) {

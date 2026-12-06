@@ -7,6 +7,7 @@ import {
   PROCESSING_STAGES,
   normalizeRoute,
   validationRequired,
+  type Grade,
   type ProcessingStage,
 } from '../config/processing'
 import { SSD_QUESTION } from '../config/devices'
@@ -68,6 +69,18 @@ export interface Equipamento {
   createdAt: string
   userId: string
   userName: string
+  /** Grade dada na etapa Testes + Grade, quando e por quem. */
+  grade?: Grade
+  gradedAt?: string
+  gradedBy?: { id: string; name: string }
+}
+
+/** Instalação do sistema operacional do lote todo (etapa Instalação do SO): deu certo ou não. */
+export interface OsInstall {
+  ok: boolean
+  note?: string
+  at: string
+  by: { id: string; name: string }
 }
 
 /** Documento de sanitização (2 por equipamento) ou de validação (5% dos equipamentos). */
@@ -163,6 +176,8 @@ export interface Lote {
   route?: ProcessingStage[]
   /** Documentos de sanitização e de validação, na ordem em que foram enviados. */
   documents?: LoteDocument[]
+  /** Resultado da instalação do SO (opcional). */
+  osInstall?: OsInstall
   /** Quando o lote terminou a última etapa (Estoque). */
   finishedAt?: string
   finishedBy?: { id: string; name: string }
@@ -214,6 +229,8 @@ export type LoteError =
   | 'deviceFull'
   /** A validação só abre quando todos os equipamentos têm os 2 documentos. */
   | 'locked'
+  /** Falta gradear equipamento para sair da etapa Testes + Grade. */
+  | 'notGraded'
 
 export type LoteResult<T = void> = { ok: true; value: T } | { ok: false; error: LoteError }
 
@@ -252,6 +269,10 @@ export interface LotesValue {
   assignDocument: (loteId: string, docId: string, equipamentoId: string) => LoteResult
   /** Exclui um documento (o arquivo também). */
   removeDocument: (loteId: string, docId: string) => Promise<LoteResult>
+  /** Registra (ou troca) se a instalação do SO deu certo no lote. */
+  setOsInstall: (loteId: string, ok: boolean, note: string, by: { id: string; name: string }) => LoteResult
+  /** Dá (ou troca) a grade do equipamento. */
+  setGrade: (loteId: string, equipamentoId: string, grade: Grade, by: { id: string; name: string }) => LoteResult<Equipamento>
 }
 
 export const LotesContext = createContext<LotesValue | null>(null)
@@ -312,6 +333,13 @@ export function sanitizationStatus(lote: Lote) {
     /** Pode sair da etapa de sanitização. */
     ready: docsDone && validated >= validationNeeded,
   }
+}
+
+/** Quantos equipamentos já têm grade; `done` = todos (pode sair da etapa Testes + Grade). */
+export function gradingStatus(lote: Lote) {
+  const devices = lote.equipamentos ?? []
+  const graded = devices.filter((e) => e.grade).length
+  return { graded, total: devices.length, done: graded === devices.length }
 }
 
 /** Etapas por onde o lote passa, na ordem (sempre com as que ele já passou). */
