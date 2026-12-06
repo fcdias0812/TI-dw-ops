@@ -8,11 +8,22 @@ import { Field } from '../../components/ui/Field'
 import { Select } from '../../components/ui/Select'
 import { YesNoSwitch } from '../../components/ui/YesNoSwitch'
 import { REQUIRED_FIELDS, formatDeviceField, type DeviceField } from '../../config/devices'
+import { CHECK_IN_STAGES, TIMED_STAGES } from '../../config/processing'
 import { findSheetRow, flagOf } from '../../data/device-lookup'
 import { nameIn, useDevices, visibleQuestions, type Answers } from '../../data/devices-context'
-import { useLotes, type Equipamento, type Lote, type LoteError, type LoteSheetRow } from '../../data/lotes-context'
+import {
+  currentStage,
+  runningTimer,
+  stageTimeMs,
+  useLotes,
+  type Equipamento,
+  type Lote,
+  type LoteError,
+  type LoteSheetRow,
+} from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
+import { DeviceStageTimes } from './DeviceStageTimes'
 
 export interface ScanResult {
   /** Id da categoria escolhida ao bipar. */
@@ -140,6 +151,28 @@ export function EquipamentoDialog({ lote, scan, equipamento, onSaved, onClose }:
   // equipamento novo: o tempo está contando, então fechar pede confirmação
   const guarded = !equipamento
 
+  // no topo, o tempo da etapa atual: a conferência só na conferência; nas etapas
+  // cronometradas, o tempo do equipamento nela (somando todas as vezes)
+  const stage = currentStage(lote)
+  const live = equipamento && (lote.equipamentos?.find((e) => e.id === equipamento.id) ?? equipamento)
+  let headerTimer = null
+  if (!equipamento) {
+    headerTimer = <Stopwatch since={startedAt} label={l.checkInTimer} />
+  } else if (live && !lote.finishedAt && TIMED_STAGES.includes(stage) && live.timers?.some((x) => x.stage === stage)) {
+    const label = fill(t.timer.stageTimeLabel, { stage: l.stages[stage] })
+    const running = runningTimer(live, stage)
+    const closed = stageTimeMs({ ...live, timers: live.timers.filter((x) => x.to) }, stage, 0)
+    // o cronômetro mostra início → agora; o que já foi feito antes entra recuando o início
+    headerTimer = running ? (
+      <Stopwatch since={new Date(new Date(running.from).getTime() - closed).toISOString()} label={label} />
+    ) : (
+      <Stopwatch since={new Date(0).toISOString()} until={new Date(closed).toISOString()} label={label} />
+    )
+  } else if (!lote.finishedAt && CHECK_IN_STAGES.includes(stage) && equipamento.startedAt) {
+    // já salvo: o tempo que a conferência levou (registros antigos não têm)
+    headerTimer = <Stopwatch since={equipamento.startedAt} until={equipamento.createdAt} label={l.checkInTimeTaken} />
+  }
+
   return (
     <DialogContent
       title={equipamento ? l.deviceEditTitle : l.deviceTitle}
@@ -150,14 +183,7 @@ export function EquipamentoDialog({ lote, scan, equipamento, onSaved, onClose }:
       }
       closeLabel={t.versions.close}
       onCloseRequest={guarded ? () => setConfirmDiscard(true) : undefined}
-      headerExtra={
-        equipamento ? (
-          // já salvo: o tempo que a conferência levou (registros antigos não têm)
-          equipamento.startedAt && <Stopwatch since={equipamento.startedAt} until={equipamento.createdAt} label={l.checkInTimeTaken} />
-        ) : (
-          <Stopwatch since={startedAt} label={l.checkInTimer} />
-        )
-      }
+      headerExtra={headerTimer}
     >
       <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
         {notice}
@@ -217,6 +243,8 @@ export function EquipamentoDialog({ lote, scan, equipamento, onSaved, onClose }:
             {switches(componentList)}
           </fieldset>
         )}
+
+        {equipamento && <DeviceStageTimes lote={lote} equipamento={equipamento} />}
 
         {error === 'duplicateDevice' && <Alert tone="danger">{l.duplicateOnSave}</Alert>}
         {error === 'storageFull' && <Alert tone="danger">{l.storageFull}</Alert>}

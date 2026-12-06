@@ -15,7 +15,7 @@ import {
   type LocalizedName,
 } from './devices-context'
 import { findConferido, findSheetRow, flagOf, normType } from './device-lookup'
-import { DOCS_PER_DEVICE, GRADING_STAGE, SANITIZATION_STAGE, normalizeRoute, sameRoute, type ProcessingStage } from '../config/processing'
+import { DOCS_PER_DEVICE, GRADING_STAGE, SANITIZATION_STAGE, TIMED_STAGES, normalizeRoute, sameRoute, type ProcessingStage } from '../config/processing'
 import { normSerial } from '../lib/sanitization-docs'
 import { deleteFiles, saveFiles } from './document-store'
 import {
@@ -24,12 +24,16 @@ import {
   currentResponsible,
   loteRoute,
   lockedStages,
+  currentStage,
   gradingStatus,
   hasSsd,
+  runningTimer,
+  timerStatus,
   sanitizationStatus,
   stagePeriods,
   type DocImportSummary,
   type Equipamento,
+  type DeviceTimer,
   type LoteDocument,
   type OsInstall,
   type EquipamentoInput,
@@ -325,6 +329,8 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         if (current === SANITIZATION_STAGE && !sanitizationStatus(lote).ready) return { ok: false, error: 'docsMissing' }
         // dos testes só sai com todos os equipamentos gradeados
         if (current === GRADING_STAGE && !gradingStatus(lote).done) return { ok: false, error: 'notGraded' }
+        // nenhum cronômetro fica aberto ao trocar de etapa
+        if (timerStatus(lote, current).running.length > 0) return { ok: false, error: 'timersRunning' }
         const now = new Date().toISOString()
         const stages = [...periods.map((p) => (p.to ? p : { ...p, to: now })), { stage: next, from: now, byId: by.id, byName: by.name }]
         setLotes((prev) => prev.map((l) => (l.id === loteId ? { ...l, stages } : l)))
@@ -343,6 +349,9 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         const text_ = note.trim()
         if (!text_) return { ok: false, error: 'noteRequired' }
         const periods = stagePeriods(lote)
+        if (!lote.finishedAt && timerStatus(lote, periods[periods.length - 1].stage).running.length > 0) {
+          return { ok: false, error: 'timersRunning' }
+        }
         const current = periods[periods.length - 1].stage
         // para trás; no lote finalizado, também pode reabrir na mesma etapa
         const route = loteRoute(lote)
@@ -674,6 +683,34 @@ export function LotesProvider({ children }: { children: ReactNode }) {
           ],
         })
         return { ok: true, value: undefined }
+      },
+
+      toggleTimer(loteId, equipamentoId, by) {
+        const lote = find(loteId)
+        const current = lote?.equipamentos?.find((e) => e.id === equipamentoId)
+        if (!lote || !current) return { ok: false, error: 'notFound' }
+        const stage = currentStage(lote)
+        if (lote.finishedAt || !TIMED_STAGES.includes(stage)) return { ok: false, error: 'notTimedStage' }
+        const now = new Date().toISOString()
+        const running = runningTimer(current, stage)
+        const timers: DeviceTimer[] = running
+          ? (current.timers ?? []).map((x) => (x === running ? { ...x, to: now, ...(by.id !== x.by.id ? { stoppedBy: by } : {}) } : x))
+          : [...(current.timers ?? []), { stage, from: now, by }]
+        const updated: Equipamento = { ...current, timers }
+        setLotes((prev) =>
+          prev.map((l) =>
+            l.id === loteId ? { ...l, equipamentos: (l.equipamentos ?? []).map((e) => (e.id === equipamentoId ? updated : e)) } : l,
+          ),
+        )
+        const ms = running ? new Date(now).getTime() - new Date(running.from).getTime() : 0
+        const serial = current.info.serial ?? current.info.imei ?? '—'
+        record({
+          where: 'lotes',
+          action: running ? 'deviceTimerStop' : 'deviceTimerStart',
+          target: lote.code,
+          changes: [{ field: 'timer', after: { t: 'timer', serial, stage, ...(running ? { ms } : {}) } }],
+        })
+        return { ok: true, value: { equipamento: updated, started: !running, ms } }
       },
 
       setGrade(loteId, equipamentoId, grade, by) {

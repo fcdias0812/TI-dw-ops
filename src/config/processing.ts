@@ -39,6 +39,12 @@ export const sameRoute = (a: readonly ProcessingStage[], b: readonly ProcessingS
  */
 export const CHECK_IN_STAGES: readonly ProcessingStage[] = ['conferencia', 'aguardarCliente']
 
+/**
+ * Etapas em que cada equipamento tem cronômetro: bipar a etiqueta começa, bipar de novo para.
+ * Vários equipamentos podem estar com o cronômetro rodando ao mesmo tempo.
+ */
+export const TIMED_STAGES: readonly ProcessingStage[] = ['sanitizacaoValidacao', 'instalacaoSO', 'testesGrade', 'limpeza', 'fotos']
+
 /** Etapa da instalação do sistema operacional: registra, para o lote todo, se deu certo (opcional). */
 export const OS_STAGE: ProcessingStage = 'instalacaoSO'
 

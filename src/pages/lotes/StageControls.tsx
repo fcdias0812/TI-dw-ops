@@ -159,7 +159,7 @@ function ReturnStageDialog({ lote, onDone }: { lote: Lote; onDone: () => void })
   const [stage, setStage] = useState<ProcessingStage>(options[options.length - 1])
   const [note, setNote] = useState('')
   const [submitted, setSubmitted] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -167,7 +167,7 @@ function ReturnStageDialog({ lote, onDone }: { lote: Lote; onDone: () => void })
     if (!user || !note.trim()) return
     const result = returnStage(lote.id, stage, note, { id: user.id, name: user.name })
     if (result.ok) onDone()
-    else setError(true)
+    else setError(result.error === 'timersRunning' ? t.timer.returnBlocked : l.stageError)
   }
 
   return (
@@ -194,7 +194,7 @@ function ReturnStageDialog({ lote, onDone }: { lote: Lote; onDone: () => void })
           maxLength={500}
           error={submitted && !note.trim() ? l.noteRequired : undefined}
         />
-        {error && <Alert tone="danger">{l.stageError}</Alert>}
+        {error && <Alert tone="danger">{error}</Alert>}
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="secondary">{t.common.cancel}</Button>

@@ -8,9 +8,18 @@ import { ScanField } from '../../components/ui/ScanField'
 import { Timeline } from '../../components/ui/Timeline'
 import { findConferido, findSheetRow } from '../../data/device-lookup'
 import { nameIn, useDevices } from '../../data/devices-context'
-import { CHECK_IN_STAGES, GRADING_STAGE, OS_STAGE, SANITIZATION_STAGE } from '../../config/processing'
+import { CHECK_IN_STAGES, GRADING_STAGE, OS_STAGE, SANITIZATION_STAGE, TIMED_STAGES } from '../../config/processing'
 import { useClientes } from '../../data/clientes-context'
-import { currentStage, gradingStatus, loteRoute, sanitizationStatus, useLotes, type Equipamento, type Lote } from '../../data/lotes-context'
+import {
+  currentStage,
+  gradingStatus,
+  loteRoute,
+  sanitizationStatus,
+  timerStatus,
+  useLotes,
+  type Equipamento,
+  type Lote,
+} from '../../data/lotes-context'
 import { useSla } from '../../data/sla-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
@@ -23,8 +32,10 @@ import { EquipamentoDialog, type ScanResult } from './EquipamentoDialog'
 import { EquipamentosList } from './EquipamentosList'
 import { GradeDialog } from './GradeDialog'
 import { GradingCard } from './GradingCard'
+import { LabelPrintDialog } from './LabelPrintDialog'
 import { OsInstallCard } from './OsInstallCard'
 import { SanitizacaoDocs } from './SanitizacaoDocs'
+import { StageTimerCard } from './StageTimerCard'
 import { StageControls } from './StageControls'
 
 interface LoteProcessamentoProps {
@@ -66,6 +77,8 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
   /** Equipamento aberto para gradear (etapa Testes + Grade). */
   const [gradingId, setGradingId] = useState<string | null>(null)
   const [gradeNotice, setGradeNotice] = useState<string | null>(null)
+  /** Etiquetas para imprimir (todas do lote ou de um equipamento). */
+  const [labels, setLabels] = useState<Equipamento[] | null>(null)
   const { clientes } = useClientes()
   const inputRef = useRef<HTMLInputElement>(null)
   const gradeInputRef = useRef<HTMLInputElement>(null)
@@ -83,6 +96,11 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
   const docStatus = sanitizationStatus(lote)
   const docsDevice = docsOf ? equipamentos.find((e) => e.id === docsOf.id) : undefined
   const atOs = !finished && stage === OS_STAGE
+  // etapas com cronômetro por equipamento (bipar a etiqueta começa e para)
+  const atTimed = !finished && TIMED_STAGES.includes(stage)
+  const timersRunning = atTimed && timerStatus(lote, stage).running.length > 0
+  // a etiqueta existe a partir da etapa de sanitização
+  const showLabels = sanitizationAt >= 0 && (finished || route.indexOf(stage) >= sanitizationAt)
   const atGrading = !finished && stage === GRADING_STAGE
   // a coluna da grade aparece a partir da etapa Testes + Grade
   const gradingAt = route.indexOf(GRADING_STAGE)
@@ -188,11 +206,13 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
               )
             }
             advanceBlocked={
-              atSanitization && !docStatus.ready
-                ? t.docs.advanceBlocked
-                : atGrading && !gradingStatus(lote).done
-                  ? t.grading.advanceBlocked
-                  : undefined
+              timersRunning
+                ? t.timer.advanceBlocked
+                : atSanitization && !docStatus.ready
+                  ? t.docs.advanceBlocked
+                  : atGrading && !gradingStatus(lote).done
+                    ? t.grading.advanceBlocked
+                    : undefined
             }
           />
         </div>
@@ -210,6 +230,8 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
           </div>
         </Card>
       )}
+
+      {atTimed && <StageTimerCard lote={lote} stage={stage} editable={editable} onPrint={() => setLabels(equipamentos)} />}
 
       {atSanitization && <SanitizacaoDocs lote={lote} editable={editable} />}
 
@@ -247,6 +269,7 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
             onDocs={showDocs ? (e, other) => setDocsOf({ id: e.id, other }) : undefined}
             canSendDocs={editable && atSanitization}
             grades={showGrades}
+            onLabel={showLabels ? (e) => setLabels([e]) : undefined}
             onGrade={
               editable && atGrading
                 ? (e) => {
@@ -277,6 +300,10 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
             other={docsOf.other}
           />
         )}
+      </Dialog>
+
+      <Dialog open={!!labels} onOpenChange={(open) => !open && setLabels(null)}>
+        {labels && <LabelPrintDialog lote={lote} equipamentos={labels} />}
       </Dialog>
 
       <Dialog open={!!gradingDevice} onOpenChange={(open) => !open && closeGrading()}>

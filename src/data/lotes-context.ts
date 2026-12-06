@@ -73,6 +73,21 @@ export interface Equipamento {
   grade?: Grade
   gradedAt?: string
   gradedBy?: { id: string; name: string }
+  /** Cronômetros das etapas (sanitização, SO, testes, limpeza, fotos), na ordem em que começaram. */
+  timers?: DeviceTimer[]
+}
+
+/** Um período cronometrado do equipamento numa etapa (bipou para começar e para parar). */
+export interface DeviceTimer {
+  stage: ProcessingStage
+  /** Início (ISO). */
+  from: string
+  /** Fim (ISO). Sem fim = rodando. */
+  to?: string
+  /** Quem começou (o técnico que está fazendo o equipamento). */
+  by: { id: string; name: string }
+  /** Quem parou (quando foi outra pessoa). */
+  stoppedBy?: { id: string; name: string }
 }
 
 /** Instalação do sistema operacional do lote todo (etapa Instalação do SO): deu certo ou não. */
@@ -231,6 +246,10 @@ export type LoteError =
   | 'locked'
   /** Falta gradear equipamento para sair da etapa Testes + Grade. */
   | 'notGraded'
+  /** Há equipamento com o cronômetro rodando na etapa (pare antes de mudar de etapa). */
+  | 'timersRunning'
+  /** A etapa atual do lote não tem cronômetro (ou o lote já terminou). */
+  | 'notTimedStage'
 
 export type LoteResult<T = void> = { ok: true; value: T } | { ok: false; error: LoteError }
 
@@ -271,6 +290,12 @@ export interface LotesValue {
   removeDocument: (loteId: string, docId: string) => Promise<LoteResult>
   /** Registra (ou troca) se a instalação do SO deu certo no lote. */
   setOsInstall: (loteId: string, ok: boolean, note: string, by: { id: string; name: string }) => LoteResult
+  /** Bipou a etiqueta: começa o cronômetro do equipamento na etapa atual, ou para o que está rodando. */
+  toggleTimer: (
+    loteId: string,
+    equipamentoId: string,
+    by: { id: string; name: string },
+  ) => LoteResult<{ equipamento: Equipamento; started: boolean; ms: number }>
   /** Dá (ou troca) a grade do equipamento. */
   setGrade: (loteId: string, equipamentoId: string, grade: Grade, by: { id: string; name: string }) => LoteResult<Equipamento>
 }
@@ -333,6 +358,29 @@ export function sanitizationStatus(lote: Lote) {
     /** Pode sair da etapa de sanitização. */
     ready: docsDone && validated >= validationNeeded,
   }
+}
+
+/** Cronômetro rodando do equipamento na etapa (sem = parado). */
+export function runningTimer(e: Equipamento, stage: ProcessingStage) {
+  return e.timers?.find((x) => x.stage === stage && !x.to)
+}
+
+/** Tempo cronometrado do equipamento na etapa (ms), somando todas as vezes; o que está rodando conta até `now`. */
+export function stageTimeMs(e: Equipamento, stage: ProcessingStage, now: number) {
+  return (e.timers ?? [])
+    .filter((x) => x.stage === stage)
+    .reduce((sum, x) => sum + Math.max(0, (x.to ? new Date(x.to).getTime() : now) - new Date(x.from).getTime()), 0)
+}
+
+/** Cronômetros da etapa no lote: os que estão rodando (do mais antigo ao mais novo) e quantos já foram feitos. */
+export function timerStatus(lote: Lote, stage: ProcessingStage) {
+  const devices = lote.equipamentos ?? []
+  const running = devices
+    .map((equipamento) => ({ equipamento, timer: runningTimer(equipamento, stage) }))
+    .filter((x): x is { equipamento: Equipamento; timer: DeviceTimer } => !!x.timer)
+    .sort((a, b) => a.timer.from.localeCompare(b.timer.from))
+  const done = devices.filter((e) => !runningTimer(e, stage) && e.timers?.some((x) => x.stage === stage)).length
+  return { running, done, total: devices.length }
 }
 
 /** Quantos equipamentos já têm grade; `done` = todos (pode sair da etapa Testes + Grade). */

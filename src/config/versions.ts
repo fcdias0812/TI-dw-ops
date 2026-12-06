@@ -25,6 +25,44 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.25.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Cronômetro por equipamento nas etapas Sanitização + Validação, Instalação do SO, Testes + Grade, Limpeza e Fotos: no card “Cronômetro da etapa”, bipar a etiqueta começa o cronômetro e bipar de novo para. Vários rodam ao mesmo tempo, com quem começou, e sair da tela não para nada.',
+          en: 'Per-device timer in the Sanitization + Validation, OS installation, Tests + Grade, Cleaning and Photos stages: in the “Stage timer” card, scanning the label starts the timer and scanning it again stops it. Several run at the same time, with who started them, and leaving the screen does not stop anything.',
+          'zh-TW': '資料抹除 + 驗證、作業系統安裝、測試 + 分級、清潔與拍照階段新增每台設備的計時器：在「階段計時器」卡片掃描標籤開始計時，再掃描一次停止。可同時進行多台並顯示開始者，離開畫面也不會停止。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Etiqueta do equipamento para impressora térmica (QR Code com o serial, marca e modelo e o lote): “Imprimir etiquetas” no card do cronômetro (todas do lote) ou “Imprimir etiqueta” no menu do equipamento. O tamanho da etiqueta fica guardado no computador (começa em 50 × 25 mm).',
+          en: 'Device label for a thermal printer (QR code with the serial, brand and model, and the lot): “Print labels” in the timer card (whole lot) or “Print label” in the device menu. The label size is saved on the computer (starts at 50 × 25 mm).',
+          'zh-TW': '熱感印表機用的設備標籤（含序號的 QR Code、品牌與型號以及批次）：在計時器卡片中按「列印標籤」（整個批次），或在設備選單中按「列印標籤」。標籤尺寸會儲存在電腦上（預設 50 × 25 mm）。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Janela do equipamento: o cronômetro do topo mostra o tempo da etapa atual (o da conferência só na conferência), e a nova parte “Tempo por etapa” mostra o tempo de cada etapa, com o botão para começar ou parar.',
+          en: 'Device window: the timer at the top shows the time of the current stage (check-in time only during check-in), and the new “Time per stage” part shows each stage time, with a button to start or stop.',
+          'zh-TW': '設備視窗：上方計時器顯示目前階段的時間（點收時間只在點收階段顯示），新增「各階段時間」區塊顯示每個階段的時間，並可開始或停止計時。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'O lote não avança nem volta de etapa com cronômetro rodando. Guia visual: “Etiqueta do equipamento” e “Cronômetros em andamento”.',
+          en: 'The lot does not move forward or back a stage with a timer running. Visual guide: “Device label” and “Running timers”.',
+          'zh-TW': '有計時器進行中時，批次無法前進或退回階段。視覺指南：新增「設備標籤」與「進行中的計時器」。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.24.0',
     date: '2026-12-06',
     changes: [

@@ -75,6 +75,10 @@
   --color-tooltip: #101828;
   --color-tooltip-ink: #ffffff;
 
+  /* etiqueta impressa (igual nos dois temas): preto no branco para a impressora térmica */
+  --color-label: #ffffff;
+  --color-label-ink: #000000;
+
   --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.05);
   --shadow-pop: 0 12px 16px -4px rgb(16 24 40 / 0.08), 0 4px 6px -2px rgb(16 24 40 / 0.03);
 }
@@ -178,5 +182,28 @@
   animation: pop-in 120ms ease-out;
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+/*
+ * Impressão de etiquetas: com a classe dw-printing no <body>, só a área .dw-print
+ * sai no papel, uma etiqueta por página (o tamanho da página vem de @page, na janela de impressão).
+ */
+.dw-print {
+  display: none;
+}
+@media print {
+  body.dw-printing {
+    background: none !important;
+  }
+  body.dw-printing > *:not(.dw-print) {
+    display: none !important;
+  }
+  body.dw-printing > .dw-print {
+    display: block;
+  }
+  /* uma etiqueta por página, sem página em branco no fim */
+  .dw-print > :not(:last-child) {
+    break-after: page;
   }
 }

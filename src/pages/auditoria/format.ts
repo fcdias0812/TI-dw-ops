@@ -8,6 +8,7 @@ import { SEED_QUESTIONS, SEED_TYPES } from '../../data/seed-devices'
 import type { SlaTarget } from '../../data/sla-context'
 import type { I18nValue } from '../../i18n/context'
 import type { Dictionary } from '../../i18n/locales/pt-BR'
+import { formatElapsed } from '../../lib/elapsed'
 import { fill } from '../../lib/fill'
 import { describeHoliday, describeVacation } from '../sla/describe'
 
@@ -113,6 +114,8 @@ function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats): string 
     }
     case 'os':
       return `${value.ok ? t.os.ok : t.os.failed}${value.note ? ` (${value.note})` : ''}`
+    case 'timer':
+      return `${value.serial} · ${t.lotes.stages[value.stage]}${value.ms !== undefined ? ` · ${formatElapsed(value.ms)}` : ''}`
   }
 }
 

@@ -1,4 +1,4 @@
-import { Award, FileText, HardDrive, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { Award, FileText, HardDrive, MoreHorizontal, Pencil, Printer, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { ALL, DateRangeFilter, FilterBar, FilterSelect } from '../../components/ui/Filters'
@@ -56,10 +56,12 @@ interface EquipamentosListProps {
   grades?: boolean
   /** Abre a janela de gradear o equipamento (etapa Testes + Grade, quem pode editar). */
   onGrade?: (equipamento: Equipamento) => void
+  /** Imprime a etiqueta do equipamento (a partir da etapa de sanitização). */
+  onLabel?: (equipamento: Equipamento) => void
 }
 
 /** Lista dos equipamentos conferidos no lote: busca, filtros por coluna, ordenação e páginas. */
-export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs, canSendDocs, grades, onGrade }: EquipamentosListProps) {
+export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs, canSendDocs, grades, onGrade, onLabel }: EquipamentosListProps) {
   const { t, lang, formatDateTime } = useI18n()
   const { questions, typeName } = useDevices()
   const l = t.lotes
@@ -287,7 +289,7 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
       render: (e) => <span className="whitespace-nowrap">{e.userName}</span>,
       sortValue: (e) => e.userName,
     },
-    !!(onOpen || onRemove || onDocs || onGrade) && {
+    !!(onOpen || onRemove || onDocs || onGrade || onLabel) && {
       key: 'actions',
       header: t.common.actions,
       kind: 'actions',
@@ -304,6 +306,11 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
             {onGrade && (
               <MenuItem icon={<Award aria-hidden />} onSelect={() => onGrade(e)}>
                 {t.grading.gradeAction}
+              </MenuItem>
+            )}
+            {onLabel && (
+              <MenuItem icon={<Printer aria-hidden />} onSelect={() => onLabel(e)}>
+                {t.label.menu}
               </MenuItem>
             )}
             {onOpen && (

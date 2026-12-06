@@ -65,6 +65,8 @@ export type AuditAction =
   | 'lotFinish'
   | 'osInstall'
   | 'deviceGrade'
+  | 'deviceTimerStart'
+  | 'deviceTimerStop'
 
 /** Onde a ação foi feita: o módulo, ou "sessao" para entrar/sair. */
 export type AuditWhere = PageId | 'sessao'
@@ -120,6 +122,8 @@ export type AuditField =
   | 'osInstall'
   /** Grade do equipamento (serial: grade). */
   | 'grade'
+  /** Cronômetro do equipamento numa etapa. */
+  | 'timer'
   | `perm:${PageId}`
   /** Meta de uma etapa do lote. */
   | `sla:${ProcessingStage}`
@@ -172,6 +176,8 @@ export type AuditValue =
   | { t: 'doc'; name: string; device?: string; host?: string }
   /** Instalação do SO: deu certo ou não, com a observação. */
   | { t: 'os'; ok: boolean; note?: string }
+  /** Cronômetro: equipamento, etapa e, ao parar, quanto tempo levou (ms). */
+  | { t: 'timer'; serial: string; stage: ProcessingStage; ms?: number }
 
 export interface AuditChange {
   field: AuditField

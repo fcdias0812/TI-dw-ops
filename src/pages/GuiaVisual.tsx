@@ -34,6 +34,7 @@ import { CheckList } from '../components/ui/CheckList'
 import { CheckMatrix } from '../components/ui/CheckMatrix'
 import { DayMonthInput } from '../components/ui/DayMonthInput'
 import { DetailList } from '../components/ui/DetailList'
+import { DeviceLabel } from '../components/ui/DeviceLabel'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '../components/ui/Dialog'
 import { DurationInput } from '../components/ui/DurationInput'
 import { Field } from '../components/ui/Field'
@@ -61,9 +62,11 @@ import { Stopwatch } from '../components/ui/Stopwatch'
 import { RowLink, Table, type Column } from '../components/ui/Table'
 import { TabPanel, Tabs } from '../components/ui/Tabs'
 import { Timeline } from '../components/ui/Timeline'
+import { TimerList } from '../components/ui/TimerList'
 import { Tooltip } from '../components/ui/Tooltip'
 import { YesNoSwitch } from '../components/ui/YesNoSwitch'
 import { APP_NAME } from '../config/app'
+import { DEFAULT_LABEL_SIZE } from '../config/labels'
 import { DEVICE_FLAGS, FLAG_TONE, formatDeviceField } from '../config/devices'
 import { BUILTIN_CARGOS, type Access, type BuiltinCargo } from '../config/permissions'
 import type { LocalizedName } from '../data/devices-context'
@@ -203,6 +206,10 @@ export function GuiaVisual() {
   const [sampleAccess, setSampleAccess] = useState<Record<'a' | 'b', Access>>({ a: 'edit', b: 'view' })
   const [sampleChecks, setSampleChecks] = useState<string[]>(['A', 'B'])
   const [sampleGrade, setSampleGrade] = useState<Grade>()
+  const [sampleTimers, setSampleTimers] = useState(() => [
+    { id: 'CV49S93', since: new Date(Date.now() - 12 * 60000).toISOString() },
+    { id: '7KQ2LM1', since: new Date(Date.now() - 3 * 60000).toISOString() },
+  ])
   const [sampleStages, setSampleStages] = useState<ProcessingStage[]>(() =>
     PROCESSING_STAGES.filter((s) => s !== 'aguardarCliente' && s !== 'cod'),
   )
@@ -921,6 +928,40 @@ export function GuiaVisual() {
           <GradePicker label={t.grading.gradeLabel} options={GRADES} value={sampleGrade} onChange={setSampleGrade} />
         </div>
         <Rules items={[g.gradePicker.rule1, g.gradePicker.rule2, g.gradePicker.rule3, g.gradePicker.rule4]} />
+      </Section>
+
+      {/* ETIQUETA DO EQUIPAMENTO */}
+      <Section title={g.deviceLabel.title} description={g.deviceLabel.description}>
+        <div className="inline-block rounded-lg border border-border">
+          <DeviceLabel
+            code="CV49S93"
+            lines={['Dell Latitude 5420', fill(t.label.lot, { code: 'TESTE-01' })]}
+            size={DEFAULT_LABEL_SIZE}
+            qrLabel="CV49S93"
+          />
+        </div>
+        <Rules items={[g.deviceLabel.rule1, g.deviceLabel.rule2, g.deviceLabel.rule3]} />
+      </Section>
+
+      {/* CRONÔMETROS EM ANDAMENTO */}
+      <Section title={g.timerList.title} description={g.timerList.description}>
+        <div className="max-w-2xl">
+          <TimerList
+            items={sampleTimers.map((x) => ({
+              id: x.id,
+              title: x.id,
+              subtitle: g.timerList.sampleTitle,
+              by: g.timerList.sampleBy,
+              since: x.since,
+              timerLabel: fill(t.timer.timerLabel, { serial: x.id }),
+              stopLabel: fill(t.timer.stopLabel, { serial: x.id }),
+            }))}
+            stopText={t.timer.stop}
+            onStop={(id) => setSampleTimers((prev) => prev.filter((x) => x.id !== id))}
+            empty={t.timer.runningEmpty}
+          />
+        </div>
+        <Rules items={[g.timerList.rule1, g.timerList.rule2, g.timerList.rule3]} />
       </Section>
 
       {/* LISTA DE MARCAÇÃO */}
