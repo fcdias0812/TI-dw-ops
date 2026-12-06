@@ -367,7 +367,7 @@ export function GuiaVisual() {
       <Section title={g.list.title} description={g.list.description}>
         <SearchInput className="mb-4 max-w-sm" label={g.list.search} />
         <Table columns={columns} rows={ROWS} rowKey={(r) => String(r.n)} />
-        <Rules items={[g.list.rule1, g.list.rule2, g.list.rule3]} />
+        <Rules items={[g.list.rule1, g.list.rule2, g.list.rule3, g.list.rule4]} />
       </Section>
 
       {/* HISTÓRICO (AUDITORIA) */}
@@ -568,7 +568,7 @@ export function GuiaVisual() {
             <LogOut className="size-4 text-danger" /> {t.profile.logout}
           </div>
         </div>
-        <Rules items={[g.profileMenu.rule1, g.profileMenu.rule2]} />
+        <Rules items={[g.profileMenu.rule1, g.profileMenu.rule2, g.profileMenu.rule3]} />
       </Section>
 
       {/* TELA DE ENTRADA */}

@@ -2,6 +2,7 @@ import { Languages, LogOut, Monitor, Moon, Sun } from 'lucide-react'
 import { useAuth } from '../../auth/context'
 import { useCargos } from '../../data/cargos-context'
 import { LANGUAGES, useI18n, type Language } from '../../i18n/context'
+import { useMediaQuery, WIDE } from '../../lib/use-media-query'
 import { useTheme, type ThemeChoice } from '../../theme/context'
 import { Avatar } from '../ui/Avatar'
 import { Flag } from '../ui/Flag'
@@ -30,6 +31,24 @@ export function ProfileMenu() {
   const { t, lang, setLang } = useI18n()
   const { theme, setTheme } = useTheme()
   const name = user?.name ?? ''
+  // celular: não cabe submenu ao lado, então os idiomas aparecem direto no menu
+  const wide = useMediaQuery(WIDE)
+
+  const languageItems = (
+    <MenuRadioGroup value={lang} onValueChange={(v) => setLang(v as Language)}>
+      {LANGUAGES.map((l) => (
+        <MenuRadioItem
+          key={l}
+          value={l}
+          lang={l}
+          icon={<Flag lang={l} className="h-4" />}
+          onSelect={(e) => e.preventDefault()}
+        >
+          {t.languages[l]}
+        </MenuRadioItem>
+      ))}
+    </MenuRadioGroup>
+  )
 
   return (
     <Menu>
@@ -68,34 +87,27 @@ export function ProfileMenu() {
 
         <div className="h-1.5" />
 
-        <MenuSub>
-          <MenuSubTrigger
-            icon={<Languages aria-hidden />}
-            value={
-              <span className="flex items-center gap-1.5 text-xs text-subtle">
-                <Flag lang={lang} />
-                {t.languages[lang]}
-              </span>
-            }
-          >
-            {t.profile.language}
-          </MenuSubTrigger>
-          <MenuSubContent>
-            <MenuRadioGroup value={lang} onValueChange={(v) => setLang(v as Language)}>
-              {LANGUAGES.map((l) => (
-                <MenuRadioItem
-                  key={l}
-                  value={l}
-                  lang={l}
-                  icon={<Flag lang={l} className="h-4" />}
-                  onSelect={(e) => e.preventDefault()}
-                >
-                  {t.languages[l]}
-                </MenuRadioItem>
-              ))}
-            </MenuRadioGroup>
-          </MenuSubContent>
-        </MenuSub>
+        {wide ? (
+          <MenuSub>
+            <MenuSubTrigger
+              icon={<Languages aria-hidden />}
+              value={
+                <span className="flex items-center gap-1.5 text-xs text-subtle">
+                  <Flag lang={lang} />
+                  {t.languages[lang]}
+                </span>
+              }
+            >
+              {t.profile.language}
+            </MenuSubTrigger>
+            <MenuSubContent collisionPadding={8}>{languageItems}</MenuSubContent>
+          </MenuSub>
+        ) : (
+          <>
+            <MenuLabel>{t.profile.language}</MenuLabel>
+            {languageItems}
+          </>
+        )}
 
         <MenuSeparator />
 

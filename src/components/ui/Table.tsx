@@ -10,6 +10,9 @@ import { cn } from '../../lib/cn'
  *   number → quantidade, alinhada à direita
  *   status → selo de status (StatusBadge)
  *   actions → botão ⋯ com as ações da linha, alinhado à direita
+ *
+ * Tela estreita (celular): a lista rola para o lado e a coluna de ações
+ * fica presa à direita, sempre à vista.
  */
 export type ColumnKind = 'code' | 'text' | 'date' | 'number' | 'status' | 'actions'
 
@@ -26,7 +29,7 @@ const cellByKind: Record<ColumnKind, string> = {
   date: 'tabular-nums text-muted whitespace-nowrap',
   number: 'tabular-nums text-ink text-right',
   status: '',
-  actions: 'w-px py-1.5 text-right',
+  actions: 'sticky right-0 w-px bg-surface py-1.5 text-right group-hover:bg-canvas',
 }
 
 interface TableProps<Row> {
@@ -47,7 +50,11 @@ export function Table<Row>({ columns, rows, rowKey, empty }: TableProps<Row>) {
               <th
                 key={c.key}
                 scope="col"
-                className={cn('px-4 py-3 whitespace-nowrap', (c.kind === 'number' || c.kind === 'actions') && 'text-right')}
+                className={cn(
+                  'px-4 py-3 whitespace-nowrap',
+                  (c.kind === 'number' || c.kind === 'actions') && 'text-right',
+                  c.kind === 'actions' && 'sticky right-0 bg-canvas',
+                )}
               >
                 {c.header}
               </th>
@@ -63,7 +70,7 @@ export function Table<Row>({ columns, rows, rowKey, empty }: TableProps<Row>) {
             </tr>
           ) : (
             rows.map((row) => (
-              <tr key={rowKey(row)} className="hover:bg-canvas">
+              <tr key={rowKey(row)} className="group hover:bg-canvas">
                 {columns.map((c) => (
                   <td key={c.key} className={cn('px-4 py-3', cellByKind[c.kind ?? 'text'])}>
                     {c.render(row)}

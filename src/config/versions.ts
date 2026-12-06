@@ -25,6 +25,52 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.9.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Nova categoria Cadastros, acima de Administração, com o módulo Clientes: cadastrar, editar o nome, ativar/desativar e excluir.',
+          en: 'New Master data category, above Administration, with the Customers module: create, edit the name, activate/deactivate and delete.',
+          'zh-TW': '新增「基本資料」類別（位於「管理」上方），含客戶模組：新增、編輯名稱、啟用／停用與刪除。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Categoria do cliente (ITAD, DMD, Destruição) escolhida no cadastro e trocada direto na lista; tudo fica na auditoria.',
+          en: 'Customer category (ITAD, DMD, Destruction) chosen when creating and changed directly in the list; everything goes to the audit log.',
+          'zh-TW': '客戶類別（ITAD、DMD、銷毀）在新增時選擇，並可直接在清單中變更；所有操作都會記錄在稽核中。',
+        },
+      },
+      {
+        type: 'correcao',
+        text: {
+          'pt-BR': 'No celular, a escolha do idioma no menu do perfil não sai mais da tela.',
+          en: 'On phones, the language choice in the profile menu no longer goes off screen.',
+          'zh-TW': '在手機上，個人選單中的語言選項不再超出畫面。',
+        },
+      },
+      {
+        type: 'correcao',
+        text: {
+          'pt-BR': 'Ao abrir uma janela pelo menu de ações, o cursor já fica no primeiro campo.',
+          en: 'When a dialog opens from the actions menu, the cursor now starts in the first field.',
+          'zh-TW': '從操作選單開啟視窗時，游標現在會直接位於第一個欄位。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Nova regra do projeto: toda mudança é testada no celular, no tablet e no computador.',
+          en: 'New project rule: every change is tested on phone, tablet and desktop.',
+          'zh-TW': '新的專案規則：每項變更都要在手機、平板與電腦上測試。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.8.0',
     date: '2026-12-06',
     changes: [

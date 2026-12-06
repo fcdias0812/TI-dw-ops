@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { PageId } from '../config/navigation'
 import type { Access, BuiltinCargo } from '../config/permissions'
+import type { BuiltinCategory } from './clientes-context'
 
 /**
  * AUDITORIA — tudo o que alguém faz no sistema fica registrado aqui:
@@ -20,17 +21,24 @@ export type AuditAction =
   | 'userDelete'
   | 'cargoCreate'
   | 'cargoUpdate'
+  | 'clientCreate'
+  | 'clientUpdate'
+  | 'clientCategory'
+  | 'clientActivate'
+  | 'clientDeactivate'
+  | 'clientDelete'
 
 /** Onde a ação foi feita: o módulo, ou "sessao" para entrar/sair. */
 export type AuditWhere = PageId | 'sessao'
 
 /** Campo que mudou: dado do usuário/cargo, ou a permissão de um módulo ("perm:<módulo>"). */
-export type AuditField = 'name' | 'login' | 'cargo' | 'status' | 'password' | `perm:${PageId}`
+export type AuditField = 'name' | 'login' | 'cargo' | 'category' | 'status' | 'password' | `perm:${PageId}`
 
 /** Valor guardado como estava na hora (a tela traduz). Senhas nunca são guardadas. */
 export type AuditValue =
   | { t: 'text'; v: string }
   | { t: 'cargo'; name: string | null; builtin?: BuiltinCargo }
+  | { t: 'category'; name: string | null; builtin?: BuiltinCategory }
   | { t: 'active'; v: boolean }
   | { t: 'access'; v: Access }
   | { t: 'password'; v: 'old' | 'new' }

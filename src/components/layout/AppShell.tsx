@@ -9,6 +9,7 @@ import { usePersistentState } from '../../lib/use-persistent-state'
 import { GuiaVisual } from '../../pages/GuiaVisual'
 import { Auditoria } from '../../pages/auditoria/Auditoria'
 import { Cargos } from '../../pages/cargos/Cargos'
+import { Clientes } from '../../pages/clientes/Clientes'
 import { Inicio } from '../../pages/Inicio'
 import { SemAcesso } from '../../pages/SemAcesso'
 import { Usuarios } from '../../pages/usuarios/Usuarios'
@@ -56,6 +57,7 @@ export function AppShell() {
           ) : (
             <>
               {current === 'inicio' && <Inicio onNavigate={navigate} />}
+              {current === 'clientes' && <Clientes editable={editable} />}
               {current === 'usuarios' && <Usuarios editable={editable} />}
               {current === 'cargos' && <Cargos editable={editable} />}
               {current === 'auditoria' && <Auditoria />}

@@ -17,6 +17,8 @@ function valueLabel(value: AuditValue, t: Dictionary) {
       return value.v
     case 'cargo':
       return value.name ?? (value.builtin ? t.roles[value.builtin] : '')
+    case 'category':
+      return value.name ?? (value.builtin ? t.clientCategories[value.builtin] : '')
     case 'active':
       return value.v ? t.audit.active : t.audit.inactive
     case 'access':

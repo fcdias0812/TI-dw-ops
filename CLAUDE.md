@@ -86,5 +86,11 @@ O usuário conta as funcionalidades aos poucos. Pergunte só o mínimo para a te
 invente funcionalidade que ele não pediu. Antes de entregar: `npm run build` e `npm run lint` sem erro, e
 abrir no navegador **toda tela que a mudança tocou** — inclusive o Guia visual — no tema claro e no escuro.
 
+**Vários tamanhos de tela (obrigatório):** o sistema também é usado no celular. Toda funcionalidade nova ou
+mudança é testada pelo menos em **celular (375 px)**, **tablet (768 px)** e **computador (1280 px ou mais)**,
+abrindo também os menus, janelas e listas suspensas que ela usa. Nada pode sair da tela, ficar escondido
+ou cortado sem rolagem; botões continuam fáceis de tocar. Se algo não couber no celular, a solução entra
+primeiro no Guia visual como regra (ex.: no celular o idioma aparece direto no menu do perfil, sem submenu).
+
 Se o navegador mostrar algo antigo ou uma tela em branco depois de editar arquivos, o servidor de
 desenvolvimento pode não ter percebido a alteração: reinicie o `npm run dev` antes de procurar outro erro.

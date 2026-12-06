@@ -17,3 +17,6 @@ export function useMediaQuery(query: string) {
 
 /** Tela de computador (menu lateral fixo, pode recolher). Igual ao "lg:" do Tailwind. */
 export const DESKTOP = '(min-width: 1024px)'
+
+/** Tela a partir de tablet pequeno: cabe um submenu ao lado do menu. Igual ao "sm:" do Tailwind. */
+export const WIDE = '(min-width: 640px)'
