@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/context'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '../../components/ui/Menu'
+import { LockToggle } from '../../components/ui/LockToggle'
 import { SearchInput } from '../../components/ui/SearchInput'
 import { Select } from '../../components/ui/Select'
 import { StatusBadge } from '../../components/ui/StatusBadge'
@@ -41,6 +42,8 @@ export function Usuarios({ editable }: UsuariosProps) {
   const u = t.users
   const [query, setQuery] = useState('')
   const [dialog, setDialog] = useState<DialogState>(null)
+  // trava do cargo: vem travada sempre que a tela abre
+  const [locked, setLocked] = useState(true)
 
   const rows = useMemo(() => {
     const q = plain(query.trim())
@@ -78,7 +81,7 @@ export function Usuarios({ editable }: UsuariosProps) {
             value={x.role}
             onChange={(role) => update(x.id, { name: x.name, login: x.login, role })}
             options={cargos.map((c) => ({ value: c.id, label: labelOf(c.id) }))}
-            disabled={isSelf}
+            disabled={isSelf || locked}
           />
         )
         // o próprio perfil não muda (evita ficar sem acesso); a dica explica o porquê
@@ -157,9 +160,12 @@ export function Usuarios({ editable }: UsuariosProps) {
           onChange={(e) => setQuery(e.target.value)}
         />
         {editable && (
-          <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setDialog({ kind: 'create' })}>
-            {u.new}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <LockToggle locked={locked} onChange={setLocked} hint={u.lockHint} />
+            <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setDialog({ kind: 'create' })}>
+              {u.new}
+            </Button>
+          </div>
         )}
       </div>
 

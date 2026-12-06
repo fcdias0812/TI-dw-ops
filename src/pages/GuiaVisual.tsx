@@ -13,11 +13,13 @@ import {
   MousePointerClick,
   Palette,
   History,
+  Info,
   PanelLeftClose,
   RefreshCw,
   Plus,
   Sun,
   Trash2,
+  Workflow,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { LanguageSelect } from '../components/preferences/LanguageSelect'
@@ -36,6 +38,7 @@ import { Field } from '../components/ui/Field'
 import { FileCard, FileDrop, FilePickButton } from '../components/ui/FileDrop'
 import { Flag } from '../components/ui/Flag'
 import { ItemHeader } from '../components/ui/ItemHeader'
+import { LockToggle } from '../components/ui/LockToggle'
 import { Logo } from '../components/ui/Logo'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../components/ui/Menu'
 import { SearchInput } from '../components/ui/SearchInput'
@@ -45,6 +48,8 @@ import { StatCard } from '../components/ui/StatCard'
 import { StatusBadge, type Tone } from '../components/ui/StatusBadge'
 import { StepList } from '../components/ui/StepList'
 import { RowLink, Table, type Column } from '../components/ui/Table'
+import { TabPanel, Tabs } from '../components/ui/Tabs'
+import { Timeline } from '../components/ui/Timeline'
 import { Tooltip } from '../components/ui/Tooltip'
 import { APP_NAME } from '../config/app'
 import { BUILTIN_CARGOS, type Access, type BuiltinCargo } from '../config/permissions'
@@ -181,6 +186,9 @@ export function GuiaVisual() {
   const [sampleAccess, setSampleAccess] = useState<Record<'a' | 'b', Access>>({ a: 'edit', b: 'view' })
   const [sampleChecks, setSampleChecks] = useState<string[]>(['A', 'B'])
   const [sampleSteps, setSampleSteps] = useState(['1', '2', '3'])
+  const [sampleTab, setSampleTab] = useState<'1' | '2'>('1')
+  const [sampleLocked, setSampleLocked] = useState(true)
+  const [sampleLockedValue, setSampleLockedValue] = useState('1')
   const g = t.guide
   // linha aberta na lista de exemplo (mostrada em "Página de um item")
   const [openedRow, setOpenedRow] = useState<ExampleRow | null>(null)
@@ -424,7 +432,59 @@ export function GuiaVisual() {
             </div>
           )
         })()}
-        <Rules items={[g.itemPage.rule1, g.itemPage.rule2, g.itemPage.rule3, g.itemPage.rule4]} />
+        <Rules items={[g.itemPage.rule1, g.itemPage.rule2, g.itemPage.rule3, g.itemPage.rule4, g.itemPage.rule5]} />
+      </Section>
+
+      {/* ABAS */}
+      <Section title={g.tabs.title} description={g.tabs.description}>
+        <Tabs
+          value={sampleTab}
+          onChange={setSampleTab}
+          label={g.tabs.label}
+          items={[
+            { value: '1', label: g.tabs.tab1, icon: <Info aria-hidden /> },
+            { value: '2', label: g.tabs.tab2, icon: <Workflow aria-hidden /> },
+          ]}
+        >
+          <TabPanel value="1">
+            <p className="text-sm text-muted">{g.tabs.content1}</p>
+          </TabPanel>
+          <TabPanel value="2">
+            <p className="text-sm text-muted">{g.tabs.content2}</p>
+          </TabPanel>
+        </Tabs>
+        <Rules items={[g.tabs.rule1, g.tabs.rule2, g.tabs.rule3, g.tabs.rule4]} />
+      </Section>
+
+      {/* LINHA DO TEMPO */}
+      <Section title={g.timeline.title} description={g.timeline.description}>
+        <Timeline
+          items={[
+            { id: '1', title: g.steps.item1 },
+            { id: '2', title: g.steps.item2 },
+            { id: '3', title: g.steps.item3 },
+          ]}
+        />
+        <Rules items={[g.timeline.rule1, g.timeline.rule2, g.timeline.rule3]} />
+      </Section>
+
+      {/* TRAVA */}
+      <Section title={g.lockToggle.title} description={g.lockToggle.description}>
+        <div className="flex flex-wrap items-center gap-3">
+          <LockToggle locked={sampleLocked} onChange={setSampleLocked} hint={g.lockToggle.hint} />
+          <Select
+            label={g.lockToggle.field}
+            value={sampleLockedValue}
+            onChange={setSampleLockedValue}
+            options={[
+              { value: '1', label: g.steps.item1 },
+              { value: '2', label: g.steps.item2 },
+              { value: '3', label: g.steps.item3 },
+            ]}
+            disabled={sampleLocked}
+          />
+        </div>
+        <Rules items={[g.lockToggle.rule1, g.lockToggle.rule2, g.lockToggle.rule3]} />
       </Section>
 
       {/* HISTÓRICO (AUDITORIA) */}

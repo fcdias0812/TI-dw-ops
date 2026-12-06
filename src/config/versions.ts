@@ -25,6 +25,38 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.15.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Página do lote em duas abas: Informações (dados do lote e histórico de responsáveis) e Processamento, com a linha do tempo dos estágios: Conferência, Aguardar Cliente, Sanitização + Validação, Instalação do SO, Testes + Grade, Limpeza, Fotos e Estoque.',
+          en: 'Batch page in two tabs: Information (batch details and history of responsible people) and Processing, with the stage timeline: Inspection, Awaiting Customer, Sanitization + Validation, OS Installation, Testing + Grading, Cleaning, Photos and Stock.',
+          'zh-TW': '批次頁面分為兩個分頁：資訊（批次資料與負責人歷程）與處理，處理分頁顯示各階段的時間軸：核對、等待客戶、資料抹除 + 驗證、安裝作業系統、測試 + 分級、清潔、拍照、庫存。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Trava em Usuários e Clientes, ao lado do botão de cadastrar: vem travada ao abrir a tela e, enquanto travada, o cargo (Usuários) e a categoria (Clientes) não podem ser trocados na lista. Um clique destrava ou trava.',
+          en: 'Lock in Users and Customers, next to the add button: it is locked when the screen opens and, while locked, the role (Users) and category (Customers) cannot be changed in the list. One click unlocks or locks it.',
+          'zh-TW': '「使用者」與「客戶」新增鎖定按鈕，位於新增按鈕旁：開啟畫面時為鎖定狀態，鎖定期間無法在清單中變更職位（使用者）與類別（客戶）。點一下即可解鎖或鎖定。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Guia visual: novas seções Abas, Linha do tempo e Trava.',
+          en: 'Visual guide: new Tabs, Timeline and Lock sections.',
+          'zh-TW': '視覺指南：新增「分頁」、「時間軸」與「鎖定」章節。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.14.0',
     date: '2026-12-06',
     changes: [

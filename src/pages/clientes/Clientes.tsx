@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../../components/ui/Menu'
+import { LockToggle } from '../../components/ui/LockToggle'
 import { SearchInput } from '../../components/ui/SearchInput'
 import { Select } from '../../components/ui/Select'
 import { StatusBadge } from '../../components/ui/StatusBadge'
@@ -31,6 +32,8 @@ export function Clientes({ editable }: ClientesProps) {
   const c = t.clientes
   const [query, setQuery] = useState('')
   const [dialog, setDialog] = useState<DialogState>(null)
+  // trava da categoria: vem travada sempre que a tela abre
+  const [locked, setLocked] = useState(true)
 
   const rows = useMemo(() => {
     const q = plain(query.trim())
@@ -55,6 +58,7 @@ export function Clientes({ editable }: ClientesProps) {
             value={x.categoryId}
             onChange={(categoryId) => setCategory(x.id, categoryId)}
             options={categories.map((cat) => ({ value: cat.id, label: categoryLabel(cat.id) }))}
+            disabled={locked}
           />
         ) : (
           categoryLabel(x.categoryId)
@@ -105,9 +109,12 @@ export function Clientes({ editable }: ClientesProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SearchInput className="w-full max-w-sm" label={c.search} value={query} onChange={(e) => setQuery(e.target.value)} />
         {editable && (
-          <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setDialog({ kind: 'create' })}>
-            {c.new}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <LockToggle locked={locked} onChange={setLocked} hint={c.lockHint} />
+            <Button icon={<Plus className="size-4" aria-hidden />} onClick={() => setDialog({ kind: 'create' })}>
+              {c.new}
+            </Button>
+          </div>
         )}
       </div>
 
