@@ -24,6 +24,7 @@ export const zhTW: Dictionary = {
   pages: {
     inicio: { title: '首頁', description: '批次處理總覽' },
     clientes: { title: '客戶', description: '服務的客戶及各自的類別' },
+    categoriasClientes: { title: '客戶類別', description: '每個客戶類別的名稱' },
     guiaVisual: { title: '視覺指南', description: '系統的顏色、按鈕、狀態與元件' },
     usuarios: { title: '使用者', description: '誰可以使用系統，以及擔任哪個職位' },
     cargos: { title: '職位', description: '各職位在每個模組中可以查看與編輯的內容' },
@@ -65,6 +66,18 @@ export const zhTW: Dictionary = {
     removeConfirm: '要刪除客戶 {name} 嗎？此操作無法復原。',
     removeAction: '刪除客戶',
   },
+  categoriasClientes: {
+    note: '類別為固定項目：只能變更各類別的名稱。',
+    colName: '類別',
+    colClients: '客戶',
+    edit: '編輯',
+    rowEdit: '編輯 {name}',
+    editTitle: '編輯類別',
+    editDescription: '新名稱會顯示在此類別的所有客戶上。',
+    name: '類別名稱',
+    nameTaken: '已有相同名稱的類別。',
+    save: '儲存變更',
+  },
   access: { none: '無權限', view: '查看', edit: '編輯' },
   audit: {
     search: '依人員、操作或項目搜尋',
@@ -99,6 +112,7 @@ export const zhTW: Dictionary = {
       clientActivate: '啟用客戶 {target}',
       clientDeactivate: '停用客戶 {target}',
       clientDelete: '刪除客戶 {target}',
+      categoryUpdate: '重新命名類別 {target}',
     },
     fields: {
       name: '名稱',

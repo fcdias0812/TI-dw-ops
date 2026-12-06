@@ -25,6 +25,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.10.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Novo módulo Cadastros › Categorias de clientes: as categorias ITAD, DMD e Destruição são fixas, mas o nome de cada uma pode ser alterado; a mudança fica na auditoria.',
+          en: 'New Master data › Customer categories module: the ITAD, DMD and Destruction categories are fixed, but each name can be changed; the change goes to the audit log.',
+          'zh-TW': '新增「基本資料 › 客戶類別」模組：ITAD、DMD 與銷毀類別為固定項目，但可變更各類別的名稱；變更會記錄在稽核中。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.9.0',
     date: '2026-12-06',
     changes: [

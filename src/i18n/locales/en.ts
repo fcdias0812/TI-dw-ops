@@ -24,6 +24,7 @@ export const en: Dictionary = {
   pages: {
     inicio: { title: 'Home', description: 'Batch processing overview' },
     clientes: { title: 'Customers', description: 'Customers served and the category of each one' },
+    categoriasClientes: { title: 'Customer categories', description: 'The name of each customer category' },
     guiaVisual: { title: 'Style guide', description: 'Colors, buttons, statuses and components of the system' },
     usuarios: { title: 'Users', description: 'Who accesses the system and with which role' },
     cargos: { title: 'Roles', description: 'What each role can view and edit, module by module' },
@@ -65,6 +66,18 @@ export const en: Dictionary = {
     removeConfirm: 'Delete customer {name}? This action cannot be undone.',
     removeAction: 'Delete customer',
   },
+  categoriasClientes: {
+    note: "Categories are fixed: only each one's name can be changed.",
+    colName: 'Category',
+    colClients: 'Customers',
+    edit: 'Edit',
+    rowEdit: 'Edit {name}',
+    editTitle: 'Edit category',
+    editDescription: 'The new name shows on every customer in this category.',
+    name: 'Category name',
+    nameTaken: 'A category with this name already exists.',
+    save: 'Save changes',
+  },
   access: { none: 'No access', view: 'View', edit: 'Edit' },
   audit: {
     search: 'Search by person, action or item',
@@ -99,6 +112,7 @@ export const en: Dictionary = {
       clientActivate: 'Activated customer {target}',
       clientDeactivate: 'Deactivated customer {target}',
       clientDelete: 'Deleted customer {target}',
+      categoryUpdate: 'Renamed the category {target}',
     },
     fields: {
       name: 'Name',

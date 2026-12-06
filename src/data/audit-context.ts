@@ -27,6 +27,7 @@ export type AuditAction =
   | 'clientActivate'
   | 'clientDeactivate'
   | 'clientDelete'
+  | 'categoryUpdate'
 
 /** Onde a ação foi feita: o módulo, ou "sessao" para entrar/sair. */
 export type AuditWhere = PageId | 'sessao'

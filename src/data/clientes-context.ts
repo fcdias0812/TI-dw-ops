@@ -4,9 +4,8 @@ import { createContext, useContext } from 'react'
 export type BuiltinCategory = 'itad' | 'dmd' | 'destruicao'
 
 /**
- * Categoria de cliente. Por enquanto só existem as que vêm com o sistema;
- * quando houver o módulo de categorias, elas passam a ser cadastradas lá
- * (mesmo formato dos cargos).
+ * Categoria de cliente. São sempre as que vêm com o sistema (não se cadastra,
+ * desativa nem exclui); em Cadastros › Categorias de clientes só muda o nome.
  */
 export interface ClientCategory {
   id: string
@@ -38,6 +37,8 @@ export interface ClientesValue {
   setCategory: (id: string, categoryId: string) => ClienteResult
   setActive: (id: string, active: boolean) => ClienteResult
   remove: (id: string) => ClienteResult
+  /** Novo nome da categoria (nome igual ao traduzido volta a ser traduzido). */
+  renameCategory: (id: string, name: string) => ClienteResult
 }
 
 export const ClientesContext = createContext<ClientesValue | null>(null)

@@ -26,6 +26,7 @@ export const ptBR = {
   pages: {
     inicio: { title: 'Início', description: 'Visão geral do processamento de lotes' },
     clientes: { title: 'Clientes', description: 'Clientes atendidos e a categoria de cada um' },
+    categoriasClientes: { title: 'Categorias de clientes', description: 'O nome de cada categoria de cliente' },
     guiaVisual: { title: 'Guia visual', description: 'Cores, botões, status e componentes do sistema' },
     usuarios: { title: 'Usuários', description: 'Quem acessa o sistema e com qual cargo' },
     cargos: { title: 'Cargos', description: 'O que cada cargo pode ver e editar, módulo por módulo' },
@@ -67,6 +68,18 @@ export const ptBR = {
     removeConfirm: 'Excluir o cliente {name}? Esta ação não pode ser desfeita.',
     removeAction: 'Excluir cliente',
   },
+  categoriasClientes: {
+    note: 'As categorias são fixas: só o nome de cada uma pode ser alterado.',
+    colName: 'Categoria',
+    colClients: 'Clientes',
+    edit: 'Editar',
+    rowEdit: 'Editar {name}',
+    editTitle: 'Editar categoria',
+    editDescription: 'O novo nome aparece em todos os clientes desta categoria.',
+    name: 'Nome da categoria',
+    nameTaken: 'Já existe uma categoria com este nome.',
+    save: 'Salvar alterações',
+  },
   access: { none: 'Sem acesso', view: 'Ver', edit: 'Editar' },
   audit: {
     search: 'Pesquisar por pessoa, ação ou item',
@@ -101,6 +114,7 @@ export const ptBR = {
       clientActivate: 'Ativou o cliente {target}',
       clientDeactivate: 'Desativou o cliente {target}',
       clientDelete: 'Excluiu o cliente {target}',
+      categoryUpdate: 'Renomeou a categoria {target}',
     },
     fields: {
       name: 'Nome',
