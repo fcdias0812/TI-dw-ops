@@ -1,12 +1,15 @@
+import { Plus } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Alert } from '../../components/ui/Alert'
+import { Button } from '../../components/ui/Button'
 import { Card, CardHeader } from '../../components/ui/Card'
-import { Dialog } from '../../components/ui/Dialog'
+import { Dialog, DialogContent } from '../../components/ui/Dialog'
 import { ScanField } from '../../components/ui/ScanField'
 import { Timeline } from '../../components/ui/Timeline'
 import { findConferido, findSheetRow } from '../../data/device-lookup'
 import { nameIn, useDevices } from '../../data/devices-context'
-import { useLotes, type Equipamento, type Lote } from '../../data/lotes-context'
+import { CHECK_IN_STAGES, SANITIZATION_STAGE } from '../../config/processing'
+import { currentStage, loteRoute, sanitizationStatus, useLotes, type Equipamento, type Lote } from '../../data/lotes-context'
 import { useSla } from '../../data/sla-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
@@ -14,8 +17,10 @@ import { loteSla } from '../../lib/lote-sla'
 import { useNow } from '../../lib/use-now'
 import { formatDuration } from '../sla/describe'
 import { RemoveDialog } from '../sla/RemoveDialog'
+import { DeviceDocsDialog } from './DeviceDocsDialog'
 import { EquipamentoDialog, type ScanResult } from './EquipamentoDialog'
 import { EquipamentosList } from './EquipamentosList'
+import { SanitizacaoDocs } from './SanitizacaoDocs'
 import { StageControls } from './StageControls'
 
 interface LoteProcessamentoProps {
@@ -50,8 +55,24 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
   const [editing, setEditing] = useState<Equipamento | null>(null)
   /** Equipamento que vai ser excluído (confirmação aberta). */
   const [removing, setRemoving] = useState<Equipamento | null>(null)
+  /** Janela de bipar um equipamento que ficou de fora (depois da conferência). */
+  const [adding, setAdding] = useState(false)
+  /** Documentos de um equipamento (other = envio do SSD sanitizado em outro equipamento). */
+  const [docsOf, setDocsOf] = useState<{ id: string; other: boolean } | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const equipamentos = lote.equipamentos ?? []
+
+  const stage = currentStage(lote)
+  const finished = !!lote.finishedAt
+  const route = loteRoute(lote)
+  // o card de bipar só nas etapas de conferência; depois, pelo botão Adicionar equipamento
+  const checkIn = !finished && CHECK_IN_STAGES.includes(stage)
+  const atSanitization = !finished && stage === SANITIZATION_STAGE
+  // a coluna de documentos aparece a partir da etapa de sanitização
+  const sanitizationAt = route.indexOf(SANITIZATION_STAGE)
+  const showDocs = sanitizationAt >= 0 && (finished || route.indexOf(stage) >= sanitizationAt)
+  const docStatus = sanitizationStatus(lote)
+  const docsDevice = docsOf ? equipamentos.find((e) => e.id === docsOf.id) : undefined
 
   function search() {
     setNotice(null)
@@ -69,6 +90,7 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
       return
     }
     setScanError(undefined)
+    setAdding(false)
     setScan({
       category,
       value: code,
@@ -85,6 +107,26 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
   const count = equipamentos.length
   const times = loteSla(lote, sla, now)
 
+  // campo de bipar: no card da conferência ou na janela Adicionar equipamento
+  const scanField = (
+    <ScanField
+      kindLabel={d.category}
+      kind={category}
+      onKindChange={setCategory}
+      kindOptions={activeTypes.map((x) => ({ value: x.id, label: nameIn(x.name, lang) }))}
+      label={withImei ? l.scanLabelImei : l.scanLabel}
+      value={value}
+      onValueChange={(v) => {
+        setValue(v)
+        setScanError(undefined)
+      }}
+      buttonLabel={l.scanButton}
+      onSubmit={search}
+      error={scanError}
+      inputRef={inputRef}
+    />
+  )
+
   return (
     <div className="flex flex-col gap-6">
       <Card>
@@ -92,7 +134,8 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
         <div className="p-5">
           <Timeline
             label={l.timelineTitle}
-            current={times.finished ? undefined : times.stages.findIndex((s) => s.stage === times.current)}
+            current={times.stages.findIndex((s) => s.stage === times.current)}
+            finished={times.finished}
             items={times.stages.map((s) => ({
               id: s.stage,
               title: l.stages[s.stage],
@@ -102,31 +145,36 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
           />
         </div>
         <div className="border-t border-border p-5">
-          <StageControls lote={lote} />
+          <StageControls
+            lote={lote}
+            extra={
+              editable &&
+              !finished &&
+              !checkIn && (
+                <Button
+                  variant="secondary"
+                  icon={<Plus className="size-4" aria-hidden />}
+                  onClick={() => {
+                    setNotice(null)
+                    setScanError(undefined)
+                    setAdding(true)
+                  }}
+                >
+                  {l.addDevice}
+                </Button>
+              )
+            }
+            advanceBlocked={atSanitization && !docStatus.ready ? t.docs.advanceBlocked : undefined}
+          />
         </div>
       </Card>
 
-      {editable && (
+      {editable && checkIn && (
         <Card>
           <CardHeader title={l.checkInTitle} description={l.checkInDescription} />
           <div className="flex flex-col gap-3 p-5">
             {!lote.spreadsheet && <Alert tone="info">{l.noSpreadsheetNote}</Alert>}
-            <ScanField
-              kindLabel={d.category}
-              kind={category}
-              onKindChange={setCategory}
-              kindOptions={activeTypes.map((x) => ({ value: x.id, label: nameIn(x.name, lang) }))}
-              label={withImei ? l.scanLabelImei : l.scanLabel}
-              value={value}
-              onValueChange={(v) => {
-                setValue(v)
-                setScanError(undefined)
-              }}
-              buttonLabel={l.scanButton}
-              onSubmit={search}
-              error={scanError}
-              inputRef={inputRef}
-            />
+            {scanField}
             <p className="min-h-5 text-sm text-success-ink" aria-live="polite">
               {notice}
             </p>
@@ -134,19 +182,49 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
         </Card>
       )}
 
+      {atSanitization && <SanitizacaoDocs lote={lote} editable={editable} />}
+
       <Card>
         <CardHeader
           title={l.devicesTitle}
           description={count === 1 ? l.devicesCountOne : fill(l.devicesCount, { count: formatNumber(count) })}
         />
-        <div className="p-5">
+        <div className="flex flex-col gap-3 p-5">
+          {!checkIn && notice && (
+            <p className="text-sm text-success-ink" aria-live="polite">
+              {notice}
+            </p>
+          )}
           <EquipamentosList
             equipamentos={equipamentos}
             onOpen={editable ? setEditing : undefined}
             onRemove={editable ? setRemoving : undefined}
+            docs={showDocs ? docStatus : undefined}
+            onDocs={showDocs ? (e, other) => setDocsOf({ id: e.id, other }) : undefined}
+            canSendDocs={editable && atSanitization}
           />
         </div>
       </Card>
+
+      <Dialog open={adding} onOpenChange={setAdding}>
+        {adding && (
+          <DialogContent title={l.addDevice} description={l.addDeviceDescription} closeLabel={t.versions.close}>
+            {scanField}
+          </DialogContent>
+        )}
+      </Dialog>
+
+      <Dialog open={!!docsDevice} onOpenChange={(open) => !open && setDocsOf(null)}>
+        {docsDevice && docsOf && (
+          <DeviceDocsDialog
+            lote={lote}
+            equipamento={docsDevice}
+            canChange={editable && atSanitization}
+            lockedNote={editable ? fill(t.docs.lockedAfterStage, { stage: l.stages[SANITIZATION_STAGE] }) : undefined}
+            other={docsOf.other}
+          />
+        )}
+      </Dialog>
 
       <Dialog open={scan !== null} onOpenChange={(open) => !open && closeDialog()}>
         {scan && (

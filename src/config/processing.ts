@@ -32,5 +32,21 @@ export function normalizeRoute(list: Iterable<string>): ProcessingStage[] {
 export const sameRoute = (a: readonly ProcessingStage[], b: readonly ProcessingStage[]) =>
   a.length === b.length && a.every((s, i) => s === b[i])
 
+/**
+ * Etapas em que o card de conferência (bipar) aparece. Depois delas os
+ * equipamentos já devem estar todos conferidos: um que tenha ficado de fora
+ * entra pelo botão "Adicionar equipamento".
+ */
+export const CHECK_IN_STAGES: readonly ProcessingStage[] = ['conferencia', 'aguardarCliente']
+
+/** Etapa em que se enviam os documentos de sanitização e a validação. */
+export const SANITIZATION_STAGE: ProcessingStage = 'sanitizacaoValidacao'
+
+/** Documentos de sanitização por equipamento (ex.: PDF + JSON do ZipErase, PDF + XML do Blancco). */
+export const DOCS_PER_DEVICE = 2
+
+/** Validação da sanitização: 5% dos equipamentos, arredondando para cima (conta em inteiros, sem erro de vírgula). */
+export const validationRequired = (devices: number) => Math.ceil((devices * 5) / 100)
+
 /** Etapa em que o lote espera o cliente: não tem meta e congela o SLA global. */
 export const SLA_PAUSE_STAGE: ProcessingStage = 'aguardarCliente'

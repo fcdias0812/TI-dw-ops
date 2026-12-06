@@ -1,5 +1,5 @@
 import { ArrowRight, CheckCheck, Undo2 } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogFooter } from '../../components/ui/Dialog'
@@ -14,12 +14,20 @@ import { fill } from '../../lib/fill'
 
 type DialogKind = 'advance' | 'finish' | 'return' | null
 
+interface StageControlsProps {
+  lote: Lote
+  /** Botão entre Voltar etapa e Avançar (ex.: Adicionar equipamento); aparece também para quem não é Administrador. */
+  extra?: ReactNode
+  /** O que falta para poder avançar: com isto, Avançar fica desligado e o texto aparece. */
+  advanceBlocked?: string
+}
+
 /**
  * Botões de etapa do lote, só para o Administrador (o gestor avalia o trabalho
  * antes de passar adiante): avançar (ou finalizar, na última etapa) e voltar,
  * com observação obrigatória.
  */
-export function StageControls({ lote }: { lote: Lote }) {
+export function StageControls({ lote, extra, advanceBlocked }: StageControlsProps) {
   const { t, formatDateTime } = useI18n()
   const { user } = useAuth()
   const l = t.lotes
@@ -41,6 +49,7 @@ export function StageControls({ lote }: { lote: Lote }) {
           {fill(l.finishedNote, { date: formatDateTime(new Date(lote.finishedAt!)), name: lote.finishedBy?.name ?? '—' })}
         </Alert>
       )}
+      {!finished && advanceBlocked && <p className="text-sm text-subtle sm:text-right">{advanceBlocked}</p>}
       {isAdmin ? (
         <div className="flex flex-wrap justify-end gap-3">
           {canReturn && (
@@ -48,19 +57,23 @@ export function StageControls({ lote }: { lote: Lote }) {
               {l.returnStage}
             </Button>
           )}
+          {extra}
           {!finished &&
             (next ? (
-              <Button icon={<ArrowRight className="size-4" aria-hidden />} onClick={() => setDialog('advance')}>
+              <Button icon={<ArrowRight className="size-4" aria-hidden />} disabled={!!advanceBlocked} onClick={() => setDialog('advance')}>
                 {fill(l.advanceTo, { stage: l.stages[next] })}
               </Button>
             ) : (
-              <Button icon={<CheckCheck className="size-4" aria-hidden />} onClick={() => setDialog('finish')}>
+              <Button icon={<CheckCheck className="size-4" aria-hidden />} disabled={!!advanceBlocked} onClick={() => setDialog('finish')}>
                 {l.finishLote}
               </Button>
             ))}
         </div>
       ) : (
-        !finished && <p className="text-sm text-subtle">{l.stageAdminOnly}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {!finished && <p className="text-sm text-subtle">{l.stageAdminOnly}</p>}
+          {extra}
+        </div>
       )}
 
       <Dialog open={dialog !== null} onOpenChange={(open) => !open && setDialog(null)}>

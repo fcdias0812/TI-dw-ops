@@ -15,15 +15,20 @@ import {
   type LocalizedName,
 } from './devices-context'
 import { findConferido, findSheetRow, flagOf, normType } from './device-lookup'
-import { normalizeRoute, sameRoute, type ProcessingStage } from '../config/processing'
+import { DOCS_PER_DEVICE, SANITIZATION_STAGE, normalizeRoute, sameRoute, type ProcessingStage } from '../config/processing'
+import { normSerial } from '../lib/sanitization-docs'
+import { deleteFiles, saveFiles } from './document-store'
 import {
   LotesContext,
   MIN_ARRIVAL_DATE,
   currentResponsible,
   loteRoute,
   lockedStages,
+  sanitizationStatus,
   stagePeriods,
+  type DocImportSummary,
   type Equipamento,
+  type LoteDocument,
   type EquipamentoInput,
   type Lote,
   type LoteSpreadsheet,
@@ -313,6 +318,8 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         const route = loteRoute(lote)
         const next = route[route.indexOf(current) + 1]
         if (lote.finishedAt || !next) return { ok: false, error: 'invalidStage' }
+        // da sanitização só sai com os documentos e a validação enviados
+        if (current === SANITIZATION_STAGE && !sanitizationStatus(lote).ready) return { ok: false, error: 'docsMissing' }
         const now = new Date().toISOString()
         const stages = [...periods.map((p) => (p.to ? p : { ...p, to: now })), { stage: next, from: now, byId: by.id, byName: by.name }]
         setLotes((prev) => prev.map((l) => (l.id === loteId ? { ...l, stages } : l)))
@@ -435,9 +442,28 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         const lote = find(loteId)
         const current = lote?.equipamentos?.find((e) => e.id === equipamentoId)
         if (!lote || !current) return { ok: false, error: 'notFound' }
+        // documentos de sanitização dele voltam para conferir; os de validação saem
+        const gone = (lote.documents ?? []).filter((d) => d.equipamentoId === equipamentoId && d.kind === 'validation').map((d) => d.id)
         setLotes((prev) =>
-          prev.map((l) => (l.id === loteId ? { ...l, equipamentos: (l.equipamentos ?? []).filter((e) => e.id !== equipamentoId) } : l)),
+          prev.map((l) =>
+            l.id === loteId
+              ? {
+                  ...l,
+                  equipamentos: (l.equipamentos ?? []).filter((e) => e.id !== equipamentoId),
+                  documents: (l.documents ?? [])
+                    .filter((d) => !gone.includes(d.id))
+                    .map((d): LoteDocument => {
+                      if (d.equipamentoId !== equipamentoId) return d
+                      const moved: LoteDocument = { ...d, pending: 'removedDevice' }
+                      delete moved.equipamentoId
+                      delete moved.otherHost
+                      return moved
+                    }),
+                }
+              : l,
+          ),
         )
+        void deleteFiles(gone).catch(() => undefined)
         // o que o equipamento tinha, para ficar registrado
         const changes: AuditChange[] = [{ field: 'deviceCategory', before: deviceValue(current.category) }]
         for (const [f, v] of Object.entries(current.info) as [DeviceField, string | undefined][]) {
@@ -446,6 +472,178 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         if (Object.keys(current.checks).length > 0) changes.push({ field: 'checks', before: checksValue(current.checks) })
         if (current.flag) changes.push({ field: 'situation', before: { t: 'flag', v: current.flag } })
         record({ where: 'lotes', action: 'deviceDelete', target: lote.code, changes })
+        return { ok: true, value: undefined }
+      },
+
+      async importDocuments(loteId, kind, inputs, by, equipamentoId) {
+        const lote = find(loteId)
+        if (!lote) return { ok: false, error: 'notFound' }
+        const devices = lote.equipamentos ?? []
+        const target = equipamentoId ? devices.find((e) => e.id === equipamentoId) : undefined
+        if (equipamentoId && !target) return { ok: false, error: 'notFound' }
+        const status = sanitizationStatus(lote)
+        if (kind === 'validation' && !status.docsDone) return { ok: false, error: 'locked' }
+
+        const summary: DocImportSummary = { attached: [], pending: [], unread: [], duplicates: [], rejected: [] }
+        const counts = new Map(status.count)
+        const validated = new Set(status.validatedIds)
+        const existing = lote.documents ?? []
+        const added: LoteDocument[] = []
+        const files: { id: string; file: Blob }[] = []
+        const now = new Date().toISOString()
+        const serialOf = (e: Equipamento) => normSerial(e.info.serial)
+        // seriais lidos dos JSON/XML deste envio: no PDF do SSD trocado, dizem qual é o equipamento usado
+        const dataSerials = inputs.map((i) => i.read?.systemSerial).filter((s): s is string => !!s)
+
+        for (const { file, read } of inputs) {
+          const name = file.name
+          if (!read) {
+            summary.unread.push(name)
+            continue
+          }
+          const same = (d: { fileName: string; fileSize: number; kind: string }) => d.fileName === name && d.fileSize === file.size && d.kind === kind
+          if (existing.some(same) || added.some(same)) {
+            summary.duplicates.push(name)
+            continue
+          }
+
+          // serial lido: campo do JSON/XML; no PDF, o serial de um equipamento do lote achado no texto
+          let serial = read.systemSerial
+          let owner: Equipamento | undefined
+          let pending: LoteDocument['pending']
+          if (target) {
+            owner = target
+            serial ??= dataSerials.find((s) => read.tokens.includes(normSerial(s))) ?? (read.tokens.includes(serialOf(target)) ? target.info.serial : undefined)
+          } else if (serial) {
+            owner = devices.find((e) => serialOf(e) === normSerial(serial))
+            if (!owner) pending = 'notInLot'
+          } else {
+            const found = devices.filter((e) => serialOf(e) && read.tokens.includes(serialOf(e)))
+            if (found.length === 1) {
+              owner = found[0]
+              serial = owner.info.serial
+            } else pending = found.length > 1 ? 'ambiguous' : 'noSerial'
+          }
+
+          if (kind === 'validation') {
+            // 1 por equipamento, sempre de um equipamento do lote
+            if (!owner || validated.has(owner.id)) {
+              summary.rejected.push(name)
+              continue
+            }
+            validated.add(owner.id)
+          } else if (owner && (counts.get(owner.id) ?? 0) >= DOCS_PER_DEVICE) {
+            // equipamento já com os 2: o escolhido à mão não recebe mais; o achado pelo serial vai para conferir
+            if (target) {
+              summary.rejected.push(name)
+              continue
+            }
+            owner = undefined
+            pending = 'full'
+          }
+          if (owner && kind === 'sanitization') counts.set(owner.id, (counts.get(owner.id) ?? 0) + 1)
+
+          const doc: LoteDocument = {
+            id: crypto.randomUUID(),
+            kind,
+            fileName: name,
+            fileSize: file.size,
+            format: read.format,
+            ...(read.tool ? { tool: read.tool } : {}),
+            ...(serial ? { serial } : {}),
+            ...(read.diskSerials.length > 0 ? { diskSerials: read.diskSerials } : {}),
+            ...(read.passed !== undefined ? { passed: read.passed } : {}),
+            ...(owner ? { equipamentoId: owner.id } : { pending }),
+            ...(target && serial && normSerial(serial) !== serialOf(target) ? { otherHost: true } : {}),
+            uploadedAt: now,
+            userId: by.id,
+            userName: by.name,
+          }
+          added.push(doc)
+          files.push({ id: doc.id, file })
+          ;(owner ? summary.attached : summary.pending).push(name)
+        }
+
+        if (added.length === 0) return { ok: true, value: summary }
+        try {
+          await saveFiles(files)
+        } catch {
+          return { ok: false, error: 'storageFull' }
+        }
+        setLotes((prev) => prev.map((l) => (l.id === loteId ? { ...l, documents: [...(l.documents ?? []), ...added] } : l)))
+        const deviceSerial = (id?: string) => devices.find((e) => e.id === id)?.info.serial
+        record({
+          where: 'lotes',
+          action: kind === 'validation' ? 'validationImport' : 'docImport',
+          target: lote.code,
+          changes: added.map((d) => ({
+            field: kind === 'validation' ? 'validationDocument' : 'document',
+            after: { t: 'doc', name: d.fileName, device: deviceSerial(d.equipamentoId), host: d.otherHost ? d.serial : undefined },
+          })),
+        })
+        return { ok: true, value: summary }
+      },
+
+      assignDocument(loteId, docId, equipamentoId) {
+        const lote = find(loteId)
+        const doc = lote?.documents?.find((d) => d.id === docId)
+        const device = lote?.equipamentos?.find((e) => e.id === equipamentoId)
+        if (!lote || !doc || !device || doc.equipamentoId) return { ok: false, error: 'notFound' }
+        if ((sanitizationStatus(lote).count.get(equipamentoId) ?? 0) >= DOCS_PER_DEVICE) return { ok: false, error: 'deviceFull' }
+        // serial lido diferente do equipamento: SSD sanitizado em outro equipamento
+        const otherHost = !!doc.serial && normSerial(doc.serial) !== normSerial(device.info.serial)
+        setLotes((prev) =>
+          prev.map((l) =>
+            l.id === loteId
+              ? {
+                  ...l,
+                  documents: (l.documents ?? []).map((d): LoteDocument => {
+                    if (d.id !== docId) return d
+                    const next: LoteDocument = { ...d, equipamentoId, ...(otherHost ? { otherHost } : {}) }
+                    delete next.pending
+                    return next
+                  }),
+                }
+              : l,
+          ),
+        )
+        record({
+          where: 'lotes',
+          action: 'docAssign',
+          target: lote.code,
+          changes: [
+            {
+              field: 'document',
+              before: { t: 'doc', name: doc.fileName },
+              after: { t: 'doc', name: doc.fileName, device: device.info.serial, host: otherHost ? doc.serial : undefined },
+            },
+          ],
+        })
+        return { ok: true, value: undefined }
+      },
+
+      async removeDocument(loteId, docId) {
+        const lote = find(loteId)
+        const doc = lote?.documents?.find((d) => d.id === docId)
+        if (!lote || !doc) return { ok: false, error: 'notFound' }
+        try {
+          await deleteFiles([docId])
+        } catch {
+          // o arquivo pode já não estar no navegador: o registro sai do mesmo jeito
+        }
+        setLotes((prev) => prev.map((l) => (l.id === loteId ? { ...l, documents: (l.documents ?? []).filter((d) => d.id !== docId) } : l)))
+        const device = lote.equipamentos?.find((e) => e.id === doc.equipamentoId)?.info.serial
+        record({
+          where: 'lotes',
+          action: 'docDelete',
+          target: lote.code,
+          changes: [
+            {
+              field: doc.kind === 'validation' ? 'validationDocument' : 'document',
+              before: { t: 'doc', name: doc.fileName, device, host: doc.otherHost ? doc.serial : undefined },
+            },
+          ],
+        })
         return { ok: true, value: undefined }
       },
     }

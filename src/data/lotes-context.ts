@@ -1,6 +1,15 @@
 import { createContext, useContext } from 'react'
 import type { DeviceField, DeviceFlag, SheetField } from '../config/devices'
-import { LEGACY_ROUTE, MANDATORY_STAGES, PROCESSING_STAGES, normalizeRoute, type ProcessingStage } from '../config/processing'
+import {
+  DOCS_PER_DEVICE,
+  LEGACY_ROUTE,
+  MANDATORY_STAGES,
+  PROCESSING_STAGES,
+  normalizeRoute,
+  validationRequired,
+  type ProcessingStage,
+} from '../config/processing'
+import type { DocFormat, DocRead, SanitizationTool } from '../lib/sanitization-docs'
 import type { Answers } from './devices-context'
 
 /** Período em que uma pessoa foi responsável pelo lote. */
@@ -60,6 +69,57 @@ export interface Equipamento {
   userName: string
 }
 
+/** Documento de sanitização (2 por equipamento) ou de validação (5% dos equipamentos). */
+export type DocKind = 'sanitization' | 'validation'
+
+/**
+ * Por que o documento ficou "para conferir" (sem equipamento): o serial não é
+ * de nenhum equipamento do lote, o equipamento já tinha os 2, o serial não foi
+ * achado, achou mais de um, ou o equipamento foi excluído.
+ */
+export type DocPending = 'notInLot' | 'full' | 'noSerial' | 'ambiguous' | 'removedDevice'
+
+/** Documento enviado no lote. O arquivo fica guardado à parte (document-store), com o mesmo id. */
+export interface LoteDocument {
+  id: string
+  kind: DocKind
+  fileName: string
+  fileSize: number
+  format: DocFormat
+  tool?: SanitizationTool
+  /** Serial do equipamento lido no documento (no SSD sanitizado em outro equipamento, é o do equipamento usado). */
+  serial?: string
+  diskSerials?: string[]
+  /** Resultado lido (JSON/XML): false = algum disco não foi apagado. */
+  passed?: boolean
+  /** Equipamento dono; sem = para conferir. */
+  equipamentoId?: string
+  /** Anexado à mão: SSD deste equipamento sanitizado em outro (o serial lido é o do outro). */
+  otherHost?: boolean
+  pending?: DocPending
+  uploadedAt: string
+  userId: string
+  userName: string
+}
+
+/** Arquivo escolhido e o que foi lido dele (null = não deu para ler). */
+export interface DocInput {
+  file: File
+  read: DocRead | null
+}
+
+/** Resultado de um envio: nomes dos arquivos em cada situação. */
+export interface DocImportSummary {
+  attached: string[]
+  pending: string[]
+  /** Formato não aceito ou arquivo que não dá para ler. */
+  unread: string[]
+  /** Mesmo arquivo (nome e tamanho) já enviado neste lote. */
+  duplicates: string[]
+  /** Não aceito: validação sem equipamento do lote, equipamento já validado ou já com os 2 documentos. */
+  rejected: string[]
+}
+
 export interface EquipamentoInput {
   category: string
   info: Partial<Record<DeviceField, string>>
@@ -100,6 +160,8 @@ export interface Lote {
   stages?: StagePeriod[]
   /** Etapas por onde o lote passa, na ordem. Lotes antigos não têm: todas menos COD (ver `loteRoute`). */
   route?: ProcessingStage[]
+  /** Documentos de sanitização e de validação, na ordem em que foram enviados. */
+  documents?: LoteDocument[]
   /** Quando o lote terminou a última etapa (Estoque). */
   finishedAt?: string
   finishedBy?: { id: string; name: string }
@@ -145,6 +207,12 @@ export type LoteError =
   | 'noteRequired'
   /** Etapas que não dá para mudar: a que o lote já passou (ou deixou para trás). */
   | 'invalidRoute'
+  /** Falta documento de sanitização ou de validação para sair da etapa. */
+  | 'docsMissing'
+  /** O equipamento já tem os documentos que precisa. */
+  | 'deviceFull'
+  /** A validação só abre quando todos os equipamentos têm os 2 documentos. */
+  | 'locked'
 
 export type LoteResult<T = void> = { ok: true; value: T } | { ok: false; error: LoteError }
 
@@ -168,6 +236,21 @@ export interface LotesValue {
   returnStage: (loteId: string, stage: ProcessingStage, note: string, by: { id: string; name: string }) => LoteResult
   /** Finaliza o lote na última etapa: o SLA global para de contar. */
   finishLote: (loteId: string, by: { id: string; name: string }) => LoteResult
+  /**
+   * Envia documentos: o serial lido de cada um diz a qual equipamento pertence.
+   * Com `equipamentoId`, vão todos para ele (SSD sanitizado em outro equipamento).
+   */
+  importDocuments: (
+    loteId: string,
+    kind: DocKind,
+    inputs: DocInput[],
+    by: { id: string; name: string },
+    equipamentoId?: string,
+  ) => Promise<LoteResult<DocImportSummary>>
+  /** Anexa um documento "para conferir" a um equipamento. */
+  assignDocument: (loteId: string, docId: string, equipamentoId: string) => LoteResult
+  /** Exclui um documento (o arquivo também). */
+  removeDocument: (loteId: string, docId: string) => Promise<LoteResult>
 }
 
 export const LotesContext = createContext<LotesValue | null>(null)
@@ -193,6 +276,38 @@ export function stagePeriods(lote: Lote): StagePeriod[] {
 export function currentStage(lote: Lote): ProcessingStage {
   const list = stagePeriods(lote)
   return list[list.length - 1].stage
+}
+
+/** Como estão os documentos do lote: quantos equipamentos já têm os 2 e quanto falta de validação. */
+export function sanitizationStatus(lote: Lote) {
+  const devices = lote.equipamentos ?? []
+  const docs = lote.documents ?? []
+  const ids = new Set(devices.map((e) => e.id))
+  const count = new Map<string, number>()
+  const validatedIds = new Set<string>()
+  for (const d of docs) {
+    if (!d.equipamentoId || !ids.has(d.equipamentoId)) continue
+    if (d.kind === 'sanitization') count.set(d.equipamentoId, (count.get(d.equipamentoId) ?? 0) + 1)
+    else validatedIds.add(d.equipamentoId)
+  }
+  const complete = devices.filter((e) => (count.get(e.id) ?? 0) >= DOCS_PER_DEVICE).length
+  const pending = docs.filter((d) => d.kind === 'sanitization' && !d.equipamentoId).length
+  const docsDone = complete === devices.length && pending === 0
+  const validationNeeded = validationRequired(devices.length)
+  const validated = validatedIds.size
+  return {
+    /** Documentos de sanitização de cada equipamento. */
+    count,
+    validatedIds,
+    total: devices.length,
+    complete,
+    pending,
+    docsDone,
+    validationNeeded,
+    validated,
+    /** Pode sair da etapa de sanitização. */
+    ready: docsDone && validated >= validationNeeded,
+  }
 }
 
 /** Etapas por onde o lote passa, na ordem (sempre com as que ele já passou). */

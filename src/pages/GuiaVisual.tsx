@@ -43,6 +43,7 @@ import { Flag } from '../components/ui/Flag'
 import { ItemHeader } from '../components/ui/ItemHeader'
 import { LocalizedFields } from '../components/ui/LocalizedFields'
 import { LockToggle } from '../components/ui/LockToggle'
+import { LockedSection } from '../components/ui/LockedSection'
 import { Logo } from '../components/ui/Logo'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../components/ui/Menu'
 import { Pagination } from '../components/ui/Pagination'
@@ -881,7 +882,15 @@ export function GuiaVisual() {
             }
           />
         </div>
-        <Rules items={[g.fileImport.rule1, g.fileImport.rule2, g.fileImport.rule3]} />
+        <Rules items={[g.fileImport.rule1, g.fileImport.rule2, g.fileImport.rule3, g.fileImport.rule4]} />
+      </Section>
+
+      {/* PARTE BLOQUEADA */}
+      <Section title={g.lockedSection.title} description={g.lockedSection.description}>
+        <div className="max-w-xl">
+          <LockedSection title={g.lockedSection.sampleTitle} message={g.lockedSection.sampleMessage} />
+        </div>
+        <Rules items={[g.lockedSection.rule1, g.lockedSection.rule2]} />
       </Section>
 
       {/* LISTA DE MARCAÇÃO */}

@@ -39,6 +39,10 @@ export type AuditAction =
   | 'deviceCheckIn'
   | 'deviceUpdate'
   | 'deviceDelete'
+  | 'docImport'
+  | 'validationImport'
+  | 'docAssign'
+  | 'docDelete'
   | 'deviceTypeCreate'
   | 'deviceTypeUpdate'
   | 'deviceTypeActivate'
@@ -106,6 +110,8 @@ export type AuditField =
   | 'note'
   /** Etapas por onde o lote passa (ou o padrão da categoria). */
   | 'stages'
+  | 'document'
+  | 'validationDocument'
   | `perm:${PageId}`
   /** Meta de uma etapa do lote. */
   | `sla:${ProcessingStage}`
@@ -154,6 +160,8 @@ export type AuditValue =
   | { t: 'stage'; v: ProcessingStage | 'finished' }
   /** Etapas escolhidas, na ordem do processamento. */
   | { t: 'stages'; v: ProcessingStage[] }
+  /** Documento: nome, serial do equipamento dono (sem = para conferir) e o do equipamento usado no SSD trocado. */
+  | { t: 'doc'; name: string; device?: string; host?: string }
 
 export interface AuditChange {
   field: AuditField

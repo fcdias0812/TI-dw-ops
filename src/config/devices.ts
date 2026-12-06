@@ -42,17 +42,34 @@ export const FLAG_TONE: Record<DeviceFlag, Tone> = {
 }
 
 /** Primeira letra de cada palavra em maiúscula; o resto fica como foi escrito (ex.: "thinkPad t14" → "ThinkPad T14"). */
-const capitalizeWords = (s: string) => s.replace(/(^|[\s\-/(])(\p{Ll})/gu, (_, before: string, letter: string) => before + letter.toUpperCase())
+/** Grafia oficial de marcas e linhas de notebook conhecidas (comparação sem diferença de maiúsculas). */
+const KNOWN_WORDS = [
+  'HP', 'LG', 'MSI', 'ASUS', 'XPS', 'ThinkPad', 'ThinkBook', 'ThinkCentre', 'IdeaPad', 'IdeaCentre', 'EliteBook', 'ProBook', 'ZBook',
+  'EliteDesk', 'ProDesk', 'MacBook', 'iMac', 'iPad', 'iPhone', 'OptiPlex', 'ExpertBook', 'VivoBook', 'ZenBook', 'TravelMate', 'ROG', 'TUF',
+  'SSD', 'HDD', 'NVMe', 'USB', 'AMD',
+]
+const KNOWN = new Map(KNOWN_WORDS.map((w) => [w.toLowerCase(), w]))
+
+/**
+ * Cada palavra como deve ser: grafia conhecida (ThinkPad, XPS); com número,
+ * em maiúsculas (T14, G8); as outras com só a primeira letra maiúscula
+ * (LATIude → Latitude).
+ */
+const formatWords = (s: string) =>
+  s
+    .split(/\s+/)
+    .map((w) => KNOWN.get(w.toLowerCase()) ?? (/\d/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
+    .join(' ')
 
 /**
  * Jeito certo de escrever cada informação, aplicado pelo próprio sistema:
- * serial em maiúsculas; marca só com a primeira letra maiúscula; modelo com
- * cada palavra começando em maiúscula. As outras ficam como foram digitadas.
+ * serial em maiúsculas; marca e modelo com cada palavra começando em
+ * maiúscula e o resto em minúsculas, menos as grafias conhecidas (HP,
+ * ThinkPad) e as palavras com número (T14). As outras ficam como foram digitadas.
  */
 export function formatDeviceField(field: DeviceField, value: string) {
   const v = value.trim()
   if (field === 'serial') return v.toUpperCase()
-  if (field === 'marca') return v.charAt(0).toUpperCase() + v.slice(1).toLowerCase()
-  if (field === 'modelo') return capitalizeWords(v)
+  if (field === 'marca' || field === 'modelo') return formatWords(v)
   return v
 }

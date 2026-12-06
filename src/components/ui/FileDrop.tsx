@@ -10,7 +10,10 @@ interface FileDropProps {
   hint: string
   /** Tipos aceitos, como no <input type="file"> (ex.: ".xlsx"). */
   accept: string
-  onFile: (file: File) => void
+  /** Um arquivo por vez. */
+  onFile?: (file: File) => void
+  /** Vários arquivos de uma vez (escolher ou arrastar vários). */
+  onFiles?: (files: File[]) => void
   /** Lendo o arquivo: mostra o texto `busy` no lugar da dica. */
   busy?: string
   error?: string
@@ -21,10 +24,16 @@ interface FileDropProps {
  * Área para importar um arquivo: clicar abre a escolha do arquivo, e dá para
  * arrastar e soltar. Funciona com teclado (Tab + Enter/Espaço).
  */
-export function FileDrop({ label, hint, accept, onFile, busy, error, disabled }: FileDropProps) {
+export function FileDrop({ label, hint, accept, onFile, onFiles, busy, error, disabled }: FileDropProps) {
   const id = useId()
   const [over, setOver] = useState(false)
   const off = disabled || Boolean(busy)
+  const send = (list: FileList | null | undefined) => {
+    const files = Array.from(list ?? [])
+    if (files.length === 0) return
+    if (onFiles) onFiles(files)
+    else onFile?.(files[0])
+  }
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -39,8 +48,7 @@ export function FileDrop({ label, hint, accept, onFile, busy, error, disabled }:
         onDrop={(e) => {
           e.preventDefault()
           setOver(false)
-          const file = e.dataTransfer.files[0]
-          if (!off && file) onFile(file)
+          if (!off) send(e.dataTransfer.files)
         }}
         className={cn(
           'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors',
@@ -53,12 +61,13 @@ export function FileDrop({ label, hint, accept, onFile, busy, error, disabled }:
           id={id}
           type="file"
           accept={accept}
+          multiple={!!onFiles}
           disabled={off}
           className="sr-only"
           onChange={(e) => {
-            const file = e.target.files?.[0]
+            const files = e.target.files
+            send(files)
             e.target.value = '' // permite escolher o mesmo arquivo de novo
-            if (file) onFile(file)
           }}
         />
         <span className="flex size-10 items-center justify-center rounded-full bg-primary-soft text-primary">
@@ -80,6 +89,8 @@ export function FileDrop({ label, hint, accept, onFile, busy, error, disabled }:
 
 interface FileCardProps {
   name: string
+  /** Ícone do tipo de arquivo (padrão: planilha). */
+  icon?: ReactNode
   /** Linha de detalhes (ex.: "12 KB · importada em 06/12/2026 10:30"). */
   meta: string
   /** Botões à direita (ex.: "Trocar planilha"). */
@@ -87,11 +98,11 @@ interface FileCardProps {
 }
 
 /** Arquivo já importado: ícone, nome e detalhes. */
-export function FileCard({ name, meta, actions }: FileCardProps) {
+export function FileCard({ name, meta, actions, icon }: FileCardProps) {
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-canvas px-4 py-3">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-success-soft text-success">
-        <FileSpreadsheet className="size-5" aria-hidden />
+        {icon ?? <FileSpreadsheet className="size-5" aria-hidden />}
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-ink">{name}</p>

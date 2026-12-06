@@ -107,6 +107,10 @@ function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats): string 
       return value.v === 'finished' ? t.audit.stageFinished : t.lotes.stages[value.v]
     case 'stages':
       return value.v.map((s) => t.lotes.stages[s]).join(', ')
+    case 'doc': {
+      const owner = value.device ? fill(t.docs.auditDevice, { serial: value.device }) : t.docs.auditPending
+      return `${value.name} → ${owner}${value.host ? ' ' + fill(t.docs.auditHost, { serial: value.host }) : ''}`
+    }
   }
 }
 

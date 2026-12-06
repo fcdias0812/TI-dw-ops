@@ -25,6 +25,68 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.22.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Documentos de sanitização na etapa Sanitização + Validação: no lugar do card de conferência, importa vários PDF, JSON e XML (ZipErase e Blancco) de uma vez. O sistema lê o serial de cada documento e anexa ao equipamento certo (2 por equipamento); o que não der para anexar fica em “Documentos para conferir”, para escolher o equipamento.',
+          en: 'Sanitization documents in the Sanitization + Validation stage: instead of the check-in card, import several PDF, JSON and XML files (ZipErase and Blancco) at once. The system reads the serial in each document and attaches it to the right device (2 per device); what cannot be attached goes to “Documents to review”, to choose the device.',
+          'zh-TW': '在「資料抹除 + 驗證」階段上傳資料抹除文件：取代點收卡片，可一次匯入多個 PDF、JSON 與 XML（ZipErase 與 Blancco）。系統會讀取每份文件的序號並附加到對應設備（每台 2 份）；無法附加的會放在「待確認文件」，由使用者選擇設備。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'SSD sanitizado em outro equipamento: no menu do equipamento que não liga, “Anexar documentos de SSD sanitizado em outro equipamento” envia os documentos direto para ele, mesmo vindo com o serial do outro, e marca isso no documento. Na importação geral, equipamento que já tem os 2 documentos não recebe um terceiro.',
+          en: 'SSD sanitized in another device: in the menu of the device that does not turn on, “Attach documents of SSD sanitized in another device” sends the documents straight to it, even with the other device’s serial, and marks this on the document. In the general import, a device that already has both documents does not get a third.',
+          'zh-TW': '在另一台設備上抹除的 SSD：在無法開機的設備選單中，「附加在另一台設備上抹除的 SSD 文件」會將文件直接附加到該設備，即使文件上是另一台的序號，並在文件上標示。一般匯入時，已有 2 份文件的設備不會再收到第 3 份。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Validação da sanitização: card bloqueado até todos os equipamentos terem os 2 documentos; depois pede o relatório de 5% dos equipamentos (arredondando para cima), um arquivo por equipamento. Com os documentos e a validação completos, o lote pode avançar de etapa.',
+          en: 'Sanitization validation: a locked card until every device has both documents; then it asks for the report of 5% of the devices (rounded up), one file per device. With the documents and validation complete, the batch can move on to the next stage.',
+          'zh-TW': '資料抹除驗證：在所有設備都有 2 份文件前為鎖定狀態；之後需上傳 5% 設備（無條件進位）的報告，每台設備一個檔案。文件與驗證完成後，批次才能進入下一階段。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Depois das etapas de conferência, o card de bipar some; um equipamento que ficou de fora entra pelo botão “Adicionar equipamento”, entre “Voltar etapa” e “Avançar”. A lista de equipamentos ganha a coluna Sanitização e a opção “Documentos”.',
+          en: 'After the check-in stages, the scan card goes away; a device that was left out comes in through the “Add device” button, between “Return stage” and “Advance”. The device list gets the Sanitization column and the “Documents” option.',
+          'zh-TW': '點收階段結束後，掃描卡片會隱藏；遺漏的設備可透過「退回階段」與「前進」之間的「新增設備」按鈕加入。設備清單新增「資料抹除」欄位與「文件」選項。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Linha do tempo: as etapas que já passaram ficam verdes, com ✓ e “Concluída”.',
+          en: 'Timeline: stages already done turn green, with ✓ and “Done”.',
+          'zh-TW': '時間軸：已經過的階段以綠色顯示，附 ✓ 與「已完成」。',
+        },
+      },
+      {
+        type: 'correcao',
+        text: {
+          'pt-BR': 'Marca e modelo seguem o padrão ao salvar: “LATIude 7320” vira “Latitude 7320”, mantendo nomes conhecidos como ThinkPad, EliteBook e MacBook.',
+          en: 'Brand and model follow the standard when saved: “LATIude 7320” becomes “Latitude 7320”, keeping known names such as ThinkPad, EliteBook and MacBook.',
+          'zh-TW': '品牌與型號在儲存時會套用標準格式：「LATIude 7320」會變成「Latitude 7320」，並保留 ThinkPad、EliteBook、MacBook 等已知名稱。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Guia visual: regras da parte bloqueada e da importação de vários arquivos.',
+          en: 'Visual guide: rules for the locked section and for importing several files.',
+          'zh-TW': '視覺指南：鎖定區塊與一次匯入多個檔案的規則。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.21.0',
     date: '2026-12-06',
     changes: [

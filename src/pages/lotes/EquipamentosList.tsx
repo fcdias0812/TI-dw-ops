@@ -1,4 +1,4 @@
-import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
+import { FileText, HardDrive, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { ALL, DateRangeFilter, FilterBar, FilterSelect } from '../../components/ui/Filters'
@@ -9,6 +9,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge'
 import { RowLink, Table, type Column } from '../../components/ui/Table'
 import { Tooltip } from '../../components/ui/Tooltip'
 import { DEVICE_FLAGS, FLAG_TONE, type DeviceFlag } from '../../config/devices'
+import { DOCS_PER_DEVICE } from '../../config/processing'
 import { normCode } from '../../data/device-lookup'
 import { blocksOf, nameIn, useDevices } from '../../data/devices-context'
 import type { Equipamento } from '../../data/lotes-context'
@@ -33,10 +34,16 @@ interface EquipamentosListProps {
   onOpen?: (equipamento: Equipamento) => void
   /** Pede para excluir o equipamento (só para quem pode editar). */
   onRemove?: (equipamento: Equipamento) => void
+  /** Documentos de sanitização por equipamento: com isto aparece a coluna Sanitização. */
+  docs?: { count: Map<string, number>; validatedIds: Set<string> }
+  /** Abre os documentos do equipamento (other = envio do SSD sanitizado em outro equipamento). */
+  onDocs?: (equipamento: Equipamento, other: boolean) => void
+  /** Mostra a opção "SSD sanitizado em outro equipamento" (quem pode enviar documentos). */
+  canSendDocs?: boolean
 }
 
 /** Lista dos equipamentos conferidos no lote: busca, filtros por coluna, ordenação e páginas. */
-export function EquipamentosList({ equipamentos, onOpen, onRemove }: EquipamentosListProps) {
+export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs, canSendDocs }: EquipamentosListProps) {
   const { t, lang, formatDateTime } = useI18n()
   const { questions, typeName } = useDevices()
   const l = t.lotes
@@ -175,6 +182,24 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove }: Equipamento
           .map((q) => blockLabel(q.id))
           .join(', '),
     },
+    !!docs && {
+      key: 'docs',
+      header: t.docs.colDocs,
+      kind: 'status',
+      render: (e) => {
+        const n = docs.count.get(e.id) ?? 0
+        return (
+          <span className="flex flex-wrap gap-1">
+            <StatusBadge
+              tone={n >= DOCS_PER_DEVICE ? 'success' : n > 0 ? 'warning' : 'neutral'}
+              label={fill(t.docs.countBadge, { count: String(n) })}
+            />
+            {docs.validatedIds.has(e.id) && <StatusBadge tone="success" label={t.docs.validatedBadge} />}
+          </span>
+        )
+      },
+      sortValue: (e) => (docs.count.get(e.id) ?? 0) * 2 + (docs.validatedIds.has(e.id) ? 1 : 0),
+    },
     {
       key: 'createdAt',
       header: l.colCheckedAt,
@@ -189,7 +214,7 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove }: Equipamento
       render: (e) => <span className="whitespace-nowrap">{e.userName}</span>,
       sortValue: (e) => e.userName,
     },
-    !!(onOpen && onRemove) && {
+    !!(onOpen || onRemove || onDocs) && {
       key: 'actions',
       header: t.common.actions,
       kind: 'actions',
@@ -203,13 +228,29 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove }: Equipamento
             </MenuTrigger>
           </Tooltip>
           <MenuContent>
-            <MenuItem icon={<Pencil aria-hidden />} onSelect={() => onOpen?.(e)}>
-              {t.clientes.edit}
-            </MenuItem>
-            <MenuSeparator />
-            <MenuItem tone="danger" icon={<Trash2 aria-hidden />} onSelect={() => onRemove?.(e)}>
-              {t.clientes.remove}
-            </MenuItem>
+            {onOpen && (
+              <MenuItem icon={<Pencil aria-hidden />} onSelect={() => onOpen(e)}>
+                {t.clientes.edit}
+              </MenuItem>
+            )}
+            {onDocs && (
+              <MenuItem icon={<FileText aria-hidden />} onSelect={() => onDocs(e, false)}>
+                {t.docs.docsMenu}
+              </MenuItem>
+            )}
+            {onDocs && canSendDocs && (
+              <MenuItem icon={<HardDrive aria-hidden />} onSelect={() => onDocs(e, true)}>
+                {t.docs.otherMenu}
+              </MenuItem>
+            )}
+            {onRemove && (
+              <>
+                <MenuSeparator />
+                <MenuItem tone="danger" icon={<Trash2 aria-hidden />} onSelect={() => onRemove(e)}>
+                  {t.clientes.remove}
+                </MenuItem>
+              </>
+            )}
           </MenuContent>
         </Menu>
       ),
