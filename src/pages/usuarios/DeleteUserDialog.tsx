@@ -12,9 +12,9 @@ import { fill } from '../../lib/fill'
  */
 export function DeleteUserDialog({ user, onDone }: { user: User; onDone: () => void }) {
   const { t } = useI18n()
-  const { remove } = useUsers()
+  const { remove, recordsOf } = useUsers()
   const u = t.users
-  const blocked = user.recordCount > 0
+  const blocked = recordsOf(user.id) > 0
 
   function handleDelete() {
     if (remove(user.id).ok) onDone()

@@ -111,6 +111,9 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
         return { ok: true, value: undefined }
       },
 
+      // os lotes ficam num provedor de dentro: o LotesProvider troca esta conferência
+      inUse: () => false,
+
       remove(id) {
         const current = find(id)
         if (!current) return { ok: false, error: 'notFound' }

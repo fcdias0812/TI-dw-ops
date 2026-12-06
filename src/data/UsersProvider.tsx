@@ -125,6 +125,9 @@ export function UsersProvider({ children }: { children: ReactNode }) {
         return { ok: true, value: password }
       },
 
+      // os lotes ficam num provedor de dentro: o LotesProvider soma os registros dele aqui
+      recordsOf: (id) => find(id)?.recordCount ?? 0,
+
       remove(id) {
         const user = find(id)
         if (!user) return { ok: false, error: 'notFound' }

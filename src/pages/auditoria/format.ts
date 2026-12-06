@@ -1,6 +1,8 @@
 import type { ChangeItem } from '../../components/ui/ChangeList'
 import type { PageId } from '../../config/navigation'
 import type { AuditChange, AuditEntry, AuditField, AuditValue } from '../../data/audit-context'
+import { dateOnly } from '../../data/lotes-context'
+import type { I18nValue } from '../../i18n/context'
 import type { Dictionary } from '../../i18n/locales/pt-BR'
 import { fill } from '../../lib/fill'
 
@@ -10,8 +12,11 @@ function fieldLabel(field: AuditField, t: Dictionary) {
   return t.audit.fields[field as keyof Dictionary['audit']['fields']]
 }
 
-/** Valor em poucas palavras, no idioma atual (datas pelo formatDateTime do useI18n). */
-function valueLabel(value: AuditValue, t: Dictionary, formatDateTime: (d: Date) => string) {
+/** Datas no formato do idioma atual (do useI18n). */
+type DateFormats = Pick<I18nValue, 'formatDateTime' | 'formatDate'>
+
+/** Valor em poucas palavras, no idioma atual. */
+function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats) {
   switch (value.t) {
     case 'text':
       return value.v
@@ -38,7 +43,9 @@ function valueLabel(value: AuditValue, t: Dictionary, formatDateTime: (d: Date) 
             )
             .join('; ')
     case 'file':
-      return fill(t.audit.fileItem, { name: value.name, date: formatDateTime(new Date(value.at)) })
+      return fill(t.audit.fileItem, { name: value.name, date: fmt.formatDateTime(new Date(value.at)) })
+    case 'date':
+      return fmt.formatDate(dateOnly(value.v))
   }
 }
 
@@ -47,11 +54,11 @@ export function describeChanges(
   changes: AuditChange[],
   side: 'before' | 'after',
   t: Dictionary,
-  formatDateTime: (d: Date) => string,
+  fmt: DateFormats,
 ): ChangeItem[] {
   return changes.flatMap((c) => {
     const value = c[side]
-    return value ? [{ label: fieldLabel(c.field, t), value: valueLabel(value, t, formatDateTime) }] : []
+    return value ? [{ label: fieldLabel(c.field, t), value: valueLabel(value, t, fmt) }] : []
   })
 }
 

@@ -12,6 +12,7 @@ import { Cargos } from '../../pages/cargos/Cargos'
 import { CategoriasClientes } from '../../pages/categorias-clientes/CategoriasClientes'
 import { Clientes } from '../../pages/clientes/Clientes'
 import { Inicio } from '../../pages/Inicio'
+import { Lotes } from '../../pages/lotes/Lotes'
 import { SemAcesso } from '../../pages/SemAcesso'
 import { Usuarios } from '../../pages/usuarios/Usuarios'
 import { PageHeader } from './PageHeader'
@@ -58,6 +59,7 @@ export function AppShell() {
           ) : (
             <>
               {current === 'inicio' && <Inicio onNavigate={navigate} />}
+              {current === 'lotes' && <Lotes editable={editable} />}
               {current === 'clientes' && <Clientes editable={editable} />}
               {current === 'categoriasClientes' && <CategoriasClientes editable={editable} />}
               {current === 'usuarios' && <Usuarios editable={editable} />}

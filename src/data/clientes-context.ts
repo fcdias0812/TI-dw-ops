@@ -66,8 +66,11 @@ export interface Cliente {
   createdAt: string
 }
 
-/** storageFull = o navegador não tem mais espaço para guardar (ex.: planilha grande). */
-export type ClienteError = 'nameTaken' | 'notFound' | 'storageFull'
+/**
+ * storageFull = o navegador não tem mais espaço para guardar (ex.: planilha grande);
+ * inUse = o cliente tem lotes e não pode ser excluído (só desativado).
+ */
+export type ClienteError = 'nameTaken' | 'notFound' | 'storageFull' | 'inUse'
 
 export type ClienteResult<T = void> = { ok: true; value: T } | { ok: false; error: ClienteError }
 
@@ -81,6 +84,8 @@ export interface ClientesValue {
   rename: (id: string, name: string) => ClienteResult
   setCategory: (id: string, categoryId: string) => ClienteResult
   setActive: (id: string, active: boolean) => ClienteResult
+  /** Cliente com lotes não pode ser excluído. */
+  inUse: (id: string) => boolean
   remove: (id: string) => ClienteResult
   /**
    * Salva nome, modelo da planilha e pré-sets da categoria de uma vez

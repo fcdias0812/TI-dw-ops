@@ -28,6 +28,9 @@ export type AuditAction =
   | 'clientDeactivate'
   | 'clientDelete'
   | 'categoryUpdate'
+  | 'lotCreate'
+  | 'lotUpdate'
+  | 'lotResponsible'
 
 /** Onde a ação foi feita: o módulo, ou "sessao" para entrar/sair. */
 export type AuditWhere = PageId | 'sessao'
@@ -44,6 +47,10 @@ export type AuditField =
   | 'workSheet'
   | 'headerRow'
   | 'presets'
+  | 'code'
+  | 'client'
+  | 'arrivalDate'
+  | 'responsible'
   | `perm:${PageId}`
 
 /** Valor guardado como estava na hora (a tela traduz). Senhas nunca são guardadas. */
@@ -58,6 +65,8 @@ export type AuditValue =
   | { t: 'presets'; v: { name: string; columns: string[] | number }[] }
   /** Arquivo importado: nome e quando (mesmo nome reimportado continua dando para distinguir). */
   | { t: 'file'; name: string; at: string }
+  /** Só o dia (AAAA-MM-DD), ex.: data de chegada do lote. */
+  | { t: 'date'; v: string }
 
 export interface AuditChange {
   field: AuditField

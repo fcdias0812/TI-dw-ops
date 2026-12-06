@@ -25,6 +25,55 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.13.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Nova categoria Operação, com a tela Lotes: cadastrar os lotes que chegam (código, cliente, data de chegada e responsável), pesquisar e editar.',
+          en: 'New Operations category, with the Batches screen: register arriving batches (code, customer, arrival date and responsible person), search and edit.',
+          'zh-TW': '新增「作業」類別與「批次」畫面：登錄到貨批次（代碼、客戶、到貨日期與負責人），並可搜尋與編輯。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Trocar o responsável do lote a qualquer momento; o histórico mostra o período de cada responsável. Tudo fica na auditoria.',
+          en: 'Change the batch’s responsible person at any time; the history shows each person’s period. Everything goes to the audit log.',
+          'zh-TW': '可隨時更換批次負責人；紀錄會顯示每位負責人的期間。所有變更都會記錄在稽核中。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Cliente com lotes não pode ser excluído, e quem já foi responsável por um lote também não (os dois podem ser desativados).',
+          en: 'Customers with batches cannot be deleted, nor can people who have been responsible for a batch (both can be deactivated).',
+          'zh-TW': '已有批次的客戶無法刪除，曾擔任批次負責人的使用者也無法刪除（兩者都可以停用）。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Guia visual: campo de data no Formulário, com a regra de uso.',
+          en: 'Visual guide: date field in Form, with its usage rule.',
+          'zh-TW': '視覺指南：「表單」新增日期欄位及使用規則。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Menus de escolha com lista longa (ex.: muitos clientes) agora rolam dentro do menu, sem sair da tela.',
+          en: 'Choice menus with long lists (e.g. many customers) now scroll inside the menu instead of running off the screen.',
+          'zh-TW': '選項很多的下拉選單（例如客戶很多時）現在會在選單內捲動，不會超出畫面。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.12.0',
     date: '2026-12-06',
     changes: [

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
+import { TIME_ZONE } from '../lib/dates'
 import { usePersistentState } from '../lib/use-persistent-state'
 import { I18nContext, LANGUAGES, type I18nValue, type Language } from './context'
 import { en } from './locales/en'
@@ -6,9 +7,6 @@ import { ptBR, type Dictionary } from './locales/pt-BR'
 import { zhTW } from './locales/zh-TW'
 
 const dictionaries: Record<Language, Dictionary> = { 'pt-BR': ptBR, en, 'zh-TW': zhTW }
-
-/** Fuso fixo da operação, para todo mundo ver o mesmo horário. */
-const TIME_ZONE = 'America/Sao_Paulo'
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [saved, setLang] = usePersistentState<Language>('dwops.lang', 'pt-BR')

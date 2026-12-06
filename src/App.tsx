@@ -5,6 +5,7 @@ import { TooltipProvider } from './components/ui/Tooltip'
 import { AuditProvider } from './data/AuditProvider'
 import { CargosProvider } from './data/CargosProvider'
 import { ClientesProvider } from './data/ClientesProvider'
+import { LotesProvider } from './data/LotesProvider'
 import { UsersProvider } from './data/UsersProvider'
 import { useUsers } from './data/users-context'
 import { I18nProvider } from './i18n/I18nProvider'
@@ -26,11 +27,13 @@ export default function App() {
           <CargosProvider>
             <ClientesProvider>
               <UsersProvider>
-                <AuthProvider>
-                  <TooltipProvider>
-                    <Screens />
-                  </TooltipProvider>
-                </AuthProvider>
+                <LotesProvider>
+                  <AuthProvider>
+                    <TooltipProvider>
+                      <Screens />
+                    </TooltipProvider>
+                  </AuthProvider>
+                </LotesProvider>
               </UsersProvider>
             </ClientesProvider>
           </CargosProvider>

@@ -48,6 +48,7 @@ import { APP_NAME } from '../config/app'
 import { BUILTIN_CARGOS, type Access, type BuiltinCargo } from '../config/permissions'
 import { APP_VERSION } from '../config/versions'
 import { LANGUAGES, useI18n } from '../i18n/context'
+import { todayISO } from '../lib/dates'
 import { fill } from '../lib/fill'
 import { useTheme } from '../theme/context'
 
@@ -421,6 +422,7 @@ export function GuiaVisual() {
           <Field label={g.form.withHint} placeholder={g.form.placeholder} hint={g.form.hint} />
           <Field label={g.form.withError} defaultValue="—" error={g.form.error} />
           <Field label={g.form.password} type="password" defaultValue="exemplo123" autoComplete="off" />
+          <Field label={g.form.date} type="date" defaultValue={todayISO()} max={todayISO()} />
         </div>
         <div className="mt-4 flex flex-col gap-1.5">
           <span className="text-sm font-medium text-ink">{t.users.role}</span>
@@ -441,7 +443,7 @@ export function GuiaVisual() {
             options={BUILTIN_CARGOS.map((r) => ({ value: r, label: t.roles[r] }))}
           />
         </div>
-        <Rules items={[g.form.rule1, g.form.rule2, g.form.rule3, g.form.rule4]} />
+        <Rules items={[g.form.rule1, g.form.rule2, g.form.rule3, g.form.rule4, g.form.rule5]} />
       </Section>
 
       {/* PERMISSÕES POR MÓDULO */}

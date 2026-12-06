@@ -32,6 +32,8 @@ export interface UsersValue {
   create: (input: UserInput, password: string) => Promise<Result<User>>
   update: (id: string, input: UserInput) => Result
   setActive: (id: string, active: boolean) => Result
+  /** Registros salvos com o nome da pessoa (ex.: períodos como responsável de lote). >0 = não pode excluir. */
+  recordsOf: (id: string) => number
   /** Gera uma senha nova e devolve o texto (mostrado uma única vez). */
   resetPassword: (id: string) => Promise<Result<string>>
   remove: (id: string) => Result

@@ -21,6 +21,7 @@ interface SelectProps<T extends string> {
  * Seleção (menu de escolha): mostra o valor atual e abre a lista ao clicar.
  * Usar para trocar um valor direto na linha da tabela (ex.: perfil do usuário)
  * ou quando há mais opções do que cabem no seletor lado a lado.
+ * Lista longa rola dentro do menu (até 20rem, ou o espaço que sobra na tela).
  */
 export function Select<T extends string>({ label, value, onChange, options, disabled, className }: SelectProps<T>) {
   return (
@@ -44,7 +45,7 @@ export function Select<T extends string>({ label, value, onChange, options, disa
         <S.Content
           position="popper"
           sideOffset={6}
-          className="animate-pop z-50 min-w-[var(--radix-select-trigger-width)] rounded-xl border border-border bg-surface p-1.5 text-sm text-ink shadow-pop"
+          className="animate-pop z-50 max-h-[min(var(--radix-select-content-available-height),20rem)] min-w-[var(--radix-select-trigger-width)] rounded-xl border border-border bg-surface p-1.5 text-sm text-ink shadow-pop"
         >
           <S.Viewport>
             {options.map((o) => (
