@@ -25,6 +25,20 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.4.1',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Projeto passa a ser guardado no Git, com um registro e uma marcação (tag) para cada versão.',
+          en: 'The project is now kept in Git, with one commit and one tag per version.',
+          'zh-TW': '專案改用 Git 保存，每個版本各有一次提交與一個標籤。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.4.0',
     date: '2026-12-06',
     changes: [

@@ -1,0 +1,7 @@
+# Arquivos de texto sempre com quebra de linha LF no repositório (evita diferenças Windows/Linux).
+* text=auto eol=lf
+
+# Imagens: binário, nunca mexer.
+*.png binary
+*.jpg binary
+*.ico binary

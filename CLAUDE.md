@@ -31,7 +31,14 @@ Toda modificação entregue ao usuário gera **uma versão nova**, seguindo o
    dia da entrega) e cada mudança com o tipo (`novo` | `ajuste` | `correcao`) e o texto nos **3 idiomas**.
    É daí que sai o histórico mostrado no sistema (ícone de versão no menu lateral) e o número da versão atual.
 2. Atualize `"version"` no `package.json` para o mesmo número.
-3. Diga ao usuário, no fim da entrega, qual versão foi criada.
+3. Salve no Git: **um commit por versão**, na branch `main`, com a mensagem começando por `vX.Y.Z — `
+   e um resumo; depois uma **tag anotada** `vX.Y.Z` (`git tag -a vX.Y.Z -m "Versão X.Y.Z"`). Só depois
+   de `npm run build` e `npm run lint` passarem.
+4. Diga ao usuário, no fim da entrega, qual versão foi criada.
+
+O repositório ainda é só local (sem GitHub). Enviar para um repositório remoto (`git push`) só quando o
+usuário pedir. As versões 0.1.0 a 0.3.0 foram feitas antes do Git e existem só no histórico de
+`versions.ts`; o Git começa na tag `v0.4.0`.
 
 ## 2. Guia visual é a regra
 
