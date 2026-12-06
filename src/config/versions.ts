@@ -25,6 +25,28 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.15.1',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'correcao',
+        text: {
+          'pt-BR': 'Na página do lote, o botão de voltar do mouse (e o do navegador) agora volta para a lista de lotes; o de avançar abre o lote de novo.',
+          en: 'On the batch page, the mouse back button (and the browser one) now returns to the batch list; forward opens the batch again.',
+          'zh-TW': '在批次頁面中，滑鼠的返回鍵（以及瀏覽器的返回鍵）現在會回到批次清單；前進鍵會再次開啟該批次。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'A linha do tempo da aba Processamento agora é horizontal, da esquerda para a direita; no celular e no tablet ela rola para o lado.',
+          en: 'The timeline in the Processing tab is now horizontal, from left to right; on phones and tablets it scrolls sideways.',
+          'zh-TW': '處理分頁中的時間軸現在改為由左至右橫向排列；在手機與平板上可左右捲動。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.15.0',
     date: '2026-12-06',
     changes: [

@@ -139,6 +139,7 @@ export function LoteDetalhe({ loteId, editable, onBack }: LoteDetalheProps) {
             <CardHeader title={l.timelineTitle} description={l.timelineDescription} />
             <div className="p-5">
               <Timeline
+                label={l.timelineTitle}
                 items={PROCESSING_STAGES.map((id) => ({
                   id,
                   title: l.stages[id],

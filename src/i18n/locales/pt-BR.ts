@@ -501,7 +501,7 @@ export const ptBR = {
       detailsTitle: 'Dados do item',
       registeredAt: 'Cadastrado em',
       empty: 'Campo sem valor',
-      rule1: 'No topo: botão “Voltar” para a lista; clicar no item do menu lateral também volta.',
+      rule1: 'No topo: botão “Voltar” para a lista. O botão de voltar do mouse ou do navegador e o item do menu lateral também voltam.',
       rule2: 'O título é o código ou o nome do item, com o que mais o identifica embaixo. As ações ficam à direita; no celular, embaixo do título.',
       rule3: 'Os dados aparecem em pares rótulo → valor (uma coluna no celular, duas a partir do tablet). Campo sem valor mostra “—”.',
       rule4: 'Cada assunto fica no seu cartão (ex.: dados, histórico), um embaixo do outro.',
@@ -523,9 +523,9 @@ export const ptBR = {
     timeline: {
       title: 'Linha do tempo',
       description: 'Estágios em ordem, do primeiro ao último (ex.: processamento do lote).',
-      rule1: 'Cada estágio tem o número da ordem num círculo, ligado ao próximo por uma linha vertical.',
+      rule1: 'Cada estágio tem o número da ordem num círculo, ligado ao próximo por uma linha horizontal; o nome fica embaixo do círculo.',
       rule2: 'Só consulta: mostra os estágios na ordem.',
-      rule3: 'Fica na vertical em todos os tamanhos de tela, para nomes longos caberem no celular.',
+      rule3: 'Fica na horizontal, da esquerda para a direita. Se não couber (ex.: no celular), a linha rola para o lado, com o dedo ou com as setas do teclado.',
     },
     lockToggle: {
       title: 'Trava',

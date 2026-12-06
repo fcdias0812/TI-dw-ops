@@ -499,7 +499,7 @@ export const en: Dictionary = {
       detailsTitle: 'Item details',
       registeredAt: 'Registered on',
       empty: 'Field with no value',
-      rule1: 'At the top: a “Back” button to the list; clicking the item in the side menu also goes back.',
+      rule1: 'At the top: a “Back” button to the list. The mouse or browser back button and the item in the side menu also go back.',
       rule2: 'The title is the item code or name, with what best identifies it underneath. Actions sit on the right; on phones, below the title.',
       rule3: 'Data is shown as label → value pairs (one column on phones, two from tablets up). An empty field shows “—”.',
       rule4: 'Each topic has its own card (e.g. details, history), one below the other.',
@@ -521,9 +521,9 @@ export const en: Dictionary = {
     timeline: {
       title: 'Timeline',
       description: 'Stages in order, from first to last (e.g. batch processing).',
-      rule1: 'Each stage has its order number in a circle, linked to the next one by a vertical line.',
+      rule1: 'Each stage has its order number in a circle, linked to the next one by a horizontal line; the name sits below the circle.',
       rule2: 'Read only: shows the stages in order.',
-      rule3: 'Vertical on every screen size, so long names fit on phones.',
+      rule3: 'Horizontal, from left to right. When it does not fit (e.g. on phones), the line scrolls sideways, by finger or with the arrow keys.',
     },
     lockToggle: {
       title: 'Lock',

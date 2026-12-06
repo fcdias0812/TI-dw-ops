@@ -459,6 +459,7 @@ export function GuiaVisual() {
       {/* LINHA DO TEMPO */}
       <Section title={g.timeline.title} description={g.timeline.description}>
         <Timeline
+          label={g.timeline.title}
           items={[
             { id: '1', title: g.steps.item1 },
             { id: '2', title: g.steps.item2 },

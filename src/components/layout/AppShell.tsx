@@ -19,6 +19,11 @@ import { Usuarios } from '../../pages/usuarios/Usuarios'
 import { PageHeader } from './PageHeader'
 import { Sidebar } from './Sidebar'
 
+/** Lote aberto segundo a entrada atual do histórico do navegador (ou null). */
+function loteFromHistory(): string | null {
+  return (history.state as { loteId?: string | null } | null)?.loteId ?? null
+}
+
 /** Estrutura das telas depois de entrar: menu lateral + barra superior + conteúdo. */
 export function AppShell() {
   const { t } = useI18n()
@@ -39,6 +44,9 @@ export function AppShell() {
   const editable = canEdit(access)
 
   function navigate(id: PageId) {
+    // saindo da página do lote pelo menu: tira a entrada do lote do histórico (como o
+    // "Voltar"), para o botão de voltar não ficar com um passo que não faz nada
+    if (loteFromHistory()) history.back()
     setPage(id)
     setLoteId(null) // clicar no menu sempre leva à lista, sem pesquisa
     setLotesQuery('')
@@ -52,9 +60,51 @@ export function AppShell() {
   }, [loteId])
 
   function openLote(id: string) {
+    // cada lote aberto vira uma entrada no histórico do navegador: o botão de
+    // voltar do mouse (ou do navegador) fecha a página do lote
+    history.pushState({ loteId: id }, '')
     setLastLoteId(id)
     setLoteId(id)
   }
+
+  function closeLote() {
+    // volta pelo histórico quando o lote foi aberto por ele, para não sobrar entrada
+    if (loteFromHistory() === loteId) history.back()
+    else setLoteId(null)
+  }
+
+  // ao abrir o sistema: se a entrada do histórico desta aba já diz qual lote
+  // (ou a lista) estava aberto, ela manda (ex.: recarregou, ou outra aba mexeu
+  // no lote guardado). Se não diz, e havia um lote guardado, cria a entrada da
+  // lista embaixo dele, para o voltar ter para onde ir.
+  const initialLoteId = useRef(loteId)
+  useEffect(() => {
+    const state = history.state as { loteId?: string | null } | null
+    if (state && 'loteId' in state) {
+      const id = state.loteId ?? null
+      if (id !== initialLoteId.current) {
+        if (id) setPage('lotes')
+        setLoteId(id)
+      }
+    } else if (initialLoteId.current) {
+      history.replaceState({ loteId: null }, '')
+      history.pushState({ loteId: initialLoteId.current }, '')
+    }
+  }, [setPage, setLoteId])
+
+  // botão de voltar/avançar do mouse ou do navegador
+  useEffect(() => {
+    function onPopState(e: PopStateEvent) {
+      const id = (e.state as { loteId?: string | null } | null)?.loteId ?? null
+      if (id) {
+        setPage('lotes')
+        setLastLoteId(id)
+      }
+      setLoteId(id)
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [setPage, setLoteId])
 
   return (
     <div className="flex h-full">
@@ -68,11 +118,7 @@ export function AppShell() {
       />
 
       <div ref={scroller} className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-        <PageHeader
-          title={t.pages[current].title}
-          description={t.pages[current].description}
-          onOpenMenu={() => setMobileOpen(true)}
-        />
+        <PageHeader title={t.pages[current].title} description={t.pages[current].description} onOpenMenu={() => setMobileOpen(true)} />
         <main className="flex-1 px-4 py-6 sm:px-8">
           {!canView(access) ? (
             <SemAcesso />
@@ -81,15 +127,9 @@ export function AppShell() {
               {current === 'inicio' && <Inicio onNavigate={navigate} />}
               {current === 'lotes' &&
                 (loteId ? (
-                  <LoteDetalhe loteId={loteId} editable={editable} onBack={() => setLoteId(null)} />
+                  <LoteDetalhe loteId={loteId} editable={editable} onBack={closeLote} />
                 ) : (
-                  <Lotes
-                    editable={editable}
-                    onOpen={openLote}
-                    query={lotesQuery}
-                    onQueryChange={setLotesQuery}
-                    focusId={lastLoteId}
-                  />
+                  <Lotes editable={editable} onOpen={openLote} query={lotesQuery} onQueryChange={setLotesQuery} focusId={lastLoteId} />
                 ))}
               {current === 'clientes' && <Clientes editable={editable} />}
               {current === 'categoriasClientes' && <CategoriasClientes editable={editable} />}
