@@ -25,6 +25,28 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.8.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Módulo Administração › Auditoria: cada ação fica registrada com data e hora, quem fez, onde e um resumo de antes e depois.',
+          en: 'Administration › Audit module: every action is recorded with date and time, who did it, where, and a before/after summary.',
+          'zh-TW': '管理 › 稽核模組：每項操作都會記錄日期時間、執行者、位置，以及變更前後的摘要。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'São registradas a entrada e a saída do sistema e todas as mudanças em usuários e cargos; senhas nunca aparecem.',
+          en: 'Sign-in, sign-out and every change to users and roles are recorded; passwords never appear.',
+          'zh-TW': '會記錄登入、登出，以及使用者與職位的所有變更；密碼永遠不會顯示。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.7.0',
     date: '2026-12-06',
     changes: [

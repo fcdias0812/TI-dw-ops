@@ -26,6 +26,7 @@ import { Alert } from '../components/ui/Alert'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { Card, CardHeader } from '../components/ui/Card'
+import { ChangeList } from '../components/ui/ChangeList'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '../components/ui/Dialog'
 import { Field } from '../components/ui/Field'
 import { Flag } from '../components/ui/Flag'
@@ -42,6 +43,7 @@ import { APP_NAME } from '../config/app'
 import { BUILTIN_CARGOS, type Access, type BuiltinCargo } from '../config/permissions'
 import { APP_VERSION } from '../config/versions'
 import { LANGUAGES, useI18n } from '../i18n/context'
+import { fill } from '../lib/fill'
 import { useTheme } from '../theme/context'
 
 /**
@@ -366,6 +368,43 @@ export function GuiaVisual() {
         <SearchInput className="mb-4 max-w-sm" label={g.list.search} />
         <Table columns={columns} rows={ROWS} rowKey={(r) => String(r.n)} />
         <Rules items={[g.list.rule1, g.list.rule2, g.list.rule3]} />
+      </Section>
+
+      {/* HISTÓRICO (AUDITORIA) */}
+      <Section title={g.audit.title} description={g.audit.description}>
+        <Table<{ id: string }>
+          columns={[
+            { key: 'when', header: t.audit.colWhen, kind: 'date', render: () => formatDateTime(new Date('2026-12-06T14:32:00-03:00')) },
+            {
+              key: 'who',
+              header: t.audit.colWho,
+              kind: 'text',
+              render: () => (
+                <span className="flex flex-col">
+                  <span className="font-medium">{t.roles.admin}</span>
+                  <span className="font-mono text-xs text-subtle">admin</span>
+                </span>
+              ),
+            },
+            { key: 'where', header: t.audit.colWhere, kind: 'text', render: () => t.pages.usuarios.title },
+            { key: 'action', header: t.audit.colAction, kind: 'text', render: () => <span className="block min-w-48">{fill(t.audit.actions.userRole, { target: g.audit.sampleTarget })}</span> },
+            {
+              key: 'before',
+              header: t.audit.colBefore,
+              kind: 'text',
+              render: () => <ChangeList side="before" items={[{ label: t.audit.fields.cargo, value: t.roles.tecnico }]} />,
+            },
+            {
+              key: 'after',
+              header: t.audit.colAfter,
+              kind: 'text',
+              render: () => <ChangeList side="after" items={[{ label: t.audit.fields.cargo, value: t.roles.leitura }]} />,
+            },
+          ]}
+          rows={[{ id: 'sample' }]}
+          rowKey={(r) => r.id}
+        />
+        <Rules items={[g.audit.rule1, g.audit.rule2, g.audit.rule3]} />
       </Section>
 
       {/* FORMULÁRIO */}

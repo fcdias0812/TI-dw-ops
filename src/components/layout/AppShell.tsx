@@ -7,6 +7,7 @@ import { useI18n } from '../../i18n/context'
 import { DESKTOP, useMediaQuery } from '../../lib/use-media-query'
 import { usePersistentState } from '../../lib/use-persistent-state'
 import { GuiaVisual } from '../../pages/GuiaVisual'
+import { Auditoria } from '../../pages/auditoria/Auditoria'
 import { Cargos } from '../../pages/cargos/Cargos'
 import { Inicio } from '../../pages/Inicio'
 import { SemAcesso } from '../../pages/SemAcesso'
@@ -57,6 +58,7 @@ export function AppShell() {
               {current === 'inicio' && <Inicio onNavigate={navigate} />}
               {current === 'usuarios' && <Usuarios editable={editable} />}
               {current === 'cargos' && <Cargos editable={editable} />}
+              {current === 'auditoria' && <Auditoria />}
               {current === 'guiaVisual' && <GuiaVisual />}
             </>
           )}

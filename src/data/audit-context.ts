@@ -1,0 +1,81 @@
+import { createContext, useContext } from 'react'
+import type { PageId } from '../config/navigation'
+import type { Access, BuiltinCargo } from '../config/permissions'
+
+/**
+ * AUDITORIA — tudo o que alguém faz no sistema fica registrado aqui:
+ * quando, quem, onde e o que mudou (antes → depois).
+ * Os registros nunca são alterados nem apagados pelas telas.
+ * Cada ação nova do sistema (módulos futuros) precisa chamar `record`.
+ */
+export type AuditAction =
+  | 'login'
+  | 'logout'
+  | 'userCreate'
+  | 'userUpdate'
+  | 'userRole'
+  | 'userActivate'
+  | 'userDeactivate'
+  | 'userResetPassword'
+  | 'userDelete'
+  | 'cargoCreate'
+  | 'cargoUpdate'
+
+/** Onde a ação foi feita: o módulo, ou "sessao" para entrar/sair. */
+export type AuditWhere = PageId | 'sessao'
+
+/** Campo que mudou: dado do usuário/cargo, ou a permissão de um módulo ("perm:<módulo>"). */
+export type AuditField = 'name' | 'login' | 'cargo' | 'status' | 'password' | `perm:${PageId}`
+
+/** Valor guardado como estava na hora (a tela traduz). Senhas nunca são guardadas. */
+export type AuditValue =
+  | { t: 'text'; v: string }
+  | { t: 'cargo'; name: string | null; builtin?: BuiltinCargo }
+  | { t: 'active'; v: boolean }
+  | { t: 'access'; v: Access }
+  | { t: 'password'; v: 'old' | 'new' }
+
+export interface AuditChange {
+  field: AuditField
+  before?: AuditValue
+  after?: AuditValue
+}
+
+export interface AuditEntry {
+  id: string
+  /** Data e hora (ISO). */
+  at: string
+  /** Quem fez — copiado na hora, para continuar certo mesmo se a pessoa for renomeada ou excluída. */
+  actorId: string
+  actorName: string
+  actorLogin: string
+  where: AuditWhere
+  action: AuditAction
+  /** Nome do item afetado (ex.: usuário ou cargo), como estava na hora. */
+  target?: string
+  changes: AuditChange[]
+}
+
+export interface Actor {
+  id: string
+  name: string
+  login: string
+}
+
+export type AuditInput = Omit<AuditEntry, 'id' | 'at' | 'actorId' | 'actorName' | 'actorLogin'>
+
+export interface AuditApi {
+  entries: AuditEntry[]
+  /** Registra uma ação de quem está conectado (ou de `actor`, ex.: na entrada). */
+  record: (input: AuditInput, actor?: Actor) => void
+  /** Quem está conectado agora (o AuthProvider avisa). */
+  setActor: (actor: Actor | null) => void
+}
+
+export const AuditContext = createContext<AuditApi | null>(null)
+
+export function useAudit() {
+  const value = useContext(AuditContext)
+  if (!value) throw new Error('useAudit precisa estar dentro de <AuditProvider>')
+  return value
+}

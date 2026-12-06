@@ -71,6 +71,11 @@ faltando). Datas e números sempre por `formatDateTime` / `formatDate` / `format
 - Cargos que vêm com o sistema: `admin` (Administrador), `tecnico` (Técnico), `leitura` (Leitura), em
   `src/data/seed-cargos.ts`. O Administrador tem sempre acesso total (as permissões dele não mudam), e
   ninguém altera o próprio cargo nem as permissões dele — para o sistema nunca ficar sem quem o administre.
+- **Auditoria** (Administração › Auditoria): **toda ação** que muda algo no sistema é registrada com data e
+  hora, quem fez, onde (módulo) e um resumo curto de antes → depois. O registro é feito na camada de dados
+  (`record` de `src/data/audit-context.ts`), nunca na tela; ação nova de qualquer módulo futuro precisa de um
+  `AuditAction` novo, com o texto em `audit.actions` nos 3 idiomas. Senhas nunca vão para a auditoria, e os
+  registros não são alterados nem apagados.
 - Usuários (`src/data/`): ainda sem servidor, ficam no navegador (localStorage) com a senha em hash. Os
   usuários de exemplo e a senha inicial estão em `src/data/seed-users.ts`. Quando houver servidor, só a
   camada `src/data/` muda.

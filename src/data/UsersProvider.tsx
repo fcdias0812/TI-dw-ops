@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { usePersistentState } from '../lib/use-persistent-state'
+import { useAudit, type AuditChange, type AuditValue } from './audit-context'
+import { useCargos } from './cargos-context'
 import { generatePassword, hashPassword, newSalt } from './password'
 import { SEED_PASSWORD, SEED_USERS } from './seed-users'
 import { normalizeLogin, UsersContext, type Result, type User, type UserInput, type UsersValue } from './users-context'
@@ -11,6 +13,8 @@ import { normalizeLogin, UsersContext, type Result, type User, type UserInput, t
 export function UsersProvider({ children }: { children: ReactNode }) {
   const [users, setUsers] = usePersistentState<User[] | null>('dwops.users', null)
   const seeding = useRef(false)
+  const { record } = useAudit()
+  const { cargos } = useCargos()
 
   // Primeira vez: cria os usuários de exemplo (senha em hash).
   useEffect(() => {
@@ -38,6 +42,19 @@ export function UsersProvider({ children }: { children: ReactNode }) {
     const patch = (id: string, changes: Partial<User>) =>
       setUsers((prev) => (prev ?? []).map((u) => (u.id === id ? { ...u, ...changes } : u)))
 
+    // valores como estão agora, para a auditoria
+    const text = (v: string): AuditValue => ({ t: 'text', v })
+    const cargo = (id: string): AuditValue => {
+      const c = cargos.find((x) => x.id === id)
+      return { t: 'cargo', name: c ? c.name : id, builtin: c?.builtin }
+    }
+    const snapshot = (u: Pick<User, 'name' | 'login' | 'role'>, side: 'before' | 'after'): AuditChange[] =>
+      [
+        { field: 'name', value: text(u.name) },
+        { field: 'login', value: text(u.login) },
+        { field: 'cargo', value: cargo(u.role) },
+      ].map(({ field, value }) => ({ field: field as AuditChange['field'], [side]: value }))
+
     return {
       users: list,
       ready: users !== null,
@@ -57,27 +74,54 @@ export function UsersProvider({ children }: { children: ReactNode }) {
           createdAt: new Date().toISOString(),
         }
         setUsers((prev) => [...(prev ?? []), user])
+        record({ where: 'usuarios', action: 'userCreate', target: user.name, changes: snapshot(user, 'after') })
         return { ok: true, value: user }
       },
 
       update(id, input) {
-        if (!find(id)) return { ok: false, error: 'notFound' }
+        const current = find(id)
+        if (!current) return { ok: false, error: 'notFound' }
         if (loginTaken(input.login, id)) return { ok: false, error: 'loginTaken' }
-        patch(id, { name: input.name.trim(), login: input.login.trim(), role: input.role })
+        const next = { name: input.name.trim(), login: input.login.trim(), role: input.role }
+        patch(id, next)
+        const changes: AuditChange[] = []
+        if (next.name !== current.name) changes.push({ field: 'name', before: text(current.name), after: text(next.name) })
+        if (next.login !== current.login) changes.push({ field: 'login', before: text(current.login), after: text(next.login) })
+        if (next.role !== current.role) changes.push({ field: 'cargo', before: cargo(current.role), after: cargo(next.role) })
+        if (changes.length > 0) {
+          const onlyCargo = changes.length === 1 && changes[0].field === 'cargo'
+          record({ where: 'usuarios', action: onlyCargo ? 'userRole' : 'userUpdate', target: current.name, changes })
+        }
         return { ok: true, value: undefined }
       },
 
       setActive(id, active) {
-        if (!find(id)) return { ok: false, error: 'notFound' }
+        const current = find(id)
+        if (!current) return { ok: false, error: 'notFound' }
+        if (current.active === active) return { ok: true, value: undefined }
         patch(id, { active })
+        record({
+          where: 'usuarios',
+          action: active ? 'userActivate' : 'userDeactivate',
+          target: current.name,
+          changes: [{ field: 'status', before: { t: 'active', v: current.active }, after: { t: 'active', v: active } }],
+        })
         return { ok: true, value: undefined }
       },
 
       async resetPassword(id) {
-        if (!find(id)) return { ok: false, error: 'notFound' }
+        const current = find(id)
+        if (!current) return { ok: false, error: 'notFound' }
         const password = generatePassword()
         const salt = newSalt()
         patch(id, { salt, passwordHash: await hashPassword(password, salt) })
+        // a senha em si nunca vai para a auditoria
+        record({
+          where: 'usuarios',
+          action: 'userResetPassword',
+          target: current.name,
+          changes: [{ field: 'password', before: { t: 'password', v: 'old' }, after: { t: 'password', v: 'new' } }],
+        })
         return { ok: true, value: password }
       },
 
@@ -86,6 +130,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
         if (!user) return { ok: false, error: 'notFound' }
         if (user.recordCount > 0) return { ok: false, error: 'hasRecords' }
         setUsers((prev) => (prev ?? []).filter((u) => u.id !== id))
+        record({ where: 'usuarios', action: 'userDelete', target: user.name, changes: snapshot(user, 'before') })
         return { ok: true, value: undefined }
       },
 
@@ -95,7 +140,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
         return (await hashPassword(password, user.salt)) === user.passwordHash ? user : null
       },
     }
-  }, [users, setUsers])
+  }, [users, setUsers, record, cargos])
 
   return <UsersContext.Provider value={value}>{children}</UsersContext.Provider>
 }

@@ -2,6 +2,7 @@ import { AuthProvider } from './auth/AuthProvider'
 import { useAuth } from './auth/context'
 import { AppShell } from './components/layout/AppShell'
 import { TooltipProvider } from './components/ui/Tooltip'
+import { AuditProvider } from './data/AuditProvider'
 import { CargosProvider } from './data/CargosProvider'
 import { UsersProvider } from './data/UsersProvider'
 import { useUsers } from './data/users-context'
@@ -20,15 +21,17 @@ export default function App() {
   return (
     <ThemeProvider>
       <I18nProvider>
-        <CargosProvider>
-          <UsersProvider>
-            <AuthProvider>
-              <TooltipProvider>
-                <Screens />
-              </TooltipProvider>
-            </AuthProvider>
-          </UsersProvider>
-        </CargosProvider>
+        <AuditProvider>
+          <CargosProvider>
+            <UsersProvider>
+              <AuthProvider>
+                <TooltipProvider>
+                  <Screens />
+                </TooltipProvider>
+              </AuthProvider>
+            </UsersProvider>
+          </CargosProvider>
+        </AuditProvider>
       </I18nProvider>
     </ThemeProvider>
   )
