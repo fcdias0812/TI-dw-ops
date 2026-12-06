@@ -64,10 +64,11 @@ export const DEVICE_SPECS: Record<DeviceCategory, DeviceSpec> = {
   outros: { fields: ['oQueE', ...BASIC], checks: [] },
 }
 
-/** Pergunta que só aparece quando outra está marcada como Sim. */
-export const CHECK_DEPENDS_ON: Partial<Record<DeviceCheck, DeviceCheck>> = {
-  modoAhci: 'senhaBios',
-  secureBootDesativado: 'senhaBios',
+/** Pergunta que só aparece conforme a resposta de outra (ex.: só quando o notebook não tem senha na BIOS). */
+export const CHECK_DEPENDS_ON: Partial<Record<DeviceCheck, { check: DeviceCheck; when: boolean }>> = {
+  serialBiosConfere: { check: 'senhaBios', when: false },
+  modoAhci: { check: 'senhaBios', when: false },
+  secureBootDesativado: { check: 'senhaBios', when: false },
 }
 
 /** Obrigatórios: categoria e serial; IMEI nos celulares/tablets; "O que é?" em Outros. */
@@ -76,11 +77,11 @@ export const REQUIRED_FIELDS: DeviceField[] = ['serial', 'imei', 'oQueE']
 /** Categorias em que o campo de bipar aceita também o IMEI. */
 export const usesImei = (category: DeviceCategory) => DEVICE_SPECS[category].fields.includes('imei')
 
-/** Perguntas que aparecem agora, conforme as respostas (ex.: Modo AHCI só com senha na BIOS). */
+/** Perguntas que aparecem agora, conforme as respostas (ex.: Modo AHCI só sem senha na BIOS; sem resposta = Não). */
 export function visibleChecks(category: DeviceCategory, answers: Partial<Record<DeviceCheck, boolean>>) {
   return DEVICE_SPECS[category].checks.filter((c) => {
-    const parent = CHECK_DEPENDS_ON[c]
-    return !parent || answers[parent] === true
+    const dep = CHECK_DEPENDS_ON[c]
+    return !dep || (answers[dep.check] === true) === dep.when
   })
 }
 

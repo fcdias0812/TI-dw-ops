@@ -675,7 +675,7 @@ export const en: Dictionary = {
       q3: 'AHCI mode?',
       rule1: 'The question sits on the left and the switch on the right, with the text Yes or No next to it; on = blue.',
       rule2: 'Starts at No. Clicking the question also toggles it.',
-      rule3: 'A question that depends on another only shows when the other is Yes (e.g. AHCI mode only with a BIOS password).',
+      rule3: 'A question that depends on another only shows according to its answer (e.g. AHCI mode only shows when there is no BIOS password).',
     },
     flags: {
       title: 'Device status',

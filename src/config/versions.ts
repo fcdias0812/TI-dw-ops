@@ -25,6 +25,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.16.1',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR':
+            'Notebook: "Serial da BIOS confere com a tampa traseira?", "Modo AHCI?" e "Secure Boot desativado?" agora só aparecem quando o notebook não tem senha na BIOS.',
+          en: 'Laptop: "Does the BIOS serial match the back cover?", "AHCI mode?" and "Secure Boot disabled?" now only show when the laptop has no BIOS password.',
+          'zh-TW': '筆記型電腦：「BIOS 序號與背蓋上的相符？」、「AHCI 模式？」和「Secure Boot 已停用？」現在只會在筆電沒有 BIOS 密碼時出現。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.16.0',
     date: '2026-12-06',
     changes: [

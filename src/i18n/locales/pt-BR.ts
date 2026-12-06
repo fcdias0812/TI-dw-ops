@@ -677,7 +677,7 @@ export const ptBR = {
       q3: 'Modo AHCI?',
       rule1: 'A pergunta fica à esquerda e a chave à direita, com o texto Sim ou Não ao lado; ligada = azul.',
       rule2: 'Começa em Não. Clicar na pergunta também troca.',
-      rule3: 'Pergunta que depende de outra só aparece quando a outra está em Sim (ex.: Modo AHCI só com senha na BIOS).',
+      rule3: 'Pergunta que depende de outra só aparece conforme a resposta dela (ex.: Modo AHCI só aparece quando não há senha na BIOS).',
     },
     flags: {
       title: 'Situação do equipamento',

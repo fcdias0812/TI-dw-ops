@@ -606,7 +606,7 @@ export function GuiaVisual() {
         <div className="flex max-w-md flex-col divide-y divide-border">
           <YesNoSwitch label={g.yesNo.q1} checked={sampleYesNo.q1} onChange={(on) => setSampleYesNo((p) => ({ ...p, q1: on }))} />
           <YesNoSwitch label={g.yesNo.q2} checked={sampleYesNo.q2} onChange={(on) => setSampleYesNo((p) => ({ ...p, q2: on }))} />
-          {sampleYesNo.q2 && (
+          {!sampleYesNo.q2 && (
             <YesNoSwitch label={g.yesNo.q3} checked={sampleYesNo.q3} onChange={(on) => setSampleYesNo((p) => ({ ...p, q3: on }))} />
           )}
         </div>
