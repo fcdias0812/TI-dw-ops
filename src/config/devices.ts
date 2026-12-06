@@ -1,0 +1,109 @@
+import type { Tone } from '../components/ui/StatusBadge'
+
+/**
+ * Equipamentos conferidos no lote: categorias e as informações de cada uma.
+ * Nomes nas telas em t.devices.categories.<id>, t.devices.fields.<campo> e
+ * t.devices.checks.<pergunta> (nos 3 idiomas).
+ */
+export const DEVICE_CATEGORIES = [
+  'notebook',
+  'macbook',
+  'celular',
+  'iphone',
+  'tabletAndroid',
+  'ipad',
+  'monitor',
+  'dock',
+  'carregador',
+  'teclado',
+  'mouse',
+  'fone',
+  'headphone',
+  'headset',
+  'outros',
+] as const
+export type DeviceCategory = (typeof DEVICE_CATEGORIES)[number]
+
+/** Informações de texto, na ordem em que aparecem. */
+export type DeviceField = 'oQueE' | 'imei' | 'serial' | 'patrimonio' | 'marca' | 'modelo'
+
+/** Perguntas de Sim ou Não. */
+export type DeviceCheck =
+  'liga' | 'senhaBios' | 'serialBiosConfere' | 'modoAhci' | 'secureBootDesativado' | 'autopilot' | 'serialSistemaConfere' | 'bloqueioIcloud'
+
+interface DeviceSpec {
+  fields: DeviceField[]
+  checks: DeviceCheck[]
+}
+
+const BASIC: DeviceField[] = ['serial', 'patrimonio', 'marca', 'modelo']
+const PHONE: DeviceField[] = ['imei', ...BASIC]
+
+const ANDROID: DeviceSpec = { fields: PHONE, checks: ['liga'] }
+const APPLE_MOBILE: DeviceSpec = { fields: PHONE, checks: ['liga', 'bloqueioIcloud'] }
+const ACCESSORY: DeviceSpec = { fields: BASIC, checks: [] }
+
+export const DEVICE_SPECS: Record<DeviceCategory, DeviceSpec> = {
+  notebook: {
+    fields: BASIC,
+    checks: ['liga', 'senhaBios', 'serialBiosConfere', 'modoAhci', 'secureBootDesativado', 'autopilot'],
+  },
+  macbook: { fields: BASIC, checks: ['liga', 'serialSistemaConfere', 'bloqueioIcloud'] },
+  celular: ANDROID,
+  iphone: APPLE_MOBILE,
+  tabletAndroid: ANDROID,
+  ipad: APPLE_MOBILE,
+  monitor: ACCESSORY,
+  dock: ACCESSORY,
+  carregador: ACCESSORY,
+  teclado: ACCESSORY,
+  mouse: ACCESSORY,
+  fone: ACCESSORY,
+  headphone: ACCESSORY,
+  headset: ACCESSORY,
+  outros: { fields: ['oQueE', ...BASIC], checks: [] },
+}
+
+/** Pergunta que só aparece quando outra está marcada como Sim. */
+export const CHECK_DEPENDS_ON: Partial<Record<DeviceCheck, DeviceCheck>> = {
+  modoAhci: 'senhaBios',
+  secureBootDesativado: 'senhaBios',
+}
+
+/** Obrigatórios: categoria e serial; IMEI nos celulares/tablets; "O que é?" em Outros. */
+export const REQUIRED_FIELDS: DeviceField[] = ['serial', 'imei', 'oQueE']
+
+/** Categorias em que o campo de bipar aceita também o IMEI. */
+export const usesImei = (category: DeviceCategory) => DEVICE_SPECS[category].fields.includes('imei')
+
+/** Perguntas que aparecem agora, conforme as respostas (ex.: Modo AHCI só com senha na BIOS). */
+export function visibleChecks(category: DeviceCategory, answers: Partial<Record<DeviceCheck, boolean>>) {
+  return DEVICE_SPECS[category].checks.filter((c) => {
+    const parent = CHECK_DEPENDS_ON[c]
+    return !parent || answers[parent] === true
+  })
+}
+
+/** Informações da planilha do cliente que preenchem o equipamento. */
+export const SHEET_FIELDS = ['serial', 'imei', 'patrimonio', 'marca', 'modelo'] as const
+export type SheetField = (typeof SHEET_FIELDS)[number]
+
+/** Títulos de coluna que indicam cada informação (para sugerir o mapeamento). */
+export const SHEET_FIELD_HINTS: Record<SheetField, RegExp> = {
+  serial: /serial|s\/n|\bsn\b|s[eé]rie/i,
+  imei: /imei/i,
+  patrimonio: /patrim|asset|\btag\b|invent/i,
+  marca: /marca|brand|fabricante|manufacturer|make/i,
+  modelo: /modelo|model/i,
+}
+
+/** Situação do equipamento em relação à lista do cliente. */
+export const DEVICE_FLAGS = ['esperado', 'aMais', 'foraRecebimento'] as const
+export type DeviceFlag = (typeof DEVICE_FLAGS)[number]
+
+/** Cor da situação: Esperado = sucesso (verde); A mais e Fora do recebimento = atenção (laranja). */
+export const FLAG_TONE: Record<DeviceFlag, Tone> = {
+  esperado: 'success',
+  aMais: 'warning',
+  foraRecebimento: 'warning',
+}

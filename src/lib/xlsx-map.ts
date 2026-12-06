@@ -44,6 +44,8 @@ export interface SheetMap {
   headerRow: number | null
   /** Células das primeiras linhas: linha → (índice da coluna → texto). */
   top: Map<number, Map<number, string>>
+  /** Todas as células com conteúdo: linha → (índice da coluna → texto). */
+  cells: Map<number, Map<number, string>>
   merges: { r1: number; c1: number; r2: number; c2: number }[]
 }
 
@@ -70,7 +72,7 @@ function relId(el: Element) {
 }
 
 /** "AC" → 28 (A = 1). */
-function colIndex(letters: string) {
+export function colIndex(letters: string) {
   let n = 0
   for (const ch of letters) n = n * 26 + (ch.charCodeAt(0) - 64)
   return n
@@ -207,6 +209,7 @@ export function readWorkbook(bytes: Uint8Array): WorkbookMap {
     const rid = relId(s)
     const doc = parseXml(files[targets.get(rid) ?? ''])
     const top = new Map<number, Map<number, string>>()
+    const cells = new Map<number, Map<number, string>>()
     const merges: SheetMap['merges'] = []
     const usedRows = new Set<number>()
     const usedCols = new Set<number>()
@@ -231,6 +234,8 @@ export function readWorkbook(bytes: Uint8Array): WorkbookMap {
           if (!text) continue
           usedRows.add(r)
           usedCols.add(colCounter)
+          if (!cells.has(r)) cells.set(r, new Map())
+          cells.get(r)!.set(colCounter, text)
           if (r <= HEADER_SEARCH_ROWS) {
             if (!top.has(r)) top.set(r, new Map())
             top.get(r)!.set(colCounter, text)
@@ -252,6 +257,7 @@ export function readWorkbook(bytes: Uint8Array): WorkbookMap {
       columns: usedCols.size,
       headerRow: detectHeaderRow(top, merges),
       top,
+      cells,
       merges,
     }
   })
@@ -317,4 +323,12 @@ export function fromBase64(b64: string) {
   const out = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
   return out
+}
+
+/** Linhas abaixo da linha dos títulos que têm algum conteúdo (ex.: a lista de dispositivos do cliente). */
+export function sheetRecords(sheet: SheetMap, headerRow: number) {
+  return Array.from(sheet.cells.entries())
+    .filter(([r]) => r > headerRow)
+    .sort(([a], [b]) => a - b)
+    .map(([row, values]) => ({ row, values }))
 }

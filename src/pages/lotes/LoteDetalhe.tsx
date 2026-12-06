@@ -7,14 +7,13 @@ import { DetailList } from '../../components/ui/DetailList'
 import { Dialog } from '../../components/ui/Dialog'
 import { ItemHeader } from '../../components/ui/ItemHeader'
 import { TabPanel, Tabs } from '../../components/ui/Tabs'
-import { Timeline } from '../../components/ui/Timeline'
-import { PROCESSING_STAGES } from '../../config/processing'
 import { useClientes } from '../../data/clientes-context'
 import { currentResponsible, dateOnly, useLotes } from '../../data/lotes-context'
 import { useUsers } from '../../data/users-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
 import { LoteFormDialog } from './LoteFormDialog'
+import { LoteProcessamento } from './LoteProcessamento'
 import { ResponsibleDialog } from './ResponsibleDialog'
 import { ResponsibleHistoryTable } from './ResponsibleHistoryTable'
 
@@ -28,7 +27,7 @@ interface LoteDetalheProps {
 
 /**
  * Página de um lote, em abas: Informações (dados e histórico de responsáveis)
- * e Processamento (linha do tempo dos estágios).
+ * e Processamento (linha do tempo, conferência e equipamentos).
  */
 export function LoteDetalhe({ loteId, editable, onBack }: LoteDetalheProps) {
   const { t, formatDate, formatDateTime } = useI18n()
@@ -112,6 +111,7 @@ export function LoteDetalhe({ loteId, editable, onBack }: LoteDetalheProps) {
                       label: l.registeredAt,
                       value: formatDateTime(new Date(lote.createdAt)),
                     },
+                    { label: l.spreadsheetTitle, value: lote.spreadsheet?.fileName },
                     {
                       label: l.currentResponsible,
                       value: responsibleName,
@@ -135,18 +135,7 @@ export function LoteDetalhe({ loteId, editable, onBack }: LoteDetalheProps) {
           </div>
         </TabPanel>
         <TabPanel value="processing">
-          <Card>
-            <CardHeader title={l.timelineTitle} description={l.timelineDescription} />
-            <div className="p-5">
-              <Timeline
-                label={l.timelineTitle}
-                items={PROCESSING_STAGES.map((id) => ({
-                  id,
-                  title: l.stages[id],
-                }))}
-              />
-            </div>
-          </Card>
+          <LoteProcessamento lote={lote} editable={editable} />
         </TabPanel>
       </Tabs>
 

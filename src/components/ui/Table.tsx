@@ -1,6 +1,8 @@
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { useEffect, useRef, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/context'
 import { cn } from '../../lib/cn'
+import type { SortState } from '../../lib/list'
 
 /**
  * Lista padrão do sistema. Tipos de coluna:
@@ -18,6 +20,11 @@ import { cn } from '../../lib/cn'
  * Botões, menus e campos dentro da linha continuam fazendo só a ação deles, e
  * selecionar texto (arrastando ou com dois cliques) não abre.
  * Pelo teclado, o item abre pelo RowLink (o código ou nome em azul).
+ *
+ * Ordenação (`sort` + `onSortChange`, colunas com `sortValue`): clicar no
+ * título ordena por aquela coluna; clicar de novo inverte. A seta mostra a
+ * ordem atual. Quem ordena as linhas é a tela, com `sortRows` (antes de
+ * dividir em páginas), de lib/list.
  */
 export type ColumnKind = 'code' | 'text' | 'date' | 'number' | 'status' | 'actions'
 
@@ -26,6 +33,8 @@ export interface Column<Row> {
   header: string
   kind?: ColumnKind
   render: (row: Row) => ReactNode
+  /** Valor usado para ordenar (texto, número ou data ISO). Sem = coluna não ordena. */
+  sortValue?: (row: Row) => string | number
 }
 
 const cellByKind: Record<ColumnKind, string> = {
@@ -44,6 +53,9 @@ interface TableProps<Row> {
   empty?: string
   /** Linha clicável: abre o item (ex.: a página do lote). */
   onRowClick?: (row: Row) => void
+  /** Ordem atual e o que fazer ao clicar num título (colunas com `sortValue`). */
+  sort?: SortState | null
+  onSortChange?: (sort: SortState) => void
 }
 
 /** Elementos que têm ação própria dentro da linha (não abrem o item). */
@@ -90,7 +102,7 @@ export function RowLink({
   )
 }
 
-export function Table<Row>({ columns, rows, rowKey, empty, onRowClick }: TableProps<Row>) {
+export function Table<Row>({ columns, rows, rowKey, empty, onRowClick, sort, onSortChange }: TableProps<Row>) {
   const { t } = useI18n()
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -108,19 +120,42 @@ export function Table<Row>({ columns, rows, rowKey, empty, onRowClick }: TablePr
       <table className="w-full text-left text-sm">
         <thead className="bg-canvas text-xs font-medium text-subtle">
           <tr>
-            {columns.map((c) => (
-              <th
-                key={c.key}
-                scope="col"
-                className={cn(
-                  'px-4 py-3 whitespace-nowrap',
-                  (c.kind === 'number' || c.kind === 'actions') && 'text-right',
-                  c.kind === 'actions' && 'sticky right-0 bg-canvas',
-                )}
-              >
-                {c.header}
-              </th>
-            ))}
+            {columns.map((c) => {
+              const sortable = !!(c.sortValue && onSortChange)
+              const active = sortable && sort?.key === c.key
+              const Icon = !active ? ArrowUpDown : sort?.dir === 'asc' ? ArrowUp : ArrowDown
+              return (
+                <th
+                  key={c.key}
+                  scope="col"
+                  aria-sort={active ? (sort?.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+                  className={cn(
+                    'px-4 py-3 whitespace-nowrap',
+                    (c.kind === 'number' || c.kind === 'actions') && 'text-right',
+                    c.kind === 'actions' && 'sticky right-0 bg-canvas',
+                    sortable && 'py-1.5',
+                  )}
+                >
+                  {sortable ? (
+                    <button
+                      type="button"
+                      onClick={() => onSortChange?.({ key: c.key, dir: active && sort?.dir === 'asc' ? 'desc' : 'asc' })}
+                      className={cn(
+                        '-mx-2 inline-flex h-8 items-center gap-1 rounded-md px-2 font-medium transition-colors hover:bg-neutral-soft hover:text-ink',
+                        'focus-visible:ring-4 focus-visible:ring-primary-soft focus-visible:outline-none',
+                        active && 'text-ink',
+                        c.kind === 'number' && 'flex-row-reverse',
+                      )}
+                    >
+                      {c.header}
+                      <Icon className={cn('size-3.5', !active && 'opacity-50')} aria-hidden />
+                    </button>
+                  ) : (
+                    c.header
+                  )}
+                </th>
+              )
+            })}
           </tr>
         </thead>
         <tbody className="divide-y divide-border">

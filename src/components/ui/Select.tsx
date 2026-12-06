@@ -1,4 +1,5 @@
 import { Check, ChevronDown } from 'lucide-react'
+import { useRef, type RefObject } from 'react'
 import { Select as S } from 'radix-ui'
 import { cn } from '../../lib/cn'
 
@@ -15,6 +16,8 @@ interface SelectProps<T extends string> {
   options: SelectOption<T>[]
   disabled?: boolean
   className?: string
+  /** Para onde vai o foco depois de escolher uma opção (ex.: o campo de bipar). Sem isto, volta para a seleção. */
+  focusAfterChoice?: RefObject<HTMLElement | null>
 }
 
 /**
@@ -23,9 +26,17 @@ interface SelectProps<T extends string> {
  * ou quando há mais opções do que cabem no seletor lado a lado.
  * Lista longa rola dentro do menu (até 20rem, ou o espaço que sobra na tela).
  */
-export function Select<T extends string>({ label, value, onChange, options, disabled, className }: SelectProps<T>) {
+export function Select<T extends string>({ label, value, onChange, options, disabled, className, focusAfterChoice }: SelectProps<T>) {
+  const chose = useRef(false)
   return (
-    <S.Root value={value} onValueChange={(v) => onChange(v as T)} disabled={disabled}>
+    <S.Root
+      value={value}
+      onValueChange={(v) => {
+        chose.current = true
+        onChange(v as T)
+      }}
+      disabled={disabled}
+    >
       <S.Trigger
         aria-label={label}
         className={cn(
@@ -45,6 +56,14 @@ export function Select<T extends string>({ label, value, onChange, options, disa
         <S.Content
           position="popper"
           sideOffset={6}
+          onCloseAutoFocus={(e) => {
+            const target = focusAfterChoice?.current
+            if (chose.current && target) {
+              e.preventDefault()
+              target.focus()
+            }
+            chose.current = false
+          }}
           className="animate-pop z-50 max-h-[min(var(--radix-select-content-available-height),20rem)] min-w-[var(--radix-select-trigger-width)] rounded-xl border border-border bg-surface p-1.5 text-sm text-ink shadow-pop"
         >
           <S.Viewport>

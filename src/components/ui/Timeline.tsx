@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { useI18n } from '../../i18n/context'
+import { cn } from '../../lib/cn'
 
 export interface TimelineItem {
   id: string
@@ -11,15 +13,19 @@ interface TimelineProps {
   items: TimelineItem[]
   /** Nome da linha do tempo para leitor de tela (ex.: "Linha do tempo"). Usado quando ela rola para o lado. */
   label: string
+  /** Posição da etapa atual (0 = primeira). Sem = nenhuma marcada. */
+  current?: number
 }
 
 /**
  * Linha do tempo: estágios em ordem, da esquerda para a direita (ex.:
  * processamento do lote). Cada um tem o número num círculo, ligado ao próximo
- * por uma linha horizontal, com o nome embaixo. Só consulta. Se não couber
+ * por uma linha horizontal, com o nome embaixo. A etapa atual fica em azul
+ * claro (em andamento), com o texto "Etapa atual". Só consulta. Se não couber
  * (ex.: no celular), rola para o lado; aí recebe foco para rolar com as setas.
  */
-export function Timeline({ items, label }: TimelineProps) {
+export function Timeline({ items, label, current }: TimelineProps) {
+  const { t } = useI18n()
   const scroller = useRef<HTMLDivElement>(null)
   const [scrollable, setScrollable] = useState(false)
 
@@ -42,16 +48,27 @@ export function Timeline({ items, label }: TimelineProps) {
       <ol className="flex">
         {items.map((item, index) => {
           const last = index === items.length - 1
+          const isCurrent = index === current
           return (
-            <li key={item.id} className="relative flex min-w-24 flex-1 basis-0 flex-col items-center px-1 text-center">
-              {!last && <span className="absolute top-3.5 left-1/2 h-px w-full bg-border-strong" aria-hidden />}
+            <li
+              key={item.id}
+              aria-current={isCurrent ? 'step' : undefined}
+              className="relative flex min-w-24 flex-1 basis-0 flex-col items-center px-1 pt-1.5 text-center"
+            >
+              {!last && <span className="absolute top-5 left-1/2 h-px w-full bg-border-strong" aria-hidden />}
               <span
-                className="relative flex size-7 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface text-xs font-semibold text-muted"
+                className={cn(
+                  'relative flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold',
+                  isCurrent
+                    ? 'border-info bg-info-soft text-info-ink ring-4 ring-info-soft'
+                    : 'border-border-strong bg-surface text-muted',
+                )}
                 aria-hidden
               >
                 {index + 1}
               </span>
-              <p className="mt-2 text-sm font-medium break-words text-ink">{item.title}</p>
+              <p className={cn('mt-2 text-sm font-medium break-words', isCurrent ? 'text-info-ink' : 'text-ink')}>{item.title}</p>
+              {isCurrent && <p className="text-xs font-medium text-info-ink">{t.common.currentStage}</p>}
               {item.description && <p className="text-xs text-subtle">{item.description}</p>}
             </li>
           )

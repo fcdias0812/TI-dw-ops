@@ -46,6 +46,18 @@ function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats) {
       return fill(t.audit.fileItem, { name: value.name, date: fmt.formatDateTime(new Date(value.at)) })
     case 'date':
       return fmt.formatDate(dateOnly(value.v))
+    case 'list':
+      return value.v.length === 0 ? t.audit.emptyList : value.v.join(', ')
+    case 'device':
+      return t.devices.categories[value.v]
+    case 'flag':
+      return t.devices.flags[value.v]
+    case 'checks': {
+      const items = Object.entries(value.v) as [keyof Dictionary['devices']['checks'], boolean][]
+      return items.length === 0
+        ? t.audit.emptyList
+        : items.map(([k, v]) => `${t.devices.checks[k]} ${v ? t.common.yes : t.common.no}`).join('; ')
+    }
   }
 }
 

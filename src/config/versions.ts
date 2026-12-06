@@ -25,6 +25,50 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.16.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Planilha do cliente no lote (opcional): ao cadastrar ou editar o lote, importe a lista de dispositivos, indique a aba e as colunas (tipo, serial, IMEI, patrimônio, marca, modelo) e marque os tipos que serão recebidos.',
+          en: 'Customer spreadsheet on the batch (optional): when creating or editing a batch, import the device list, choose the sheet and the columns (type, serial, IMEI, asset tag, brand, model) and check the types that will be received.',
+          'zh-TW':
+            '批次的客戶試算表（選填）：新增或編輯批次時，匯入設備清單，指定工作表與欄位（類型、序號、IMEI、資產編號、品牌、型號），並勾選要收貨的類型。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Conferência na aba Processamento: o lote começa na etapa Conferência; escolha a categoria e digite ou bipe o serial (ou o IMEI). A janela do equipamento já vem preenchida pela planilha do cliente, com as verificações de Sim ou Não de cada categoria.',
+          en: 'Inspection on the Processing tab: the batch starts at the Inspection stage; choose the category and type or scan the serial (or IMEI). The device window comes filled in from the customer spreadsheet, with each category’s Yes/No checks.',
+          'zh-TW':
+            '「處理」分頁中的核對：批次從「核對」階段開始；選擇類別後輸入或掃描序號（或 IMEI）。設備視窗會依客戶試算表自動填入，並附上各類別的「是／否」檢查項目。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Situação de cada equipamento em relação à lista do cliente: Esperado, A mais ou Fora do recebimento. Serial ou IMEI repetido no lote é bloqueado.',
+          en: 'Status of each device against the customer list: Expected, Extra or Not being received. A repeated serial or IMEI in the batch is blocked.',
+          'zh-TW': '每台設備相對於客戶清單的狀態：預期內、多出或不在收貨範圍。同一批次中重複的序號或 IMEI 會被阻擋。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Lista dos equipamentos conferidos, com pesquisa por serial, IMEI ou patrimônio, filtros por coluna e por período, ordenação clicando no título e 10, 25 ou 50 linhas por página.',
+          en: 'List of checked devices, with search by serial, IMEI or asset tag, filters by column and by period, sorting by clicking the header and 10, 25 or 50 rows per page.',
+          'zh-TW': '已核對設備清單，可依序號、IMEI 或資產編號搜尋，依欄位與期間篩選，點擊標題排序，每頁 10、25 或 50 筆。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.15.1',
     date: '2026-12-06',
     changes: [

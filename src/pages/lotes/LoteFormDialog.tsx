@@ -6,10 +6,11 @@ import { DialogClose, DialogContent, DialogFooter } from '../../components/ui/Di
 import { Field } from '../../components/ui/Field'
 import { Select } from '../../components/ui/Select'
 import { useClientes } from '../../data/clientes-context'
-import { MIN_ARRIVAL_DATE, useLotes, type Lote, type LoteError } from '../../data/lotes-context'
+import { MIN_ARRIVAL_DATE, useLotes, type Lote, type LoteError, type LoteSpreadsheet } from '../../data/lotes-context'
 import { useUsers } from '../../data/users-context'
 import { useI18n } from '../../i18n/context'
 import { isValidISODate, todayISO } from '../../lib/dates'
+import { LoteSpreadsheetSection } from './LoteSpreadsheetSection'
 
 interface LoteFormDialogProps {
   /** Sem lote = cadastro (com o responsável); com lote = edição (código, cliente e data). */
@@ -54,6 +55,7 @@ export function LoteFormDialog({ lote, onDone }: LoteFormDialogProps) {
   const [responsibleId, setResponsibleId] = useState(
     userOptions.some((o) => o.value === user?.id) ? (user?.id ?? '') : (userOptions[0]?.value ?? ''),
   )
+  const [spreadsheet, setSpreadsheet] = useState<LoteSpreadsheet | undefined>(lote?.spreadsheet)
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<LoteError | null>(null)
 
@@ -64,8 +66,9 @@ export function LoteFormDialog({ lote, onDone }: LoteFormDialogProps) {
     e.preventDefault()
     setSubmitted(true)
     setError(null)
-    if (blocked || !code.trim() || !dateOk) return
-    const input = { code, clienteId, arrivalDate }
+    const sheetOk = !spreadsheet || (spreadsheet.rows.length > 0 && spreadsheet.receiveTypes.length > 0)
+    if (blocked || !code.trim() || !dateOk || !sheetOk) return
+    const input = { code, clienteId, arrivalDate, spreadsheet }
     const result = lote ? update(lote.id, input) : create({ ...input, responsibleId })
     if (!result.ok) {
       setError(result.error)
@@ -148,6 +151,16 @@ export function LoteFormDialog({ lote, onDone }: LoteFormDialogProps) {
             {error === 'invalidUser' && <p className="text-xs text-danger-ink">{l.invalidUser}</p>}
           </div>
         )}
+
+        <LoteSpreadsheetSection
+          value={spreadsheet}
+          onChange={(v) => {
+            setSpreadsheet(v)
+            if (error === 'noReceiveTypes' || error === 'storageFull') setError(null)
+          }}
+          submitted={submitted}
+        />
+        {error === 'storageFull' && <Alert tone="danger">{l.storageFull}</Alert>}
 
         <DialogFooter>
           <DialogClose asChild>

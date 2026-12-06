@@ -36,11 +36,14 @@ import { DetailList } from '../components/ui/DetailList'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '../components/ui/Dialog'
 import { Field } from '../components/ui/Field'
 import { FileCard, FileDrop, FilePickButton } from '../components/ui/FileDrop'
+import { ALL, DateRangeFilter, FilterBar, FilterSelect } from '../components/ui/Filters'
 import { Flag } from '../components/ui/Flag'
 import { ItemHeader } from '../components/ui/ItemHeader'
 import { LockToggle } from '../components/ui/LockToggle'
 import { Logo } from '../components/ui/Logo'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../components/ui/Menu'
+import { Pagination } from '../components/ui/Pagination'
+import { ScanField } from '../components/ui/ScanField'
 import { SearchInput } from '../components/ui/SearchInput'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { Select } from '../components/ui/Select'
@@ -51,10 +54,13 @@ import { RowLink, Table, type Column } from '../components/ui/Table'
 import { TabPanel, Tabs } from '../components/ui/Tabs'
 import { Timeline } from '../components/ui/Timeline'
 import { Tooltip } from '../components/ui/Tooltip'
+import { YesNoSwitch } from '../components/ui/YesNoSwitch'
 import { APP_NAME } from '../config/app'
+import { DEVICE_FLAGS, FLAG_TONE } from '../config/devices'
 import { BUILTIN_CARGOS, type Access, type BuiltinCargo } from '../config/permissions'
 import { APP_VERSION } from '../config/versions'
 import { LANGUAGES, useI18n } from '../i18n/context'
+import { pageOf, sortRows, type PageSize, type SortState } from '../lib/list'
 import { todayISO } from '../lib/dates'
 import { fill } from '../lib/fill'
 import { useTheme } from '../theme/context'
@@ -180,7 +186,7 @@ function SidebarPreview({ collapsed }: { collapsed: boolean }) {
 }
 
 export function GuiaVisual() {
-  const { t, formatDateTime, formatNumber } = useI18n()
+  const { t, lang, formatDateTime, formatNumber } = useI18n()
   const { theme } = useTheme()
   const [sampleRole, setSampleRole] = useState<BuiltinCargo>('tecnico')
   const [sampleAccess, setSampleAccess] = useState<Record<'a' | 'b', Access>>({ a: 'edit', b: 'view' })
@@ -188,6 +194,15 @@ export function GuiaVisual() {
   const [sampleSteps, setSampleSteps] = useState(['1', '2', '3'])
   const [sampleTab, setSampleTab] = useState<'1' | '2'>('1')
   const [sampleLocked, setSampleLocked] = useState(true)
+  const [sampleSort, setSampleSort] = useState<SortState | null>({ key: 'date', dir: 'desc' })
+  const [sampleStatus, setSampleStatus] = useState(ALL)
+  const [sampleRange, setSampleRange] = useState({ from: '', to: '' })
+  const [samplePage, setSamplePage] = useState(1)
+  const [samplePageSize, setSamplePageSize] = useState<PageSize>(10)
+  const [sampleYesNo, setSampleYesNo] = useState({ q1: true, q2: false, q3: false })
+  const [scanKind, setScanKind] = useState('1')
+  const [scanValue, setScanValue] = useState('')
+  const [scanResult, setScanResult] = useState<{ error?: string; found?: string }>({})
   const [sampleLockedValue, setSampleLockedValue] = useState('1')
   const g = t.guide
   // linha aberta na lista de exemplo (mostrada em "Página de um item")
@@ -233,6 +248,32 @@ export function GuiaVisual() {
       ),
     },
   ]
+
+  const sortableColumns: Column<ExampleRow>[] = [
+    { key: 'code', header: g.list.code, kind: 'code', render: (r) => sampleCode(r), sortValue: (r) => sampleCode(r) },
+    { key: 'name', header: g.list.name, kind: 'text', render: (r) => `${g.list.rowName} ${r.n}`, sortValue: (r) => r.n },
+    { key: 'qty', header: g.list.qty, kind: 'number', render: (r) => formatNumber(r.qty), sortValue: (r) => r.qty },
+    { key: 'date', header: g.list.date, kind: 'date', render: (r) => formatDateTime(r.date), sortValue: (r) => r.date.toISOString() },
+    {
+      key: 'status',
+      header: g.list.status,
+      kind: 'status',
+      render: (r) => <StatusBadge tone={r.tone} label={statusLabel[r.tone]} />,
+      sortValue: (r) => statusLabel[r.tone],
+    },
+  ]
+  const fullRows = sortRows(
+    ROWS.filter(
+      (r) =>
+        (sampleStatus === ALL || r.tone === sampleStatus) &&
+        (!sampleRange.from || todayISO(r.date) >= sampleRange.from) &&
+        (!sampleRange.to || todayISO(r.date) <= sampleRange.to),
+    ),
+    sortableColumns,
+    sampleSort,
+    lang,
+  )
+  const fullPage = pageOf(fullRows, samplePage, samplePageSize)
 
   return (
     <div className="flex flex-col gap-6">
@@ -394,6 +435,61 @@ export function GuiaVisual() {
         <Rules items={[g.list.rule1, g.list.rule2, g.list.rule3, g.list.rule4, g.list.rule5]} />
       </Section>
 
+      {/* LISTA COM FILTROS */}
+      <Section title={g.fullList.title} description={g.fullList.description}>
+        <div className="flex flex-col gap-4">
+          <SearchInput className="w-full sm:max-w-sm" label={g.fullList.search} />
+          <FilterBar
+            active={sampleStatus !== ALL || !!sampleRange.from || !!sampleRange.to}
+            onClear={() => {
+              setSampleStatus(ALL)
+              setSampleRange({ from: '', to: '' })
+              setSamplePage(1)
+            }}
+          >
+            <FilterSelect
+              label={g.list.status}
+              value={sampleStatus}
+              onChange={(v) => {
+                setSampleStatus(v)
+                setSamplePage(1)
+              }}
+              options={TONES.map((tone) => ({ value: tone, label: statusLabel[tone] }))}
+            />
+            <DateRangeFilter
+              label={g.list.date}
+              from={sampleRange.from}
+              to={sampleRange.to}
+              onChange={(from, to) => {
+                setSampleRange({ from, to })
+                setSamplePage(1)
+              }}
+            />
+          </FilterBar>
+          <Table
+            columns={sortableColumns}
+            rows={fullPage.rows}
+            rowKey={(r) => String(r.n)}
+            sort={sampleSort}
+            onSortChange={(next) => {
+              setSampleSort(next)
+              setSamplePage(1)
+            }}
+          />
+          <Pagination
+            total={fullRows.length}
+            page={fullPage.current}
+            pageSize={samplePageSize}
+            onPageChange={setSamplePage}
+            onPageSizeChange={(size) => {
+              setSamplePageSize(size)
+              setSamplePage(1)
+            }}
+          />
+        </div>
+        <Rules items={[g.fullList.rule1, g.fullList.rule2, g.fullList.rule3, g.fullList.rule4, g.fullList.rule5]} />
+      </Section>
+
       {/* PÁGINA DE UM ITEM */}
       <Section title={g.itemPage.title} description={g.itemPage.description}>
         {(() => {
@@ -460,13 +556,71 @@ export function GuiaVisual() {
       <Section title={g.timeline.title} description={g.timeline.description}>
         <Timeline
           label={g.timeline.title}
+          current={0}
           items={[
             { id: '1', title: g.steps.item1 },
             { id: '2', title: g.steps.item2 },
             { id: '3', title: g.steps.item3 },
           ]}
         />
-        <Rules items={[g.timeline.rule1, g.timeline.rule2, g.timeline.rule3]} />
+        <Rules items={[g.timeline.rule1, g.timeline.rule2, g.timeline.rule3, g.timeline.rule4]} />
+      </Section>
+
+      {/* CAMPO DE BIPAR */}
+      <Section title={g.scan.title} description={g.scan.description}>
+        <ScanField
+          kindLabel={g.scan.kind}
+          kind={scanKind}
+          onKindChange={setScanKind}
+          kindOptions={[
+            { value: '1', label: g.steps.item1 },
+            { value: '2', label: g.steps.item2 },
+            { value: '3', label: g.steps.item3 },
+          ]}
+          label={g.scan.label}
+          value={scanValue}
+          onValueChange={(v) => {
+            setScanValue(v)
+            setScanResult({})
+          }}
+          buttonLabel={g.scan.button}
+          onSubmit={() =>
+            setScanResult(
+              !scanValue.trim()
+                ? { error: g.scan.empty }
+                : scanValue.trim().toUpperCase() === 'SN001'
+                  ? { error: fill(g.scan.duplicate, { value: 'SN001' }) }
+                  : { found: fill(g.scan.found, { value: scanValue.trim() }) },
+            )
+          }
+          error={scanResult.error}
+        />
+        <p className="mt-2 min-h-5 text-sm text-success-ink" aria-live="polite">
+          {scanResult.found ?? ''}
+        </p>
+        <Rules items={[g.scan.rule1, g.scan.rule2, g.scan.rule3, g.scan.rule4]} />
+      </Section>
+
+      {/* SIM OU NÃO */}
+      <Section title={g.yesNo.title} description={g.yesNo.description}>
+        <div className="flex max-w-md flex-col divide-y divide-border">
+          <YesNoSwitch label={g.yesNo.q1} checked={sampleYesNo.q1} onChange={(on) => setSampleYesNo((p) => ({ ...p, q1: on }))} />
+          <YesNoSwitch label={g.yesNo.q2} checked={sampleYesNo.q2} onChange={(on) => setSampleYesNo((p) => ({ ...p, q2: on }))} />
+          {sampleYesNo.q2 && (
+            <YesNoSwitch label={g.yesNo.q3} checked={sampleYesNo.q3} onChange={(on) => setSampleYesNo((p) => ({ ...p, q3: on }))} />
+          )}
+        </div>
+        <Rules items={[g.yesNo.rule1, g.yesNo.rule2, g.yesNo.rule3]} />
+      </Section>
+
+      {/* SITUAÇÃO DO EQUIPAMENTO */}
+      <Section title={g.flags.title} description={g.flags.description}>
+        <div className="flex flex-wrap gap-2">
+          {DEVICE_FLAGS.map((f) => (
+            <StatusBadge key={f} tone={FLAG_TONE[f]} label={t.devices.flags[f]} />
+          ))}
+        </div>
+        <Rules items={[g.flags.rule1, g.flags.rule2, g.flags.rule3]} />
       </Section>
 
       {/* TRAVA */}

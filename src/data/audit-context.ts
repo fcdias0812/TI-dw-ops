@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { DeviceCategory, DeviceCheck, DeviceFlag } from '../config/devices'
 import type { PageId } from '../config/navigation'
 import type { Access, BuiltinCargo } from '../config/permissions'
 import type { BuiltinCategory } from './clientes-context'
@@ -31,6 +32,7 @@ export type AuditAction =
   | 'lotCreate'
   | 'lotUpdate'
   | 'lotResponsible'
+  | 'deviceCheckIn'
 
 /** Onde a ação foi feita: o módulo, ou "sessao" para entrar/sair. */
 export type AuditWhere = PageId | 'sessao'
@@ -51,6 +53,17 @@ export type AuditField =
   | 'client'
   | 'arrivalDate'
   | 'responsible'
+  | 'spreadsheet'
+  | 'receiveTypes'
+  | 'deviceCategory'
+  | 'oQueE'
+  | 'imei'
+  | 'serial'
+  | 'patrimonio'
+  | 'marca'
+  | 'modelo'
+  | 'situation'
+  | 'checks'
   | `perm:${PageId}`
 
 /** Valor guardado como estava na hora (a tela traduz). Senhas nunca são guardadas. */
@@ -67,6 +80,14 @@ export type AuditValue =
   | { t: 'file'; name: string; at: string }
   /** Só o dia (AAAA-MM-DD), ex.: data de chegada do lote. */
   | { t: 'date'; v: string }
+  /** Lista de textos (ex.: tipos escolhidos para recebimento). */
+  | { t: 'list'; v: string[] }
+  /** Categoria do equipamento. */
+  | { t: 'device'; v: DeviceCategory }
+  /** Situação do equipamento (Esperado, A mais, Fora do recebimento). */
+  | { t: 'flag'; v: DeviceFlag }
+  /** Respostas de Sim ou Não do equipamento. */
+  | { t: 'checks'; v: Partial<Record<DeviceCheck, boolean>> }
 
 export interface AuditChange {
   field: AuditField
