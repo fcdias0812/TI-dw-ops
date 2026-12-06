@@ -19,7 +19,8 @@ export function ChangeList({ items, side }: ChangeListProps) {
   return (
     <ul className="flex flex-col gap-0.5">
       {items.map((item, i) => (
-        <li key={i} className="whitespace-nowrap">
+        // valor longo (ex.: lista de colunas) quebra linha em vez de esticar a tabela sem fim
+        <li key={i} className="max-w-sm min-w-56 break-words">
           <span className="text-subtle">{item.label}:</span>{' '}
           <span className={cn(side === 'before' ? 'text-muted' : 'font-medium text-ink')}>{item.value}</span>
         </li>

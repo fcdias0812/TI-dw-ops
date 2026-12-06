@@ -25,6 +25,53 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.11.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Categorias de clientes: importar o modelo da planilha (.xlsx). O sistema mapeia todas as abas, acha a aba de trabalho e a linha dos títulos e lista as colunas; o arquivo fica guardado para o fim do lote.',
+          en: 'Customer categories: import the spreadsheet template (.xlsx). The system maps every sheet, finds the work sheet and the header row and lists the columns; the file is kept for the end of the batch.',
+          'zh-TW': '客戶類別：匯入試算表範本（.xlsx）。系統會對應所有工作表，找出作業工作表與標題列並列出欄位；檔案會保留到批次結束時使用。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Pré-sets por categoria, em ordem de etapa do lote (ex.: Recebimento): nome e as colunas usadas; dá para mudar a ordem. Tudo fica na auditoria.',
+          en: 'Presets per category, in batch-step order (e.g. Receiving): name and the columns used; the order can be changed. Everything goes to the audit log.',
+          'zh-TW': '每個類別的預設集，依批次步驟排序（例如收貨）：名稱與使用的欄位，並可調整順序。所有變更都會記錄在稽核中。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Guia visual: novos componentes Importar arquivo, Lista de marcação e Lista de etapas.',
+          en: 'Visual guide: new File import, Checklist and Step list components.',
+          'zh-TW': '視覺指南：新增「匯入檔案」、「勾選清單」與「步驟清單」元件。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Nova regra do projeto: quando houver servidor, ele será feito em C# (.NET).',
+          en: 'New project rule: when there is a server, it will be built in C# (.NET).',
+          'zh-TW': '新的專案規則：日後的伺服器將以 C#（.NET）開發。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Auditoria: Antes e Depois com texto longo agora quebram linha, em vez de esticar a tabela.',
+          en: 'Audit log: long Before and After values now wrap instead of stretching the table.',
+          'zh-TW': '稽核：變更前與變更後的過長內容現在會換行，不再撐寬表格。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.10.2',
     date: '2026-12-06',
     changes: [

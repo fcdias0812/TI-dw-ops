@@ -1,8 +1,9 @@
-import { Pencil } from 'lucide-react'
+import { Eye, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
+import { StatusBadge } from '../../components/ui/StatusBadge'
 import { Table, type Column } from '../../components/ui/Table'
 import { Tooltip } from '../../components/ui/Tooltip'
 import { useClientes, type ClientCategory } from '../../data/clientes-context'
@@ -11,13 +12,14 @@ import { fill } from '../../lib/fill'
 import { CategoriaFormDialog } from './CategoriaFormDialog'
 
 interface CategoriasClientesProps {
-  /** Cargo com permissão Editar; só Ver = lista sem o botão de editar. */
+  /** Cargo com permissão Editar; só Ver = consulta, sem alterar. */
   editable: boolean
 }
 
 /**
  * Cadastros › Categorias de clientes. As categorias são fixas (ITAD, DMD,
- * Destruição): não se cadastra, desativa nem exclui — só muda o nome.
+ * Destruição): não se cadastra, desativa nem exclui. Em cada uma muda o nome,
+ * importa o modelo da planilha e monta os pré-sets (etapas do lote).
  */
 export function CategoriasClientes({ editable }: CategoriasClientesProps) {
   const { t, formatNumber } = useI18n()
@@ -25,33 +27,46 @@ export function CategoriasClientes({ editable }: CategoriasClientesProps) {
   const c = t.categoriasClientes
   const [editing, setEditing] = useState<ClientCategory | null>(null)
 
-  const allColumns: (Column<ClientCategory> | false)[] = [
+  const columns: Column<ClientCategory>[] = [
     { key: 'name', header: c.colName, kind: 'text', render: (x) => <span className="font-medium">{categoryLabel(x.id)}</span> },
+    {
+      key: 'template',
+      header: c.colTemplate,
+      kind: 'status',
+      render: (x) =>
+        x.template ? (
+          <span className="block max-w-56 truncate text-ink" title={x.template.fileName}>
+            {x.template.fileName}
+          </span>
+        ) : (
+          <StatusBadge tone="neutral" label={c.noTemplateBadge} />
+        ),
+    },
+    { key: 'presets', header: c.colPresets, kind: 'number', render: (x) => formatNumber(x.presets?.length ?? 0) },
     {
       key: 'clients',
       header: c.colClients,
       kind: 'number',
       render: (x) => formatNumber(clientes.filter((cl) => cl.categoryId === x.id).length),
     },
-    editable && {
+    {
       key: 'actions',
       header: t.common.actions,
       kind: 'actions',
       render: (x) => (
-        <Tooltip content={c.edit}>
+        <Tooltip content={editable ? c.edit : t.common.view}>
           <Button
             variant="ghost"
             size="icon"
-            aria-label={fill(c.rowEdit, { name: categoryLabel(x.id) })}
+            aria-label={fill(editable ? c.rowEdit : t.common.viewItem, { name: categoryLabel(x.id) })}
             onClick={() => setEditing(x)}
           >
-            <Pencil aria-hidden />
+            {editable ? <Pencil aria-hidden /> : <Eye aria-hidden />}
           </Button>
         </Tooltip>
       ),
     },
   ]
-  const columns = allColumns.filter((col): col is Column<ClientCategory> => col !== false)
 
   return (
     <div className="flex flex-col gap-4">
@@ -60,7 +75,9 @@ export function CategoriasClientes({ editable }: CategoriasClientesProps) {
       <Table columns={columns} rows={categories} rowKey={(x) => x.id} empty={t.clientes.empty} />
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
-        {editing && <CategoriaFormDialog key={editing.id} category={editing} onDone={() => setEditing(null)} />}
+        {editing && (
+          <CategoriaFormDialog key={editing.id} category={editing} readOnly={!editable} onDone={() => setEditing(null)} />
+        )}
       </Dialog>
     </div>
   )

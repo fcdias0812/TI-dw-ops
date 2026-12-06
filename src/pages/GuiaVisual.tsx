@@ -14,6 +14,7 @@ import {
   Palette,
   History,
   PanelLeftClose,
+  RefreshCw,
   Plus,
   Sun,
   Trash2,
@@ -27,8 +28,10 @@ import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { Card, CardHeader } from '../components/ui/Card'
 import { ChangeList } from '../components/ui/ChangeList'
+import { CheckList } from '../components/ui/CheckList'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '../components/ui/Dialog'
 import { Field } from '../components/ui/Field'
+import { FileCard, FileDrop, FilePickButton } from '../components/ui/FileDrop'
 import { Flag } from '../components/ui/Flag'
 import { Logo } from '../components/ui/Logo'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../components/ui/Menu'
@@ -37,6 +40,7 @@ import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { Select } from '../components/ui/Select'
 import { StatCard } from '../components/ui/StatCard'
 import { StatusBadge, type Tone } from '../components/ui/StatusBadge'
+import { StepList } from '../components/ui/StepList'
 import { Table, type Column } from '../components/ui/Table'
 import { Tooltip } from '../components/ui/Tooltip'
 import { APP_NAME } from '../config/app'
@@ -171,6 +175,8 @@ export function GuiaVisual() {
   const { theme } = useTheme()
   const [sampleRole, setSampleRole] = useState<BuiltinCargo>('tecnico')
   const [sampleAccess, setSampleAccess] = useState<Record<'a' | 'b', Access>>({ a: 'edit', b: 'view' })
+  const [sampleChecks, setSampleChecks] = useState<string[]>(['A', 'B'])
+  const [sampleSteps, setSampleSteps] = useState(['1', '2', '3'])
   const g = t.guide
 
   const statusLabel: Record<Tone, string> = {
@@ -485,6 +491,85 @@ export function GuiaVisual() {
           </Menu>
         </div>
         <Rules items={[g.overlays.rule1, g.overlays.rule2]} />
+      </Section>
+
+      {/* IMPORTAR ARQUIVO */}
+      <Section title={g.fileImport.title} description={g.fileImport.description}>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <FileDrop label={g.fileImport.label} hint={g.fileImport.hint} accept=".xlsx" onFile={() => {}} />
+          <FileDrop
+            label={g.fileImport.label}
+            hint={g.fileImport.hint}
+            accept=".xlsx"
+            onFile={() => {}}
+            error={t.categoriasClientes.fileInvalid}
+          />
+        </div>
+        <div className="mt-4 max-w-xl">
+          <FileCard
+            name={g.fileImport.fileName}
+            meta={fill(t.categoriasClientes.fileMeta, {
+              size: `${formatNumber(12)} KB`,
+              date: formatDateTime(new Date(2026, 11, 5, 10, 30)),
+            })}
+            actions={
+              <FilePickButton accept=".xlsx" onFile={() => {}} icon={<RefreshCw className="size-4" aria-hidden />}>
+                {g.fileImport.replace}
+              </FilePickButton>
+            }
+          />
+        </div>
+        <Rules items={[g.fileImport.rule1, g.fileImport.rule2, g.fileImport.rule3]} />
+      </Section>
+
+      {/* LISTA DE MARCAÇÃO */}
+      <Section title={g.checkList.title} description={g.checkList.description}>
+        <div className="max-w-3xl">
+          <CheckList
+            searchLabel={g.checkList.search}
+            items={[
+              { id: 'A', badge: 'A', label: g.checkList.item1, description: g.checkList.group },
+              { id: 'B', badge: 'B', label: g.checkList.item2, description: g.checkList.group },
+              { id: 'C', badge: 'C', label: g.checkList.item3 },
+              { id: 'D', badge: 'D', label: g.checkList.item4 },
+            ]}
+            value={sampleChecks}
+            onChange={setSampleChecks}
+          />
+        </div>
+        <Rules items={[g.checkList.rule1, g.checkList.rule2, g.checkList.rule3]} />
+      </Section>
+
+      {/* LISTA DE ETAPAS */}
+      <Section title={g.steps.title} description={g.steps.description}>
+        <div className="grid max-w-3xl grid-cols-1 gap-4">
+          <StepList
+            items={sampleSteps.map((id) => ({
+              id,
+              title: g.steps[`item${id}` as 'item1' | 'item2' | 'item3'],
+              description: fill(t.categoriasClientes.presetColumnsCount, { count: formatNumber(Number(id) * 4) }),
+            }))}
+            empty={g.steps.empty}
+            onMove={(id, dir) =>
+              setSampleSteps((prev) => {
+                const i = prev.indexOf(id)
+                const next = [...prev]
+                ;[next[i], next[i + dir]] = [next[i + dir], next[i]]
+                return next
+              })
+            }
+            onEdit={() => {}}
+            onRemove={() => {}}
+          />
+          <StepList
+            items={[{ id: '1', title: g.steps.item1, description: fill(t.categoriasClientes.presetColumnsCount, { count: formatNumber(4) }) }]}
+            empty={g.steps.empty}
+            onEdit={() => {}}
+            readOnly
+          />
+          <StepList items={[]} empty={g.steps.empty} />
+        </div>
+        <Rules items={[g.steps.rule1, g.steps.rule2, g.steps.rule3, g.steps.rule4]} />
       </Section>
 
       {/* JANELA (MODAL) */}

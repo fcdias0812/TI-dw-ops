@@ -8,6 +8,12 @@ logo, em `public/brand/`).
 
 Stack: React + Vite + TypeScript + Tailwind CSS 4. Comandos: `npm run dev`, `npm run build`, `npm run lint`.
 
+- **Backend / servidor: sempre em C# (.NET)**, por compatibilidade com o ambiente Microsoft da empresa.
+  Ainda não há servidor: os dados ficam no navegador (`src/data/`), e só essa camada muda quando ele vier.
+- Planilhas `.xlsx` são lidas no navegador por `src/lib/xlsx-map.ts` (zip aberto com `fflate`, XML com o
+  leitor do navegador). **Não usar** o pacote `xlsx` do npm (as versões publicadas lá têm falha de
+  segurança conhecida). Preencher a planilha no fim do lote fica para o servidor em C#.
+
 ## 1. Versionamento (obrigatório a cada modificação)
 
 Toda modificação entregue ao usuário gera **uma versão nova**, seguindo o

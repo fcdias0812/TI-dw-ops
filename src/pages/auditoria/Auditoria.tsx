@@ -46,13 +46,13 @@ export function Auditoria() {
       key: 'before',
       header: a.colBefore,
       kind: 'text',
-      render: (e) => <ChangeList side="before" items={describeChanges(e.changes, 'before', t)} />,
+      render: (e) => <ChangeList side="before" items={describeChanges(e.changes, 'before', t, formatDateTime)} />,
     },
     {
       key: 'after',
       header: a.colAfter,
       kind: 'text',
-      render: (e) => <ChangeList side="after" items={describeChanges(e.changes, 'after', t)} />,
+      render: (e) => <ChangeList side="after" items={describeChanges(e.changes, 'after', t, formatDateTime)} />,
     },
   ]
 

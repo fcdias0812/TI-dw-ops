@@ -3,15 +3,59 @@ import { createContext, useContext } from 'react'
 /** Categorias que já vêm com o sistema (nome traduzido em t.clientCategories.<id>). */
 export type BuiltinCategory = 'itad' | 'dmd' | 'destruicao'
 
+/** Coluna com título na aba de trabalho do modelo (a letra identifica a coluna). */
+export interface TemplateColumn {
+  key: string
+  title: string
+  /** Textos acima do título (ex.: "HDD INFORMATION", "HDD #1"). */
+  groups: string[]
+}
+
+/**
+ * Modelo de planilha da categoria (ex.: template do ITAD). O arquivo original
+ * fica guardado para, no fim do lote, ser preenchido e devolvido ao cliente.
+ */
+export interface CategoryTemplate {
+  fileName: string
+  fileSize: number
+  importedAt: string
+  /** Arquivo original em base64. */
+  data: string
+  /** Todas as abas, com quantas linhas e colunas têm conteúdo. */
+  sheets: { name: string; hidden: boolean; rows: number; columns: number }[]
+  /** Aba onde se trabalha e a linha dos títulos dela. */
+  workSheet: string
+  headerRow: number
+  columns: TemplateColumn[]
+}
+
+/** Pré-set: um conjunto de colunas usado numa etapa do lote (ex.: Recebimento). */
+export interface CategoryPreset {
+  id: string
+  name: string
+  /** Letras das colunas (TemplateColumn.key). */
+  columns: string[]
+}
+
 /**
  * Categoria de cliente. São sempre as que vêm com o sistema (não se cadastra,
- * desativa nem exclui); em Cadastros › Categorias de clientes só muda o nome.
+ * desativa nem exclui). Em Cadastros › Categorias de clientes muda o nome,
+ * importa o modelo da planilha e monta os pré-sets, na ordem das etapas do lote.
  */
 export interface ClientCategory {
   id: string
   /** Nome digitado. null = categoria que veio com o sistema (nome traduzido). */
   name: string | null
   builtin?: BuiltinCategory
+  template?: CategoryTemplate
+  /** Na ordem das etapas do lote. */
+  presets?: CategoryPreset[]
+}
+
+export interface CategoryInput {
+  name: string
+  template?: CategoryTemplate
+  presets: CategoryPreset[]
 }
 
 export interface Cliente {
@@ -22,7 +66,8 @@ export interface Cliente {
   createdAt: string
 }
 
-export type ClienteError = 'nameTaken' | 'notFound'
+/** storageFull = o navegador não tem mais espaço para guardar (ex.: planilha grande). */
+export type ClienteError = 'nameTaken' | 'notFound' | 'storageFull'
 
 export type ClienteResult<T = void> = { ok: true; value: T } | { ok: false; error: ClienteError }
 
@@ -37,8 +82,11 @@ export interface ClientesValue {
   setCategory: (id: string, categoryId: string) => ClienteResult
   setActive: (id: string, active: boolean) => ClienteResult
   remove: (id: string) => ClienteResult
-  /** Novo nome da categoria (nome igual ao traduzido volta a ser traduzido). */
-  renameCategory: (id: string, name: string) => ClienteResult
+  /**
+   * Salva nome, modelo da planilha e pré-sets da categoria de uma vez
+   * (nome igual ao traduzido volta a ser traduzido).
+   */
+  updateCategory: (id: string, input: CategoryInput) => ClienteResult
 }
 
 export const ClientesContext = createContext<ClientesValue | null>(null)

@@ -10,8 +10,8 @@ function fieldLabel(field: AuditField, t: Dictionary) {
   return t.audit.fields[field as keyof Dictionary['audit']['fields']]
 }
 
-/** Valor em poucas palavras, no idioma atual. */
-function valueLabel(value: AuditValue, t: Dictionary) {
+/** Valor em poucas palavras, no idioma atual (datas pelo formatDateTime do useI18n). */
+function valueLabel(value: AuditValue, t: Dictionary, formatDateTime: (d: Date) => string) {
   switch (value.t) {
     case 'text':
       return value.v
@@ -25,14 +25,33 @@ function valueLabel(value: AuditValue, t: Dictionary) {
       return t.access[value.v]
     case 'password':
       return value.v === 'old' ? t.audit.passwordOld : t.audit.passwordNew
+    case 'presets':
+      return value.v.length === 0
+        ? t.audit.noPresets
+        : value.v
+            .map((p, i) =>
+              fill(t.audit.presetItem, {
+                n: String(i + 1),
+                name: p.name,
+                columns: Array.isArray(p.columns) ? p.columns.join(', ') : String(p.columns),
+              }),
+            )
+            .join('; ')
+    case 'file':
+      return fill(t.audit.fileItem, { name: value.name, date: formatDateTime(new Date(value.at)) })
   }
 }
 
 /** Linhas "campo: valor" de um lado (antes ou depois). */
-export function describeChanges(changes: AuditChange[], side: 'before' | 'after', t: Dictionary): ChangeItem[] {
+export function describeChanges(
+  changes: AuditChange[],
+  side: 'before' | 'after',
+  t: Dictionary,
+  formatDateTime: (d: Date) => string,
+): ChangeItem[] {
   return changes.flatMap((c) => {
     const value = c[side]
-    return value ? [{ label: fieldLabel(c.field, t), value: valueLabel(value, t) }] : []
+    return value ? [{ label: fieldLabel(c.field, t), value: valueLabel(value, t, formatDateTime) }] : []
   })
 }
 

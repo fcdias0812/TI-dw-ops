@@ -33,7 +33,18 @@ export type AuditAction =
 export type AuditWhere = PageId | 'sessao'
 
 /** Campo que mudou: dado do usuário/cargo, ou a permissão de um módulo ("perm:<módulo>"). */
-export type AuditField = 'name' | 'login' | 'cargo' | 'category' | 'status' | 'password' | `perm:${PageId}`
+export type AuditField =
+  | 'name'
+  | 'login'
+  | 'cargo'
+  | 'category'
+  | 'status'
+  | 'password'
+  | 'template'
+  | 'workSheet'
+  | 'headerRow'
+  | 'presets'
+  | `perm:${PageId}`
 
 /** Valor guardado como estava na hora (a tela traduz). Senhas nunca são guardadas. */
 export type AuditValue =
@@ -43,6 +54,10 @@ export type AuditValue =
   | { t: 'active'; v: boolean }
   | { t: 'access'; v: Access }
   | { t: 'password'; v: 'old' | 'new' }
+  /** Pré-sets em ordem: nome e as letras das colunas (número = registro antigo, só a quantidade). */
+  | { t: 'presets'; v: { name: string; columns: string[] | number }[] }
+  /** Arquivo importado: nome e quando (mesmo nome reimportado continua dando para distinguir). */
+  | { t: 'file'; name: string; at: string }
 
 export interface AuditChange {
   field: AuditField
