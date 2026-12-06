@@ -16,7 +16,7 @@ export function DeleteClienteDialog({ cliente, onDone }: { cliente: Cliente; onD
   }
 
   return (
-    <DialogContent title={c.removeTitle} closeLabel={t.versions.close}>
+    <DialogContent size="confirm" title={c.removeTitle} closeLabel={t.versions.close}>
       <p className="text-sm text-muted">{fill(c.removeConfirm, { name: cliente.name })}</p>
       <DialogFooter>
         <DialogClose asChild>

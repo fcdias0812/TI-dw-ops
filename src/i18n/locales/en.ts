@@ -406,7 +406,7 @@ export const en: Dictionary = {
       rule1: 'Always has a title, a close (X) button in the corner, and closes with Esc or by clicking outside.',
       rule2: 'The screen behind is dimmed while the dialog is open.',
       rule3: 'Irreversible actions (delete) ask for confirmation in a dialog: red button on the right with “Cancel” next to it.',
-      rule4: 'Every dialog has the same width (up to 768 px; on phones, the full screen minus margins), with room for large settings. If the content is taller than the screen, it scrolls inside the dialog.',
+      rule4: 'Create, edit and settings dialogs use the large size (up to 768 px), with room for large settings; short confirmations (delete, reset password) use the small size (up to 512 px). On phones, both take the full screen minus margins, and taller content scrolls inside the dialog.',
       confirmTrigger: 'Open delete confirmation',
       confirmText: 'Delete this record? This cannot be undone.',
     },

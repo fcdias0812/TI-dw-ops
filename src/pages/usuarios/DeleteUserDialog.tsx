@@ -21,7 +21,7 @@ export function DeleteUserDialog({ user, onDone }: { user: User; onDone: () => v
   }
 
   return (
-    <DialogContent title={u.removeTitle} closeLabel={t.versions.close}>
+    <DialogContent size="confirm" title={u.removeTitle} closeLabel={t.versions.close}>
       {blocked ? (
         <Alert tone="danger">{u.removeBlocked}</Alert>
       ) : (

@@ -6,9 +6,10 @@ import { cn } from '../../lib/cn'
 /**
  * Janela (modal) padrão. Sempre tem título e botão X; fecha com Esc ou
  * clicando fora; o fundo escurece. Teclado e leitor de tela funcionam sozinhos.
- * Largura única para todas as janelas (até 768 px; no celular, a tela menos as
- * margens), com folga para configurações grandes; o que passar da altura rola
- * dentro da janela.
+ * Dois tamanhos (no celular, os dois ocupam a tela menos as margens; o que
+ * passar da altura rola dentro da janela):
+ *   default → até 768 px: cadastros, edições e configurações
+ *   confirm → até 512 px: confirmações curtas (excluir, redefinir senha)
  */
 export const Dialog = D.Root
 export const DialogTrigger = D.Trigger
@@ -20,10 +21,12 @@ interface DialogContentProps {
   /** Rótulo do botão X (leitores de tela). */
   closeLabel: string
   children: ReactNode
+  /** default = cadastro/edição (até 768 px); confirm = confirmação curta (até 512 px). */
+  size?: 'default' | 'confirm'
   className?: string
 }
 
-export function DialogContent({ title, description, closeLabel, children, className }: DialogContentProps) {
+export function DialogContent({ title, description, closeLabel, children, size = 'default', className }: DialogContentProps) {
   return (
     <D.Portal>
       <D.Overlay className="animate-fade fixed inset-0 z-50 bg-black/50" />
@@ -39,7 +42,8 @@ export function DialogContent({ title, description, closeLabel, children, classN
           }
         }}
         className={cn(
-          'animate-pop fixed top-1/2 left-1/2 z-50 flex max-h-[85vh] w-[calc(100vw-2rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col',
+          'animate-pop fixed top-1/2 left-1/2 z-50 flex max-h-[85vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col',
+          size === 'confirm' ? 'max-w-lg' : 'max-w-3xl',
           'rounded-2xl border border-border bg-surface text-ink shadow-pop focus:outline-none',
           className,
         )}

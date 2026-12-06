@@ -25,6 +25,20 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.10.2',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'As janelas de confirmação (excluir, redefinir senha) voltaram ao tamanho menor; cadastros e edições continuam grandes.',
+          en: 'Confirmation dialogs (delete, reset password) are back to the smaller size; create and edit dialogs stay large.',
+          'zh-TW': '確認視窗（刪除、重設密碼）恢復為較小尺寸；新增與編輯視窗維持大尺寸。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.10.1',
     date: '2026-12-06',
     changes: [

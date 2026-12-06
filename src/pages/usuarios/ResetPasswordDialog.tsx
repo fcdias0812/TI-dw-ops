@@ -27,7 +27,7 @@ export function ResetPasswordDialog({ user }: { user: User }) {
   }
 
   return (
-    <DialogContent title={u.resetTitle} closeLabel={t.versions.close}>
+    <DialogContent size="confirm" title={u.resetTitle} closeLabel={t.versions.close}>
       {password === null ? (
         <>
           <p className="text-sm text-muted">{fill(u.resetConfirm, { name: user.name })}</p>

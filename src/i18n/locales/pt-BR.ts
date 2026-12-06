@@ -408,7 +408,7 @@ export const ptBR = {
       rule1: 'Sempre tem título, botão de fechar (X) no canto e fecha com Esc ou clicando fora.',
       rule2: 'O fundo da tela escurece enquanto a janela está aberta.',
       rule3: 'Ação irreversível (excluir) pede confirmação numa janela: botão vermelho à direita e “Cancelar” ao lado.',
-      rule4: 'Toda janela tem a mesma largura (até 768 px; no celular, a tela toda menos as margens), com espaço para configurações grandes. Se o conteúdo passar da altura, rola dentro da janela.',
+      rule4: 'Cadastros, edições e configurações usam a janela grande (até 768 px), com espaço para configurações grandes; confirmações curtas (excluir, redefinir senha) usam a janela menor (até 512 px). No celular, as duas ocupam a tela menos as margens, e o que passar da altura rola dentro da janela.',
       confirmTrigger: 'Abrir confirmação de exclusão',
       confirmText: 'Excluir este registro? Esta ação não pode ser desfeita.',
     },

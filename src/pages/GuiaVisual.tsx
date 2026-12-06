@@ -503,7 +503,7 @@ export function GuiaVisual() {
               {g.dialog.confirmTrigger}
             </Button>
           </DialogTrigger>
-          <DialogContent title={t.users.removeTitle} closeLabel={t.versions.close}>
+          <DialogContent size="confirm" title={t.users.removeTitle} closeLabel={t.versions.close}>
             <p className="text-sm text-muted">{g.dialog.confirmText}</p>
             <DialogFooter>
               <DialogClose asChild>
