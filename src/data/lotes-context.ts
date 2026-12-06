@@ -9,6 +9,7 @@ import {
   validationRequired,
   type ProcessingStage,
 } from '../config/processing'
+import { SSD_QUESTION } from '../config/devices'
 import type { DocFormat, DocRead, SanitizationTool } from '../lib/sanitization-docs'
 import type { Answers } from './devices-context'
 
@@ -75,9 +76,9 @@ export type DocKind = 'sanitization' | 'validation'
 /**
  * Por que o documento ficou "para conferir" (sem equipamento): o serial não é
  * de nenhum equipamento do lote, o equipamento já tinha os 2, o serial não foi
- * achado, achou mais de um, ou o equipamento foi excluído.
+ * achado, achou mais de um, o equipamento foi excluído ou não tem SSD.
  */
-export type DocPending = 'notInLot' | 'full' | 'noSerial' | 'ambiguous' | 'removedDevice'
+export type DocPending = 'notInLot' | 'full' | 'noSerial' | 'ambiguous' | 'removedDevice' | 'noSsd'
 
 /** Documento enviado no lote. O arquivo fica guardado à parte (document-store), com o mesmo id. */
 export interface LoteDocument {
@@ -278,9 +279,12 @@ export function currentStage(lote: Lote): ProcessingStage {
   return list[list.length - 1].stage
 }
 
-/** Como estão os documentos do lote: quantos equipamentos já têm os 2 e quanto falta de validação. */
+/** O equipamento tem SSD (resposta Não em "Tem SSD?" = sem; sem resposta = tem). Sem SSD não entra na sanitização. */
+export const hasSsd = (e: Equipamento) => e.checks[SSD_QUESTION] !== false
+
+/** Como estão os documentos do lote: quantos equipamentos (com SSD) já têm os 2 e quanto falta de validação. */
 export function sanitizationStatus(lote: Lote) {
-  const devices = lote.equipamentos ?? []
+  const devices = (lote.equipamentos ?? []).filter(hasSsd)
   const docs = lote.documents ?? []
   const ids = new Set(devices.map((e) => e.id))
   const count = new Map<string, number>()

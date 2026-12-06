@@ -9,7 +9,7 @@ import { Select } from '../../components/ui/Select'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { Table, type Column } from '../../components/ui/Table'
 import { DOCS_PER_DEVICE } from '../../config/processing'
-import { sanitizationStatus, useLotes, type Equipamento, type Lote, type LoteDocument } from '../../data/lotes-context'
+import { hasSsd, sanitizationStatus, useLotes, type Equipamento, type Lote, type LoteDocument } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
 import { normSerial } from '../../lib/sanitization-docs'
@@ -139,10 +139,12 @@ export function SanitizacaoDocs({ lote, editable }: SanitizacaoDocsProps) {
                   {fill(d.validationNeeded, { count: formatNumber(status.validationNeeded), total: formatNumber(status.total) })}
                 </p>
               </div>
-              {editable && (
+              {editable && status.validationNeeded > 0 && (
                 <DocImport loteId={lote.id} kind="validation" label={d.validationLabel} hint={d.validationHint} />
               )}
-              <Table columns={validationColumns} rows={validations} rowKey={(x) => x.id} empty={d.validationEmpty} />
+              {(status.validationNeeded > 0 || validations.length > 0) && (
+                <Table columns={validationColumns} rows={validations} rowKey={(x) => x.id} empty={d.validationEmpty} />
+              )}
               {status.ready && <Alert tone="success">{d.ready}</Alert>}
             </>
           )}
@@ -163,7 +165,7 @@ function AssignDialog({ lote, doc, onDone }: { lote: Lote; doc: LoteDocument; on
   const d = t.docs
   const count = sanitizationStatus(lote).count
   // só equipamentos que ainda não têm os 2 documentos
-  const options = (lote.equipamentos ?? []).filter((e) => (count.get(e.id) ?? 0) < DOCS_PER_DEVICE)
+  const options = (lote.equipamentos ?? []).filter((e) => hasSsd(e) && (count.get(e.id) ?? 0) < DOCS_PER_DEVICE)
   const [chosen, setChosen] = useState(options[0]?.id ?? '')
   const [error, setError] = useState(false)
   const device = options.find((e) => e.id === chosen)

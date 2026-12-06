@@ -8,6 +8,12 @@ import type { Tone } from '../components/ui/StatusBadge'
  */
 
 /** Informações de texto, na ordem em que aparecem. */
+/**
+ * Pergunta "Tem SSD?" (componente). Equipamento com resposta Não não entra na
+ * conta dos documentos de sanitização: não tem disco para apagar.
+ */
+export const SSD_QUESTION = 'temSsd'
+
 export const DEVICE_FIELDS = ['oQueE', 'imei', 'serial', 'patrimonio', 'marca', 'modelo'] as const
 export type DeviceField = (typeof DEVICE_FIELDS)[number]
 

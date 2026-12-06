@@ -6,8 +6,11 @@ import type { Language } from '../i18n/context'
  * DISPOSITIVOS — o que se recebe e o que se pede na conferência.
  * Cadastrado em Cadastros › Dispositivos: categorias (Notebook, Monitor…),
  * as informações de texto de cada uma e as perguntas de Sim ou Não.
- * Pergunta marcada como bloqueio (BIOS, iCloud, Autopilot, MDM) aparece na
+ * Pergunta marcada como bloqueio (BIOS, iCloud, Autopilot) aparece na
  * coluna Bloqueios da lista de equipamentos quando a resposta é Sim.
+ * Pergunta marcada como componente (SSD, RAM) fica na parte Componentes da
+ * conferência, começa em Sim e, com Não, aparece como "Sem …" na coluna
+ * Componentes.
  */
 
 /** Nome digitado nos 3 idiomas: português obrigatório; vazio nos outros = aparece o português. */
@@ -22,6 +25,8 @@ export interface DeviceQuestion {
   dependsOn?: { questionId: string; when: boolean }
   /** Nome curto do bloqueio (ex.: "BIOS"). Presente = resposta Sim é um bloqueio. */
   block?: LocalizedName
+  /** Nome do componente (ex.: "SSD"). Presente = pergunta da parte Componentes; resposta Não = "Sem SSD". */
+  component?: LocalizedName
 }
 
 export interface DeviceType {
@@ -48,6 +53,7 @@ export interface DeviceQuestionInput {
   text: LocalizedName
   dependsOn?: { questionId: string; when: boolean }
   block?: LocalizedName
+  component?: LocalizedName
 }
 
 /**
@@ -128,6 +134,10 @@ export const usesImei = (types: DeviceType[], typeId: string) => !!types.find((t
 
 /** Bloqueios do equipamento: perguntas marcadas como bloqueio respondidas com Sim. */
 export const blocksOf = (questions: DeviceQuestion[], answers: Answers) => questions.filter((q) => q.block && answers[q.id] === true)
+
+/** Componentes que faltam no equipamento: perguntas de componente respondidas com Não (sem resposta = tem). */
+export const missingComponentsOf = (questions: DeviceQuestion[], answers: Answers) =>
+  questions.filter((q) => q.component && answers[q.id] === false)
 
 /** A pergunta `id` passaria a depender dela mesma com essa condição? */
 export function makesCycle(questions: DeviceQuestion[], id: string, dependsOn: string | undefined) {

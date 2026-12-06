@@ -86,6 +86,12 @@ export function Perguntas({ editable }: { editable: boolean }) {
       render: (x) => (x.block ? <StatusBadge tone="warning" label={nameIn(x.block, lang)} /> : <span className="text-subtle">—</span>),
     },
     {
+      key: 'component',
+      header: p.colComponent,
+      kind: 'text',
+      render: (x) => (x.component ? nameIn(x.component, lang) : <span className="text-subtle">—</span>),
+    },
+    {
       key: 'usedIn',
       header: p.colUsedIn,
       kind: 'text',

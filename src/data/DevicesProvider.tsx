@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useI18n } from '../i18n/context'
 import { usePersistentState } from '../lib/use-persistent-state'
 import { useAudit, type AuditChange, type AuditValue } from './audit-context'
@@ -13,7 +13,7 @@ import {
   type DevicesValue,
   type LocalizedName,
 } from './devices-context'
-import { SEED_QUESTIONS, SEED_TYPES } from './seed-devices'
+import { SEED_QUESTIONS, SEED_TYPES, upgradeStoredDevices } from './seed-devices'
 
 const plain = (s: string) =>
   s
@@ -44,6 +44,8 @@ const names = (v: LocalizedName): AuditValue => ({ t: 'names', v })
 export function DevicesProvider({ children }: { children: ReactNode }) {
   const { lang } = useI18n()
   const { record } = useAudit()
+  // antes de ler: leva o que está gravado para o padrão atual (uma vez)
+  useState(upgradeStoredDevices)
   const [types, setTypes] = usePersistentState<DeviceType[]>('dwops.deviceTypes', SEED_TYPES)
   const [questions, setQuestions] = usePersistentState<DeviceQuestion[]>('dwops.deviceQuestions', SEED_QUESTIONS)
 
@@ -65,6 +67,7 @@ export function DevicesProvider({ children }: { children: ReactNode }) {
     function validQuestion(input: DeviceQuestionInput, exceptId?: string) {
       if (!input.text['pt-BR'].trim()) return 'invalid' as const
       if (input.block && !input.block['pt-BR'].trim()) return 'invalid' as const
+      if (input.component && (!input.component['pt-BR'].trim() || input.block)) return 'invalid' as const
       if (questionTaken(input.text['pt-BR'], exceptId)) return 'nameTaken' as const
       if (input.dependsOn && !findQuestion(input.dependsOn.questionId)) return 'invalid' as const
       if (exceptId && makesCycle(questions, exceptId, input.dependsOn?.questionId)) return 'cycle' as const
@@ -75,6 +78,7 @@ export function DevicesProvider({ children }: { children: ReactNode }) {
       text: cleanName(input.text),
       ...(input.dependsOn ? { dependsOn: { ...input.dependsOn } } : {}),
       ...(input.block ? { block: cleanName(input.block) } : {}),
+      ...(input.component ? { component: cleanName(input.component) } : {}),
     })
 
     return {
@@ -182,6 +186,7 @@ export function DevicesProvider({ children }: { children: ReactNode }) {
         const dep = dependsValue(question.dependsOn)
         if (dep) changes.push({ field: 'dependsOn', after: dep })
         if (question.block) changes.push({ field: 'block', after: names(question.block) })
+        if (question.component) changes.push({ field: 'component', after: names(question.component) })
         record({ where: 'dispositivos', action: 'questionCreate', target: question.text['pt-BR'], changes })
         return { ok: true, value: question }
       },
@@ -205,6 +210,13 @@ export function DevicesProvider({ children }: { children: ReactNode }) {
             field: 'block',
             before: current.block ? names(current.block) : undefined,
             after: next.block ? names(next.block) : undefined,
+          })
+        }
+        if (!sameName(current.component, next.component)) {
+          changes.push({
+            field: 'component',
+            before: current.component ? names(current.component) : undefined,
+            after: next.component ? names(next.component) : undefined,
           })
         }
         if (changes.length === 0) return { ok: true, value: undefined }
@@ -241,6 +253,7 @@ export function DevicesProvider({ children }: { children: ReactNode }) {
         if (usedBy.length > 0) setTypes((prev) => prev.map((t) => ({ ...t, questions: t.questions.filter((q) => q !== id) })))
         const changes: AuditChange[] = [{ field: 'questionText', before: names(current.text) }]
         if (current.block) changes.push({ field: 'block', before: names(current.block) })
+        if (current.component) changes.push({ field: 'component', before: names(current.component) })
         if (usedBy.length > 0) changes.push({ field: 'deviceCategory', before: { t: 'namesList', v: usedBy.map((t) => t.name) } })
         record({ where: 'dispositivos', action: 'questionDelete', target: current.text['pt-BR'], changes })
         return { ok: true, value: undefined }

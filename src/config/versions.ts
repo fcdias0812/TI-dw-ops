@@ -25,6 +25,60 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.23.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Componentes na conferência: abaixo das verificações, a parte “Componentes” pergunta se o equipamento tem SSD e se tem memória RAM (começam em Sim). A lista de equipamentos ganha a coluna Componentes, com “Sem SSD” e “Sem RAM”, e o filtro dela.',
+          en: 'Components in the check-in: below the checks, the “Components” part asks whether the device has an SSD and RAM (they start as Yes). The device list gets the Components column, with “No SSD” and “No RAM”, and its filter.',
+          'zh-TW': '點收新增零件：在檢查項目下方的「零件」區塊詢問設備是否有 SSD 與記憶體（RAM），預設為「是」。設備清單新增「零件」欄，顯示「無 SSD」、「無 RAM」，並可篩選。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Equipamento sem SSD não entra na conta dos documentos de sanitização nem da validação (aparece “Não se aplica”); documento com o serial dele vai para conferir.',
+          en: 'A device without SSD does not count for the sanitization documents or the validation (it shows “Not applicable”); a document with its serial goes to review.',
+          'zh-TW': '沒有 SSD 的設備不計入資料抹除文件與驗證（顯示「不適用」）；帶有其序號的文件會放入待確認。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Equipamento que não liga mostra só “Liga?” e os componentes. Se o serial da BIOS não confere com a tampa traseira, aparece a pergunta se a etiqueta com o serial correto foi colada na tampa.',
+          en: 'A device that does not power on only shows “Powers on?” and the components. If the BIOS serial does not match the back cover, a question asks whether a label with the correct serial was stuck on the cover.',
+          'zh-TW': '無法開機的設備只顯示「可以開機？」與零件。若 BIOS 序號與背蓋不符，會詢問是否已在背蓋貼上正確序號的標籤。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'MDM saiu das categorias de dispositivo (não é verificado por enquanto); a pergunta continua em Cadastros › Dispositivos para voltar quando precisar. Os cadastros já gravados são atualizados sozinhos.',
+          en: 'MDM was removed from the device categories (not checked for now); the question stays in Master data › Devices to come back when needed. Saved records are updated automatically.',
+          'zh-TW': 'MDM 已從設備類別中移除（目前不檢查）；問題仍保留在基本資料 › 設備中，需要時可再加回。已儲存的資料會自動更新。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Cadastro de perguntas: nova opção “É um componente do equipamento”, com o nome do componente.',
+          en: 'Question form: new option “It is a device component”, with the component name.',
+          'zh-TW': '問題設定：新增「這是設備的零件」選項與零件名稱。',
+        },
+      },
+      {
+        type: 'correcao',
+        text: {
+          'pt-BR': 'Ao importar arquivos (ex.: a validação), a página não sobe mais deixando uma faixa vazia embaixo do sistema.',
+          en: 'When importing files (e.g. the validation), the page no longer shifts up leaving an empty strip below the system.',
+          'zh-TW': '匯入檔案時（例如驗證），頁面不再上移而在系統下方留下空白。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.22.0',
     date: '2026-12-06',
     changes: [

@@ -51,7 +51,9 @@ export function FileDrop({ label, hint, accept, onFile, onFiles, busy, error, di
           if (!off) send(e.dataTransfer.files)
         }}
         className={cn(
-          'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors',
+          // relative: o campo de arquivo escondido fica dentro da área; sem isso, ao receber o foco
+          // o navegador rolava a página inteira para achá-lo (faixa vazia embaixo do sistema)
+          'relative flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-6 text-center transition-colors',
           'has-[:focus-visible]:border-primary has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary-soft',
           over ? 'border-primary bg-primary-soft' : error ? 'border-danger' : 'border-border-strong hover:bg-canvas',
           off && 'cursor-not-allowed opacity-60 hover:bg-transparent',

@@ -28,6 +28,8 @@ export function PerguntaFormDialog({ pergunta, onDone }: PerguntaFormDialogProps
   const [when, setWhen] = useState<'yes' | 'no'>(pergunta?.dependsOn?.when === true ? 'yes' : 'no')
   const [isBlock, setIsBlock] = useState(!!pergunta?.block)
   const [block, setBlock] = useState<LocalizedName>(pergunta?.block ?? { 'pt-BR': '' })
+  const [isComponent, setIsComponent] = useState(!!pergunta?.component)
+  const [component, setComponent] = useState<LocalizedName>(pergunta?.component ?? { 'pt-BR': '' })
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<DevicesError | null>(null)
 
@@ -40,11 +42,12 @@ export function PerguntaFormDialog({ pergunta, onDone }: PerguntaFormDialogProps
     e.preventDefault()
     setSubmitted(true)
     setError(null)
-    if (!text['pt-BR'].trim() || (isBlock && !block['pt-BR'].trim())) return
+    if (!text['pt-BR'].trim() || (isBlock && !block['pt-BR'].trim()) || (isComponent && !component['pt-BR'].trim())) return
     const input = {
       text,
       dependsOn: parent === ALWAYS ? undefined : { questionId: parent, when: when === 'yes' },
       block: isBlock ? block : undefined,
+      component: isComponent ? component : undefined,
     }
     const result = pergunta ? updateQuestion(pergunta.id, input) : createQuestion(input)
     if (!result.ok) {
@@ -110,7 +113,15 @@ export function PerguntaFormDialog({ pergunta, onDone }: PerguntaFormDialogProps
 
         <div className="flex flex-col gap-3 border-t border-border pt-3">
           <div>
-            <YesNoSwitch label={p.isBlock} checked={isBlock} onChange={setIsBlock} />
+            <YesNoSwitch
+              label={p.isBlock}
+              checked={isBlock}
+              onChange={(on) => {
+                setIsBlock(on)
+                // bloqueio e componente não andam juntos
+                if (on) setIsComponent(false)
+              }}
+            />
             <p className="text-xs text-subtle">{p.isBlockHint}</p>
           </div>
           {isBlock && (
@@ -120,6 +131,29 @@ export function PerguntaFormDialog({ pergunta, onDone }: PerguntaFormDialogProps
               onChange={setBlock}
               required
               error={submitted && !block['pt-BR'].trim() ? p.required : undefined}
+            />
+          )}
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-border pt-3">
+          <div>
+            <YesNoSwitch
+              label={p.isComponent}
+              checked={isComponent}
+              onChange={(on) => {
+                setIsComponent(on)
+                if (on) setIsBlock(false)
+              }}
+            />
+            <p className="text-xs text-subtle">{p.isComponentHint}</p>
+          </div>
+          {isComponent && (
+            <LocalizedFields
+              label={p.componentName}
+              value={component}
+              onChange={setComponent}
+              required
+              error={submitted && !component['pt-BR'].trim() ? p.required : undefined}
             />
           )}
         </div>

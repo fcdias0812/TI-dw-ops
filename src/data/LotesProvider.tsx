@@ -24,6 +24,7 @@ import {
   currentResponsible,
   loteRoute,
   lockedStages,
+  hasSsd,
   sanitizationStatus,
   stagePeriods,
   type DocImportSummary,
@@ -429,8 +430,26 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         delete updated.sheetType
         if (flag) updated.flag = flag
         if (row) updated.sheetType = row.type
+        // passou a não ter SSD: os documentos de sanitização dele voltam para conferir
+        const lostSsd = hasSsd(current) && !hasSsd(updated)
         const next = lotes.map((l) =>
-          l.id === loteId ? { ...l, equipamentos: (l.equipamentos ?? []).map((e) => (e.id === equipamentoId ? updated : e)) } : l,
+          l.id === loteId
+            ? {
+                ...l,
+                equipamentos: (l.equipamentos ?? []).map((e) => (e.id === equipamentoId ? updated : e)),
+                ...(lostSsd && l.documents
+                  ? {
+                      documents: l.documents.map((d): LoteDocument => {
+                        if (d.equipamentoId !== equipamentoId || d.kind !== 'sanitization') return d
+                        const moved: LoteDocument = { ...d, pending: 'noSsd' }
+                        delete moved.equipamentoId
+                        delete moved.otherHost
+                        return moved
+                      }),
+                    }
+                  : {}),
+              }
+            : l,
         )
         if (!fitsStorage(next)) return { ok: false, error: 'storageFull' }
         setLotes(next)
@@ -481,6 +500,8 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         const devices = lote.equipamentos ?? []
         const target = equipamentoId ? devices.find((e) => e.id === equipamentoId) : undefined
         if (equipamentoId && !target) return { ok: false, error: 'notFound' }
+        // equipamento sem SSD não tem documentos de sanitização
+        if (target && !hasSsd(target)) return { ok: false, error: 'invalidDevice' }
         const status = sanitizationStatus(lote)
         if (kind === 'validation' && !status.docsDone) return { ok: false, error: 'locked' }
 
@@ -523,6 +544,11 @@ export function LotesProvider({ children }: { children: ReactNode }) {
               owner = found[0]
               serial = owner.info.serial
             } else pending = found.length > 1 ? 'ambiguous' : 'noSerial'
+          }
+          // serial de um equipamento sem SSD: ele pode ter recebido o SSD de outro, então vai para conferir
+          if (owner && !hasSsd(owner)) {
+            owner = undefined
+            pending = 'noSsd'
           }
 
           if (kind === 'validation') {
@@ -589,6 +615,7 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         const doc = lote?.documents?.find((d) => d.id === docId)
         const device = lote?.equipamentos?.find((e) => e.id === equipamentoId)
         if (!lote || !doc || !device || doc.equipamentoId) return { ok: false, error: 'notFound' }
+        if (!hasSsd(device)) return { ok: false, error: 'invalidDevice' }
         if ((sanitizationStatus(lote).count.get(equipamentoId) ?? 0) >= DOCS_PER_DEVICE) return { ok: false, error: 'deviceFull' }
         // serial lido diferente do equipamento: SSD sanitizado em outro equipamento
         const otherHost = !!doc.serial && normSerial(doc.serial) !== normSerial(device.info.serial)

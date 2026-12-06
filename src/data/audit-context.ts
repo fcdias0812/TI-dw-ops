@@ -99,6 +99,8 @@ export type AuditField =
   | 'questions'
   | 'dependsOn'
   | 'block'
+  /** Componente da pergunta (ex.: SSD). */
+  | 'component'
   | 'position'
   | 'globalTarget'
   | 'workDays'

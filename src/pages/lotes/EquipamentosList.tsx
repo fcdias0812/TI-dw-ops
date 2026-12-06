@@ -11,8 +11,8 @@ import { Tooltip } from '../../components/ui/Tooltip'
 import { DEVICE_FLAGS, FLAG_TONE, type DeviceFlag } from '../../config/devices'
 import { DOCS_PER_DEVICE } from '../../config/processing'
 import { normCode } from '../../data/device-lookup'
-import { blocksOf, nameIn, useDevices } from '../../data/devices-context'
-import type { Equipamento } from '../../data/lotes-context'
+import { blocksOf, missingComponentsOf, nameIn, useDevices } from '../../data/devices-context'
+import { hasSsd, type Equipamento } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
 import { pageOf, sortRows, type PageSize, type SortState } from '../../lib/list'
@@ -24,9 +24,20 @@ const EMPTY = '__empty__'
 /** Filtro de bloqueios: equipamento sem nenhum. */
 const NO_BLOCK = '__noBlock__'
 
-type FilterKey = 'category' | 'marca' | 'modelo' | 'flag' | 'block' | 'user'
+/** Filtro de componentes: equipamento sem nenhum faltando. */
+const NO_MISSING = '__noMissing__'
 
-const NO_FILTERS: Record<FilterKey, string> = { category: ALL, marca: ALL, modelo: ALL, flag: ALL, block: ALL, user: ALL }
+type FilterKey = 'category' | 'marca' | 'modelo' | 'flag' | 'block' | 'component' | 'user'
+
+const NO_FILTERS: Record<FilterKey, string> = {
+  category: ALL,
+  marca: ALL,
+  modelo: ALL,
+  flag: ALL,
+  block: ALL,
+  component: ALL,
+  user: ALL,
+}
 
 interface EquipamentosListProps {
   equipamentos: Equipamento[]
@@ -51,6 +62,9 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
   // bloqueios: perguntas marcadas como bloqueio respondidas com Sim (BIOS, iCloud, MDM…)
   const blocks = (e: Equipamento) => blocksOf(questions, e.checks)
   const blockLabel = (id: string) => nameIn(questions.find((q) => q.id === id)?.block, lang) || id
+  // componentes que faltam: perguntas de componente respondidas com Não (SSD, RAM…)
+  const missing = (e: Equipamento) => missingComponentsOf(questions, e.checks)
+  const missingLabel = (id: string) => fill(l.missingComponent, { name: nameIn(questions.find((q) => q.id === id)?.component, lang) || id })
 
   const [query, setQuery] = useState('')
   const [filters, setFilters] = useState(NO_FILTERS)
@@ -70,6 +84,10 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
       blocks(e)
         .map((q) => q.id)
         .join(' '),
+    component: (e) =>
+      missing(e)
+        .map((q) => q.id)
+        .join(' '),
     user: (e) => e.userName,
   }
   const labelOf: Record<FilterKey, (v: string) => string> = {
@@ -78,6 +96,7 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
     modelo: (v) => v,
     flag: (v) => d.flags[v as DeviceFlag] ?? v,
     block: blockLabel,
+    component: missingLabel,
     user: (v) => v,
   }
 
@@ -85,6 +104,10 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
     if (key === 'block') {
       const ids = blocks(e).map((q) => q.id)
       return want === NO_BLOCK ? ids.length === 0 : ids.includes(want)
+    }
+    if (key === 'component') {
+      const ids = missing(e).map((q) => q.id)
+      return want === NO_MISSING ? ids.length === 0 : ids.includes(want)
     }
     const v = valueOf[key](e)
     return want === EMPTY ? v === '' : v === want
@@ -96,6 +119,11 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
       const used = new Set(equipamentos.flatMap((e) => blocks(e).map((q) => q.id)))
       const list = questions.filter((q) => used.has(q.id)).map((q) => ({ value: q.id, label: blockLabel(q.id) }))
       return equipamentos.some((e) => blocks(e).length === 0) ? [...list, { value: NO_BLOCK, label: l.noBlocks }] : list
+    }
+    if (key === 'component') {
+      const used = new Set(equipamentos.flatMap((e) => missing(e).map((q) => q.id)))
+      const list = questions.filter((q) => used.has(q.id)).map((q) => ({ value: q.id, label: missingLabel(q.id) }))
+      return equipamentos.some((e) => missing(e).length === 0) ? [...list, { value: NO_MISSING, label: l.noMissingComponents }] : list
     }
     const values = Array.from(new Set(equipamentos.map(valueOf[key])))
     const list = values
@@ -182,11 +210,34 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
           .map((q) => blockLabel(q.id))
           .join(', '),
     },
+    {
+      key: 'component',
+      header: l.colComponents,
+      kind: 'status',
+      render: (e) => {
+        const list = missing(e)
+        return list.length === 0 ? (
+          <span className="text-subtle">—</span>
+        ) : (
+          <span className="flex flex-wrap gap-1">
+            {list.map((q) => (
+              <StatusBadge key={q.id} tone="warning" label={missingLabel(q.id)} />
+            ))}
+          </span>
+        )
+      },
+      sortValue: (e) =>
+        missing(e)
+          .map((q) => missingLabel(q.id))
+          .join(', '),
+    },
     !!docs && {
       key: 'docs',
       header: t.docs.colDocs,
       kind: 'status',
       render: (e) => {
+        // sem SSD não tem o que apagar
+        if (!hasSsd(e)) return <StatusBadge tone="neutral" label={t.docs.notApplicable} />
         const n = docs.count.get(e.id) ?? 0
         return (
           <span className="flex flex-wrap gap-1">
@@ -198,7 +249,7 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
           </span>
         )
       },
-      sortValue: (e) => (docs.count.get(e.id) ?? 0) * 2 + (docs.validatedIds.has(e.id) ? 1 : 0),
+      sortValue: (e) => (hasSsd(e) ? (docs.count.get(e.id) ?? 0) * 2 + (docs.validatedIds.has(e.id) ? 1 : 0) : -1),
     },
     {
       key: 'createdAt',
@@ -238,7 +289,7 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
                 {t.docs.docsMenu}
               </MenuItem>
             )}
-            {onDocs && canSendDocs && (
+            {onDocs && canSendDocs && hasSsd(e) && (
               <MenuItem icon={<HardDrive aria-hidden />} onSelect={() => onDocs(e, true)}>
                 {t.docs.otherMenu}
               </MenuItem>
@@ -289,6 +340,7 @@ export function EquipamentosList({ equipamentos, onOpen, onRemove, docs, onDocs,
     modelo: d.fields.modelo,
     flag: l.colSituation,
     block: l.colBlocks,
+    component: l.colComponents,
     user: l.colCheckedBy,
   }
 

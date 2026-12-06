@@ -75,7 +75,11 @@ export function EquipamentoDialog({ lote, scan, equipamento, onSaved, onClose }:
   const [info, setInfo] = useState<Info>(() =>
     equipamento ? { ...equipamento.info } : initialInfo(scan!, types.find((x) => x.id === scan!.category)?.fields ?? []),
   )
-  const [checks, setChecks] = useState<Answers>(() => ({ ...(equipamento?.checks ?? {}) }))
+  // componentes começam em Sim (o comum é ter SSD e RAM); equipamento antigo sem a resposta também
+  const [checks, setChecks] = useState<Answers>(() => ({
+    ...Object.fromEntries(questions.filter((q) => q.component).map((q) => [q.id, true])),
+    ...(equipamento?.checks ?? {}),
+  }))
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<LoteError | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
@@ -117,7 +121,22 @@ export function EquipamentoDialog({ lote, scan, equipamento, onSaved, onClose }:
     <Alert tone="warning">{equipamento ? l.deviceNotInList : l.deviceNotFound}</Alert>
   )
 
-  const checkList = visibleQuestions(types, questions, category, checks)
+  // verificações e, separados embaixo, os componentes
+  const visible = visibleQuestions(types, questions, category, checks)
+  const checkList = visible.filter((q) => !q.component)
+  const componentList = visible.filter((q) => q.component)
+  const switches = (list: typeof visible) => (
+    <div className="flex flex-col divide-y divide-border">
+      {list.map((q) => (
+        <YesNoSwitch
+          key={q.id}
+          label={nameIn(q.text, lang)}
+          checked={checks[q.id] === true}
+          onChange={(on) => setChecks((prev) => ({ ...prev, [q.id]: on }))}
+        />
+      ))}
+    </div>
+  )
   // equipamento novo: o tempo está contando, então fechar pede confirmação
   const guarded = !equipamento
 
@@ -185,16 +204,17 @@ export function EquipamentoDialog({ lote, scan, equipamento, onSaved, onClose }:
             <p className="mb-1 text-sm font-semibold text-ink" aria-hidden>
               {l.checksTitle}
             </p>
-            <div className="flex flex-col divide-y divide-border">
-              {checkList.map((q) => (
-                <YesNoSwitch
-                  key={q.id}
-                  label={nameIn(q.text, lang)}
-                  checked={checks[q.id] === true}
-                  onChange={(on) => setChecks((prev) => ({ ...prev, [q.id]: on }))}
-                />
-              ))}
-            </div>
+            {switches(checkList)}
+          </fieldset>
+        )}
+
+        {componentList.length > 0 && (
+          <fieldset className="flex flex-col border-t border-border pt-3">
+            <legend className="sr-only">{l.componentsTitle}</legend>
+            <p className="mb-1 text-sm font-semibold text-ink" aria-hidden>
+              {l.componentsTitle}
+            </p>
+            {switches(componentList)}
           </fieldset>
         )}
 

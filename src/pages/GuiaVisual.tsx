@@ -212,7 +212,7 @@ export function GuiaVisual() {
   const [sampleRange, setSampleRange] = useState({ from: '', to: '' })
   const [samplePage, setSamplePage] = useState(1)
   const [samplePageSize, setSamplePageSize] = useState<PageSize>(10)
-  const [sampleYesNo, setSampleYesNo] = useState({ q1: true, q2: false, q3: false })
+  const [sampleYesNo, setSampleYesNo] = useState({ q1: true, q2: false, q3: false, q4: true })
   const [sampleModel, setSampleModel] = useState('latitude 5420')
   const [sampleName, setSampleName] = useState<LocalizedName>({ 'pt-BR': 'Notebook', en: 'Laptop', 'zh-TW': '' })
   const [sampleDuration, setSampleDuration] = useState({ value: '4', unit: 'hours' as 'hours' | 'days' })
@@ -642,12 +642,18 @@ export function GuiaVisual() {
       <Section title={g.yesNo.title} description={g.yesNo.description}>
         <div className="flex max-w-md flex-col divide-y divide-border">
           <YesNoSwitch label={g.yesNo.q1} checked={sampleYesNo.q1} onChange={(on) => setSampleYesNo((p) => ({ ...p, q1: on }))} />
-          <YesNoSwitch label={g.yesNo.q2} checked={sampleYesNo.q2} onChange={(on) => setSampleYesNo((p) => ({ ...p, q2: on }))} />
-          {!sampleYesNo.q2 && (
+          {sampleYesNo.q1 && (
+            <YesNoSwitch label={g.yesNo.q2} checked={sampleYesNo.q2} onChange={(on) => setSampleYesNo((p) => ({ ...p, q2: on }))} />
+          )}
+          {sampleYesNo.q1 && !sampleYesNo.q2 && (
             <YesNoSwitch label={g.yesNo.q3} checked={sampleYesNo.q3} onChange={(on) => setSampleYesNo((p) => ({ ...p, q3: on }))} />
           )}
         </div>
-        <Rules items={[g.yesNo.rule1, g.yesNo.rule2, g.yesNo.rule3]} />
+        <div className="mt-3 max-w-md border-t border-border pt-3">
+          <p className="mb-1 text-sm font-semibold text-ink">{t.lotes.componentsTitle}</p>
+          <YesNoSwitch label={g.yesNo.q4} checked={sampleYesNo.q4} onChange={(on) => setSampleYesNo((p) => ({ ...p, q4: on }))} />
+        </div>
+        <Rules items={[g.yesNo.rule1, g.yesNo.rule2, g.yesNo.rule3, g.yesNo.rule4]} />
       </Section>
 
       {/* SITUAÇÃO DO EQUIPAMENTO */}
@@ -662,7 +668,13 @@ export function GuiaVisual() {
           <StatusBadge tone="warning" label={g.flags.blocksSample} />
           <StatusBadge tone="warning" label={g.flags.blocksSample2} />
         </div>
-        <Rules items={[g.flags.rule1, g.flags.rule2, g.flags.rule3, g.flags.rule4]} />
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium text-ink">{t.lotes.colComponents}:</span>
+          <StatusBadge tone="warning" label={g.flags.missingSample} />
+          <span className="text-sm font-medium text-ink">{t.docs.colDocs}:</span>
+          <StatusBadge tone="neutral" label={t.docs.notApplicable} />
+        </div>
+        <Rules items={[g.flags.rule1, g.flags.rule2, g.flags.rule3, g.flags.rule4, g.flags.rule5]} />
       </Section>
 
       {/* SLA */}
