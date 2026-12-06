@@ -1,5 +1,6 @@
 import {
   Download,
+  Eye,
   KeyRound,
   MoreHorizontal,
   Pencil,
@@ -31,6 +32,7 @@ import { Logo } from '../components/ui/Logo'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../components/ui/Menu'
 import { SearchInput } from '../components/ui/SearchInput'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
+import { Select } from '../components/ui/Select'
 import { StatCard } from '../components/ui/StatCard'
 import { StatusBadge, type Tone } from '../components/ui/StatusBadge'
 import { Table, type Column } from '../components/ui/Table'
@@ -367,6 +369,7 @@ export function GuiaVisual() {
           <Field label={g.form.required} placeholder={g.form.placeholder} required />
           <Field label={g.form.withHint} placeholder={g.form.placeholder} hint={g.form.hint} />
           <Field label={g.form.withError} defaultValue="—" error={g.form.error} />
+          <Field label={g.form.password} type="password" defaultValue="exemplo123" autoComplete="off" />
         </div>
         <div className="mt-4 flex flex-col gap-1.5">
           <span className="text-sm font-medium text-ink">{t.users.role}</span>
@@ -378,7 +381,16 @@ export function GuiaVisual() {
             className="w-full max-w-md"
           />
         </div>
-        <Rules items={[g.form.rule1, g.form.rule2]} />
+        <div className="mt-4 flex flex-col items-start gap-1.5">
+          <span className="text-sm font-medium text-ink">{g.form.select}</span>
+          <Select<Role>
+            label={g.form.select}
+            value={sampleRole}
+            onChange={setSampleRole}
+            options={ROLES.map((r) => ({ value: r, label: t.roles[r] }))}
+          />
+        </div>
+        <Rules items={[g.form.rule1, g.form.rule2, g.form.rule3, g.form.rule4]} />
       </Section>
 
       {/* DICA E MENU SUSPENSO */}
@@ -515,7 +527,9 @@ export function GuiaVisual() {
             </div>
             <div className="flex flex-col gap-1">
               <span className="text-xs font-medium text-ink">{t.login.password}</span>
-              <span className="h-8 rounded-md border border-border-strong bg-surface" />
+              <span className="flex h-8 items-center justify-end rounded-md border border-border-strong bg-surface px-2 text-subtle">
+                <Eye className="size-3.5" aria-hidden />
+              </span>
             </div>
             <span className="flex h-8 items-center justify-center gap-1.5 rounded-md bg-primary text-xs font-semibold text-white">
               <LogIn className="size-3.5" /> {t.login.submit}

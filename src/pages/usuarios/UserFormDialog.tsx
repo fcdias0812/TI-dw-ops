@@ -10,13 +10,15 @@ import { useI18n } from '../../i18n/context'
 interface UserFormDialogProps {
   /** Sem usuário = cadastro; com usuário = edição. */
   user?: User
-  /** O usuário editado é quem está conectado (não pode mudar o próprio perfil). */
-  isSelf: boolean
   onDone: () => void
 }
 
-/** Conteúdo da janela de cadastrar/editar usuário (usar dentro de <Dialog>). */
-export function UserFormDialog({ user, isSelf, onDone }: UserFormDialogProps) {
+/**
+ * Conteúdo da janela de cadastrar/editar usuário (usar dentro de <Dialog>).
+ * Cadastro: nome, login, perfil e senha inicial. Edição: só nome e login
+ * (o perfil muda direto na lista).
+ */
+export function UserFormDialog({ user, onDone }: UserFormDialogProps) {
   const { t } = useI18n()
   const { create, update } = useUsers()
   const u = t.users
@@ -40,7 +42,7 @@ export function UserFormDialog({ user, isSelf, onDone }: UserFormDialogProps) {
     setLoginTaken(false)
     if (missing.name || missing.login || missing.password) return
     setSaving(true)
-    const input = { name, login, role: isSelf && user ? user.role : role }
+    const input = { name, login, role: user ? user.role : role }
     const result = user ? update(user.id, input) : await create(input, password)
     setSaving(false)
     if (!result.ok) {
@@ -53,7 +55,7 @@ export function UserFormDialog({ user, isSelf, onDone }: UserFormDialogProps) {
   const req = (isMissing: boolean) => (submitted && isMissing ? u.required : undefined)
 
   return (
-    <DialogContent title={user ? u.editTitle : u.createTitle} description={u.formDescription} closeLabel={t.versions.close}>
+    <DialogContent title={user ? u.editTitle : u.createTitle} description={user ? u.editDescription : u.formDescription} closeLabel={t.versions.close}>
       <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
         <Field
           label={u.name}
@@ -80,12 +82,12 @@ export function UserFormDialog({ user, isSelf, onDone }: UserFormDialogProps) {
           error={loginTaken ? u.loginTaken : req(missing.login)}
           required
         />
-        <div className="flex flex-col gap-1.5">
-          <span id="role-label" className="text-sm font-medium text-ink">
-            {u.role}
-            <span className="ml-0.5 text-danger">*</span>
-          </span>
-          <div className={isSelf ? 'pointer-events-none opacity-50' : undefined} aria-disabled={isSelf || undefined}>
+        {!user && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium text-ink">
+              {u.role}
+              <span className="ml-0.5 text-danger">*</span>
+            </span>
             <SegmentedControl<Role>
               label={u.role}
               value={role}
@@ -94,8 +96,7 @@ export function UserFormDialog({ user, isSelf, onDone }: UserFormDialogProps) {
               className="w-full"
             />
           </div>
-          {isSelf && <p className="text-xs text-subtle">{u.selfRole}</p>}
-        </div>
+        )}
         {!user && (
           <Field
             label={u.password}

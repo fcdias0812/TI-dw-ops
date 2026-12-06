@@ -25,6 +25,36 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.6.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Ícone de olho nos campos de senha (entrada e cadastro de usuário) para mostrar ou esconder o que foi digitado.',
+          en: 'Eye icon on password fields (sign-in and user registration) to show or hide what was typed.',
+          'zh-TW': '密碼欄位（登入與新增使用者）新增眼睛圖示，可顯示或隱藏輸入的內容。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Usuários: o perfil de acesso muda direto na lista, pelo menu de seleção da linha.',
+          en: 'Users: the access profile is changed directly in the list, using the row select menu.',
+          'zh-TW': '使用者：存取權限可直接在清單中透過該列的下拉選單變更。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Usuários: a janela Editar fica só com nome e login; o perfil continua sendo escolhido no cadastro.',
+          en: 'Users: the Edit dialog now has only name and login; the profile is still chosen when creating a user.',
+          'zh-TW': '使用者：「編輯」視窗只保留名稱與帳號；新增使用者時仍可選擇權限。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.5.0',
     date: '2026-12-06',
     changes: [

@@ -5,9 +5,11 @@ import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '../../components/ui/Menu'
 import { SearchInput } from '../../components/ui/SearchInput'
+import { Select } from '../../components/ui/Select'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { Table, type Column } from '../../components/ui/Table'
 import { Tooltip } from '../../components/ui/Tooltip'
+import { ROLES, type Role } from '../../config/permissions'
 import { useUsers, type User } from '../../data/users-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
@@ -28,7 +30,7 @@ const plain = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').t
 /** Administração › Usuários (só administradores). */
 export function Usuarios() {
   const { t, lang } = useI18n()
-  const { users, setActive } = useUsers()
+  const { users, setActive, update } = useUsers()
   const { user: me } = useAuth()
   const u = t.users
   const [query, setQuery] = useState('')
@@ -56,7 +58,33 @@ export function Usuarios() {
       ),
     },
     { key: 'login', header: u.colLogin, kind: 'code', render: (x) => x.login },
-    { key: 'role', header: u.colRole, kind: 'text', render: (x) => t.roles[x.role] },
+    {
+      key: 'role',
+      header: u.colRole,
+      kind: 'text',
+      render: (x) => {
+        const isSelf = x.id === me?.id
+        const select = (
+          <Select<Role>
+            label={fill(u.roleOf, { name: x.name })}
+            value={x.role}
+            onChange={(role) => update(x.id, { name: x.name, login: x.login, role })}
+            options={ROLES.map((r) => ({ value: r, label: t.roles[r] }))}
+            disabled={isSelf}
+          />
+        )
+        // o próprio perfil não muda (evita ficar sem acesso); a dica explica o porquê
+        return isSelf ? (
+          <Tooltip content={u.selfRole}>
+            <span className="inline-flex" tabIndex={0}>
+              {select}
+            </span>
+          </Tooltip>
+        ) : (
+          select
+        )
+      },
+    },
     {
       key: 'status',
       header: u.colStatus,
@@ -127,10 +155,8 @@ export function Usuarios() {
       <Table columns={columns} rows={rows} rowKey={(x) => x.id} empty={u.empty} />
 
       <Dialog open={dialog !== null} onOpenChange={(open) => !open && close()}>
-        {dialog?.kind === 'create' && <UserFormDialog isSelf={false} onDone={close} />}
-        {dialog?.kind === 'edit' && (
-          <UserFormDialog key={dialog.user.id} user={dialog.user} isSelf={dialog.user.id === me?.id} onDone={close} />
-        )}
+        {dialog?.kind === 'create' && <UserFormDialog onDone={close} />}
+        {dialog?.kind === 'edit' && <UserFormDialog key={dialog.user.id} user={dialog.user} onDone={close} />}
         {dialog?.kind === 'reset' && <ResetPasswordDialog key={dialog.user.id} user={dialog.user} />}
         {dialog?.kind === 'delete' && <DeleteUserDialog key={dialog.user.id} user={dialog.user} onDone={close} />}
       </Dialog>
