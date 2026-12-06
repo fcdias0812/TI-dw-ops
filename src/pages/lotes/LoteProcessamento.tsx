@@ -6,13 +6,14 @@ import { ScanField } from '../../components/ui/ScanField'
 import { Timeline } from '../../components/ui/Timeline'
 import { findConferido, findSheetRow } from '../../data/device-lookup'
 import { nameIn, useDevices } from '../../data/devices-context'
-import { stageIndex, type Equipamento, type Lote } from '../../data/lotes-context'
+import { useLotes, type Equipamento, type Lote } from '../../data/lotes-context'
 import { useSla } from '../../data/sla-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
 import { loteSla } from '../../lib/lote-sla'
 import { useNow } from '../../lib/use-now'
 import { formatDuration } from '../sla/describe'
+import { RemoveDialog } from '../sla/RemoveDialog'
 import { EquipamentoDialog, type ScanResult } from './EquipamentoDialog'
 import { EquipamentosList } from './EquipamentosList'
 import { StageControls } from './StageControls'
@@ -32,6 +33,7 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
   const sla = useSla()
   const now = useNow()
   const { types } = useDevices()
+  const { removeEquipamento } = useLotes()
   const l = t.lotes
   const d = t.devices
   // só as categorias ativas aparecem para bipar
@@ -42,14 +44,17 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
   const [value, setValue] = useState('')
   const [scanError, setScanError] = useState<string>()
   const [scan, setScan] = useState<ScanResult | null>(null)
-  const [saved, setSaved] = useState<string | null>(null)
+  /** Aviso depois de salvar ou excluir (lido pelo leitor de tela). */
+  const [notice, setNotice] = useState<string | null>(null)
   /** Equipamento aberto pela lista para corrigir. */
   const [editing, setEditing] = useState<Equipamento | null>(null)
+  /** Equipamento que vai ser excluído (confirmação aberta). */
+  const [removing, setRemoving] = useState<Equipamento | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const equipamentos = lote.equipamentos ?? []
 
   function search() {
-    setSaved(null)
+    setNotice(null)
     const code = value.trim()
     if (!code) {
       setScanError(l.scanEmpty)
@@ -87,7 +92,7 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
         <div className="p-5">
           <Timeline
             label={l.timelineTitle}
-            current={times.finished ? undefined : stageIndex(times.current)}
+            current={times.finished ? undefined : times.stages.findIndex((s) => s.stage === times.current)}
             items={times.stages.map((s) => ({
               id: s.stage,
               title: l.stages[s.stage],
@@ -123,7 +128,7 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
               inputRef={inputRef}
             />
             <p className="min-h-5 text-sm text-success-ink" aria-live="polite">
-              {saved && fill(l.deviceSaved, { serial: saved })}
+              {notice}
             </p>
           </div>
         </Card>
@@ -135,7 +140,11 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
           description={count === 1 ? l.devicesCountOne : fill(l.devicesCount, { count: formatNumber(count) })}
         />
         <div className="p-5">
-          <EquipamentosList equipamentos={equipamentos} onOpen={editable ? setEditing : undefined} />
+          <EquipamentosList
+            equipamentos={equipamentos}
+            onOpen={editable ? setEditing : undefined}
+            onRemove={editable ? setRemoving : undefined}
+          />
         </div>
       </Card>
 
@@ -148,7 +157,7 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
             onClose={closeDialog}
             onSaved={(serial) => {
               setValue('')
-              setSaved(serial)
+              setNotice(fill(l.deviceSaved, { serial }))
               closeDialog()
             }}
           />
@@ -163,8 +172,22 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
             equipamento={editing}
             onClose={() => setEditing(null)}
             onSaved={(serial) => {
-              setSaved(serial)
+              setNotice(fill(l.deviceSaved, { serial }))
               setEditing(null)
+            }}
+          />
+        )}
+      </Dialog>
+
+      <Dialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
+        {removing && (
+          <RemoveDialog
+            title={l.removeDeviceTitle}
+            message={fill(l.removeDeviceConfirm, { serial: removing.info.serial ?? '—', code: lote.code })}
+            onConfirm={() => {
+              if (!removeEquipamento(lote.id, removing.id).ok) return
+              setNotice(fill(l.deviceRemoved, { serial: removing.info.serial ?? '—' }))
+              setRemoving(null)
             }}
           />
         )}

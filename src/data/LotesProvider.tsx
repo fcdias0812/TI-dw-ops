@@ -15,12 +15,13 @@ import {
   type LocalizedName,
 } from './devices-context'
 import { findConferido, findSheetRow, flagOf, normType } from './device-lookup'
-import { PROCESSING_STAGES } from '../config/processing'
+import { normalizeRoute, sameRoute, type ProcessingStage } from '../config/processing'
 import {
   LotesContext,
   MIN_ARRIVAL_DATE,
   currentResponsible,
-  stageIndex,
+  loteRoute,
+  lockedStages,
   stagePeriods,
   type Equipamento,
   type EquipamentoInput,
@@ -154,6 +155,7 @@ export function LotesProvider({ children }: { children: ReactNode }) {
     const file = (s: LoteSpreadsheet): AuditValue => ({ t: 'file', name: s.fileName, at: s.importedAt })
     const list = (v: string[]): AuditValue => ({ t: 'list', v })
     const noTypes = (s?: LoteSpreadsheet) => !!s && s.receiveTypes.length === 0
+    const stagesValue = (v: ProcessingStage[]): AuditValue => ({ t: 'stages', v })
 
     return {
       lotes,
@@ -166,6 +168,7 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         const user = activeUser(input.responsibleId)
         if (!user) return { ok: false, error: 'invalidUser' }
         if (noTypes(input.spreadsheet)) return { ok: false, error: 'noReceiveTypes' }
+        const route = normalizeRoute(input.route)
         const now = new Date().toISOString()
         const lote: Lote = {
           id: crypto.randomUUID(),
@@ -176,6 +179,7 @@ export function LotesProvider({ children }: { children: ReactNode }) {
           responsibles: [{ userId: user.id, userName: user.name, from: now }],
           // todo lote começa na Conferência, no cadastro
           stages: [{ stage: 'conferencia', from: now }],
+          route,
           ...(input.spreadsheet ? { spreadsheet: input.spreadsheet } : {}),
         }
         const next = [...lotes, lote]
@@ -186,6 +190,7 @@ export function LotesProvider({ children }: { children: ReactNode }) {
           { field: 'client', after: text(clienteName(lote.clienteId)) },
           { field: 'arrivalDate', after: date(lote.arrivalDate) },
           { field: 'responsible', after: text(user.name) },
+          { field: 'stages', after: stagesValue(route) },
         ]
         if (input.spreadsheet) {
           changes.push({ field: 'spreadsheet', after: file(input.spreadsheet) })
@@ -205,6 +210,12 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         if (!clienteOk) return { ok: false, error: 'invalidClient' }
         if (!dateOk(input.arrivalDate)) return { ok: false, error: 'invalidDate' }
         if (noTypes(input.spreadsheet)) return { ok: false, error: 'noReceiveTypes' }
+        // etapas que o lote já passou (ou deixou para trás) não entram nem saem
+        const routeBefore = loteRoute(current)
+        const route = normalizeRoute(input.route)
+        for (const s of lockedStages(current)) {
+          if (routeBefore.includes(s) !== route.includes(s)) return { ok: false, error: 'invalidRoute' }
+        }
 
         const changes: AuditChange[] = []
         if (code !== current.code) changes.push({ field: 'code', before: text(current.code), after: text(code) })
@@ -222,10 +233,11 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         if (!sameTypes(before?.receiveTypes, after?.receiveTypes)) {
           changes.push({ field: 'receiveTypes', before: before && list(before.receiveTypes), after: after && list(after.receiveTypes) })
         }
+        if (!sameRoute(routeBefore, route)) changes.push({ field: 'stages', before: stagesValue(routeBefore), after: stagesValue(route) })
         if (changes.length === 0) return { ok: true, value: undefined }
         const next = lotes.map((l): Lote => {
           if (l.id !== id) return l
-          const updated: Lote = { ...l, code, clienteId: input.clienteId, arrivalDate: input.arrivalDate, spreadsheet: after }
+          const updated: Lote = { ...l, code, clienteId: input.clienteId, arrivalDate: input.arrivalDate, spreadsheet: after, route }
           if (!after) delete updated.spreadsheet
           return updated
         })
@@ -298,7 +310,8 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         if (!lote) return { ok: false, error: 'notFound' }
         const periods = stagePeriods(lote)
         const current = periods[periods.length - 1].stage
-        const next = PROCESSING_STAGES[stageIndex(current) + 1]
+        const route = loteRoute(lote)
+        const next = route[route.indexOf(current) + 1]
         if (lote.finishedAt || !next) return { ok: false, error: 'invalidStage' }
         const now = new Date().toISOString()
         const stages = [...periods.map((p) => (p.to ? p : { ...p, to: now })), { stage: next, from: now, byId: by.id, byName: by.name }]
@@ -320,7 +333,8 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         const periods = stagePeriods(lote)
         const current = periods[periods.length - 1].stage
         // para trás; no lote finalizado, também pode reabrir na mesma etapa
-        const ok = stageIndex(stage) < stageIndex(current) || (!!lote.finishedAt && stage === current)
+        const route = loteRoute(lote)
+        const ok = route.includes(stage) && (route.indexOf(stage) < route.indexOf(current) || (!!lote.finishedAt && stage === current))
         if (!ok) return { ok: false, error: 'invalidStage' }
         const now = new Date().toISOString()
         const stages = [
@@ -353,7 +367,8 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         if (!lote) return { ok: false, error: 'notFound' }
         const periods = stagePeriods(lote)
         const current = periods[periods.length - 1].stage
-        if (lote.finishedAt || stageIndex(current) !== PROCESSING_STAGES.length - 1) return { ok: false, error: 'invalidStage' }
+        const route = loteRoute(lote)
+        if (lote.finishedAt || current !== route[route.length - 1]) return { ok: false, error: 'invalidStage' }
         const now = new Date().toISOString()
         const stages = periods.map((p) => (p.to ? p : { ...p, to: now }))
         setLotes((prev) => prev.map((l) => (l.id === loteId ? { ...l, stages, finishedAt: now, finishedBy: { id: by.id, name: by.name } } : l)))
@@ -414,6 +429,24 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         setLotes(next)
         record({ where: 'lotes', action: 'deviceUpdate', target: lote.code, changes })
         return { ok: true, value: updated }
+      },
+
+      removeEquipamento(loteId, equipamentoId) {
+        const lote = find(loteId)
+        const current = lote?.equipamentos?.find((e) => e.id === equipamentoId)
+        if (!lote || !current) return { ok: false, error: 'notFound' }
+        setLotes((prev) =>
+          prev.map((l) => (l.id === loteId ? { ...l, equipamentos: (l.equipamentos ?? []).filter((e) => e.id !== equipamentoId) } : l)),
+        )
+        // o que o equipamento tinha, para ficar registrado
+        const changes: AuditChange[] = [{ field: 'deviceCategory', before: deviceValue(current.category) }]
+        for (const [f, v] of Object.entries(current.info) as [DeviceField, string | undefined][]) {
+          if (v) changes.push({ field: f, before: text(v) })
+        }
+        if (Object.keys(current.checks).length > 0) changes.push({ field: 'checks', before: checksValue(current.checks) })
+        if (current.flag) changes.push({ field: 'situation', before: { t: 'flag', v: current.flag } })
+        record({ where: 'lotes', action: 'deviceDelete', target: lote.code, changes })
+        return { ok: true, value: undefined }
       },
     }
   }, [lotes, setLotes, record, clientesValue, usersValue, devicesValue])

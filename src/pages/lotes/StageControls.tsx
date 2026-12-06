@@ -5,10 +5,10 @@ import { Button } from '../../components/ui/Button'
 import { Dialog, DialogClose, DialogContent, DialogFooter } from '../../components/ui/Dialog'
 import { Field } from '../../components/ui/Field'
 import { Select } from '../../components/ui/Select'
-import { PROCESSING_STAGES, type ProcessingStage } from '../../config/processing'
+import type { ProcessingStage } from '../../config/processing'
 import { ADMIN_CARGO } from '../../config/permissions'
 import { useAuth } from '../../auth/context'
-import { currentStage, stageIndex, useLotes, type Lote } from '../../data/lotes-context'
+import { currentStage, loteRoute, useLotes, type Lote } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
 
@@ -26,8 +26,10 @@ export function StageControls({ lote }: { lote: Lote }) {
   const [dialog, setDialog] = useState<DialogKind>(null)
   const isAdmin = user?.role === ADMIN_CARGO
   const stage = currentStage(lote)
-  const index = stageIndex(stage)
-  const next = PROCESSING_STAGES[index + 1] as ProcessingStage | undefined
+  // só as etapas por onde este lote passa
+  const route = loteRoute(lote)
+  const index = route.indexOf(stage)
+  const next = route[index + 1] as ProcessingStage | undefined
   const finished = !!lote.finishedAt
   // no lote finalizado, pode reabrir também na última etapa
   const canReturn = index > 0 || finished
@@ -137,9 +139,10 @@ function ReturnStageDialog({ lote, onDone }: { lote: Lote; onDone: () => void })
   const { user } = useAuth()
   const { returnStage } = useLotes()
   const l = t.lotes
-  const index = stageIndex(currentStage(lote))
-  // etapas anteriores; no lote finalizado, também a última
-  const options = PROCESSING_STAGES.slice(0, lote.finishedAt ? index + 1 : index)
+  const route = loteRoute(lote)
+  const index = route.indexOf(currentStage(lote))
+  // etapas anteriores do lote; no lote finalizado, também a última
+  const options = route.slice(0, lote.finishedAt ? index + 1 : index)
   const [stage, setStage] = useState<ProcessingStage>(options[options.length - 1])
   const [note, setNote] = useState('')
   const [submitted, setSubmitted] = useState(false)

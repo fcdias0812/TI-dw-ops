@@ -1,5 +1,5 @@
-import { PROCESSING_STAGES, SLA_PAUSE_STAGE, type ProcessingStage } from '../config/processing'
-import { stagePeriods, type Lote } from '../data/lotes-context'
+import { SLA_PAUSE_STAGE, type ProcessingStage } from '../config/processing'
+import { loteRoute, stagePeriods, type Lote } from '../data/lotes-context'
 import { globalTargetMinutes, targetMinutes, type SlaSettings } from '../data/sla-context'
 import { businessMinutes, type Calendar } from './business-time'
 
@@ -21,6 +21,7 @@ export interface StageTime {
 }
 
 export interface LoteSla {
+  /** Só as etapas por onde o lote passa, na ordem. */
   stages: StageTime[]
   current: ProcessingStage
   finished: boolean
@@ -51,7 +52,8 @@ export function loteSla(lote: Lote, sla: SlaInput, now: number): LoteSla {
     byStage.set(p.stage, item)
   }
 
-  const stages = PROCESSING_STAGES.map((stage) => {
+  const route = loteRoute(lote)
+  const stages = route.map((stage) => {
     const item = byStage.get(stage) ?? { stage, minutes: 0, current: false }
     const target = stage === SLA_PAUSE_STAGE ? undefined : targetMinutes(sla.targets[stage], sla.dayMinutes)
     return {
@@ -61,7 +63,7 @@ export function loteSla(lote: Lote, sla: SlaInput, now: number): LoteSla {
       current: !finished && stage === last.stage,
     }
   })
-  const globalTarget = globalTargetMinutes(sla, sla.dayMinutes)
+  const globalTarget = globalTargetMinutes(sla, sla.dayMinutes, route)
 
   return {
     stages,

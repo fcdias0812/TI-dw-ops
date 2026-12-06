@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { DeviceField, DeviceFlag, SheetField } from '../config/devices'
-import { PROCESSING_STAGES, type ProcessingStage } from '../config/processing'
+import { LEGACY_ROUTE, MANDATORY_STAGES, PROCESSING_STAGES, normalizeRoute, type ProcessingStage } from '../config/processing'
 import type { Answers } from './devices-context'
 
 /** Período em que uma pessoa foi responsável pelo lote. */
@@ -98,6 +98,8 @@ export interface Lote {
   equipamentos?: Equipamento[]
   /** Etapas, da primeira à atual. Lotes antigos não têm: começam na Conferência ao serem cadastrados. */
   stages?: StagePeriod[]
+  /** Etapas por onde o lote passa, na ordem. Lotes antigos não têm: todas menos COD (ver `loteRoute`). */
+  route?: ProcessingStage[]
   /** Quando o lote terminou a última etapa (Estoque). */
   finishedAt?: string
   finishedBy?: { id: string; name: string }
@@ -113,6 +115,8 @@ export interface LoteInput {
   arrivalDate: string
   /** Planilha do cliente (opcional); sem = lote sem planilha. */
   spreadsheet?: LoteSpreadsheet
+  /** Etapas por onde o lote passa (Conferência e Estoque sempre entram). */
+  route: ProcessingStage[]
 }
 
 /**
@@ -139,6 +143,8 @@ export type LoteError =
   | 'invalidStage'
   /** Voltar etapa pede uma observação. */
   | 'noteRequired'
+  /** Etapas que não dá para mudar: a que o lote já passou (ou deixou para trás). */
+  | 'invalidRoute'
 
 export type LoteResult<T = void> = { ok: true; value: T } | { ok: false; error: LoteError }
 
@@ -154,6 +160,8 @@ export interface LotesValue {
   addEquipamento: (loteId: string, input: EquipamentoInput, by: { id: string; name: string }) => LoteResult<Equipamento>
   /** Corrige um equipamento já conferido (a situação é recalculada com a lista do cliente de agora). */
   updateEquipamento: (loteId: string, equipamentoId: string, input: EquipamentoInput) => LoteResult<Equipamento>
+  /** Exclui um equipamento conferido por engano (o que ele tinha fica registrado na auditoria). */
+  removeEquipamento: (loteId: string, equipamentoId: string) => LoteResult
   /** Passa o lote para a próxima etapa (só o gestor, depois de avaliar o trabalho). */
   advanceStage: (loteId: string, by: { id: string; name: string }) => LoteResult
   /** Volta o lote para uma etapa anterior, com observação (reabre lote finalizado). */
@@ -187,7 +195,20 @@ export function currentStage(lote: Lote): ProcessingStage {
   return list[list.length - 1].stage
 }
 
-export const stageIndex = (stage: ProcessingStage) => PROCESSING_STAGES.indexOf(stage)
+/** Etapas por onde o lote passa, na ordem (sempre com as que ele já passou). */
+export function loteRoute(lote: Lote): ProcessingStage[] {
+  return normalizeRoute([...(lote.route ?? LEGACY_ROUTE), ...stagePeriods(lote).map((p) => p.stage)])
+}
+
+/**
+ * Etapas que não mudam mais no lote: as obrigatórias, as que ele já passou e
+ * as que ficaram para trás da etapa atual (entram ou saem só as que vêm depois).
+ */
+export function lockedStages(lote: Lote): Set<ProcessingStage> {
+  const visited = stagePeriods(lote).map((p) => p.stage)
+  const current = PROCESSING_STAGES.indexOf(currentStage(lote))
+  return new Set([...MANDATORY_STAGES, ...visited, ...PROCESSING_STAGES.filter((_, i) => i <= current)])
+}
 
 /** Data AAAA-MM-DD como Date ao meio-dia UTC: o dia não muda com o fuso ao formatar. */
 export function dateOnly(value: string) {

@@ -105,6 +105,8 @@ function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats): string 
       return t.sla.scopes[value.v]
     case 'stage':
       return value.v === 'finished' ? t.audit.stageFinished : t.lotes.stages[value.v]
+    case 'stages':
+      return value.v.map((s) => t.lotes.stages[s]).join(', ')
   }
 }
 

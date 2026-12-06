@@ -1,8 +1,16 @@
 import { useMemo, type ReactNode } from 'react'
+import { normalizeRoute, sameRoute } from '../config/processing'
 import { useI18n } from '../i18n/context'
 import { usePersistentState } from '../lib/use-persistent-state'
 import { useAudit, type AuditChange, type AuditValue } from './audit-context'
-import { ClientesContext, type CategoryPreset, type ClientCategory, type Cliente, type ClientesValue } from './clientes-context'
+import {
+  ClientesContext,
+  categoryStages,
+  type CategoryPreset,
+  type ClientCategory,
+  type Cliente,
+  type ClientesValue,
+} from './clientes-context'
 import { SEED_CATEGORIES } from './seed-clientes'
 
 const CATEGORIES_KEY = 'dwops.clientCategories'
@@ -135,7 +143,8 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
         // digitou o nome traduzido de sempre: continua traduzido nos 3 idiomas
         const builtinLabel = current.builtin ? t.clientCategories[current.builtin] : null
         const nextName = typed === builtinLabel ? null : typed
-        const next: ClientCategory = { ...current, name: nextName, template: input.template, presets: input.presets }
+        const stages = normalizeRoute(input.stages)
+        const next: ClientCategory = { ...current, name: nextName, template: input.template, presets: input.presets, stages }
 
         // auditoria: só o que mudou, em poucas palavras
         const changes: AuditChange[] = []
@@ -167,6 +176,10 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
           JSON.stringify((list ?? []).map((p) => [p.name, p.columns]))
         if (presetKey(current.presets) !== presetKey(next.presets)) {
           changes.push({ field: 'presets', before: presetSummary(current.presets), after: presetSummary(next.presets) })
+        }
+        const stagesBefore = categoryStages(current)
+        if (!sameRoute(stagesBefore, stages)) {
+          changes.push({ field: 'stages', before: { t: 'stages', v: stagesBefore }, after: { t: 'stages', v: stages } })
         }
         if (changes.length === 0) return { ok: true, value: undefined }
 

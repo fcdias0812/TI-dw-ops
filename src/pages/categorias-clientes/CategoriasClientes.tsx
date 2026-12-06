@@ -6,7 +6,7 @@ import { Dialog } from '../../components/ui/Dialog'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { Table, type Column } from '../../components/ui/Table'
 import { Tooltip } from '../../components/ui/Tooltip'
-import { useClientes, type ClientCategory } from '../../data/clientes-context'
+import { categoryStages, useClientes, type ClientCategory } from '../../data/clientes-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
 import { CategoriaFormDialog } from './CategoriaFormDialog'
@@ -29,6 +29,18 @@ export function CategoriasClientes({ editable }: CategoriasClientesProps) {
 
   const columns: Column<ClientCategory>[] = [
     { key: 'name', header: c.colName, kind: 'text', render: (x) => <span className="font-medium">{categoryLabel(x.id)}</span> },
+    {
+      key: 'stages',
+      header: c.colStages,
+      kind: 'text',
+      render: (x) => (
+        <span className="block min-w-48 text-sm text-muted">
+          {categoryStages(x)
+            .map((s) => t.lotes.stages[s])
+            .join(' → ')}
+        </span>
+      ),
+    },
     {
       key: 'template',
       header: c.colTemplate,

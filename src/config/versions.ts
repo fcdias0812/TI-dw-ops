@@ -25,6 +25,56 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.21.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Excluir equipamento conferido: na lista de equipamentos do lote, o menu de ações tem “Excluir”, com confirmação. O que o equipamento tinha fica registrado na auditoria.',
+          en: 'Delete a checked-in device: in the batch device list, the actions menu has “Delete”, with confirmation. What the device had stays recorded in the audit log.',
+          'zh-TW': '刪除已點收的設備：在批次的設備清單中，操作選單有「刪除」並需確認。設備原本的內容會保留在稽核紀錄中。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Nova etapa COD, antes do Estoque.',
+          en: 'New COD stage, before Stock.',
+          'zh-TW': '新增 COD 階段，位於庫存之前。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Etapas padrão por categoria de cliente (Cadastros › Categorias de clientes): ITAD passa por todas menos COD; DMD por todas menos Aguardar Cliente e COD; Destruição só por Conferência, COD e Estoque. Dá para mudar em cada categoria.',
+          en: 'Default stages per customer category (Master data › Customer categories): ITAD goes through all except COD; DMD through all except Awaiting Customer and COD; Destruction only through Inspection, COD and Stock. It can be changed in each category.',
+          'zh-TW': '每個客戶類別的預設階段（基本資料 › 客戶類別）：ITAD 經過 COD 以外的所有階段；DMD 經過等待客戶與 COD 以外的所有階段；銷毀只經過核對、COD 與庫存。可在各類別中變更。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Etapas do lote: ao cadastrar ou editar um lote, dá para escolher por quais etapas ele passa (vem marcado o padrão da categoria do cliente). Conferência e Estoque são obrigatórias, e as etapas que o lote já passou não mudam. A linha do tempo, os botões de etapa e o SLA seguem só as etapas do lote.',
+          en: 'Batch stages: when registering or editing a batch, you can choose which stages it goes through (the customer category default comes checked). Inspection and Stock are mandatory, and stages the batch is already past cannot change. The timeline, the stage buttons and the SLA follow only the batch stages.',
+          'zh-TW': '批次階段：登記或編輯批次時，可選擇批次要經過哪些階段（預設勾選客戶類別的階段）。核對與庫存為必要階段，批次已經過的階段無法變更。時間軸、階段按鈕與 SLA 只依照批次的階段。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR':
+            'SLA › Metas: com “Soma das etapas”, a meta global aparece para cada categoria de cliente, somando só as etapas padrão dela. Lotes cadastrados antes desta versão passam por todas as etapas menos COD.',
+          en: 'SLA › Targets: with “Sum of the stages”, the overall target is shown for each customer category, adding only its default stages. Batches registered before this version go through all stages except COD.',
+          'zh-TW': 'SLA › 目標：選擇「各階段總和」時，會依每個客戶類別顯示整體目標，只加總該類別的預設階段。此版本之前登記的批次會經過 COD 以外的所有階段。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.20.0',
     date: '2026-12-06',
     changes: [

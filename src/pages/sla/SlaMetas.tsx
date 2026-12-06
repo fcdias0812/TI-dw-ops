@@ -5,6 +5,7 @@ import { Card, CardHeader } from '../../components/ui/Card'
 import { SegmentedControl } from '../../components/ui/SegmentedControl'
 import { DurationInput } from '../../components/ui/DurationInput'
 import { PROCESSING_STAGES, SLA_PAUSE_STAGE, type ProcessingStage } from '../../config/processing'
+import { categoryStages, useClientes } from '../../data/clientes-context'
 import { globalTargetMinutes, useSla, type GlobalMode, type SlaTarget, type SlaUnit } from '../../data/sla-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
@@ -59,6 +60,7 @@ function TargetInput({
 export function SlaMetas({ editable }: { editable: boolean }) {
   const { t, formatNumber } = useI18n()
   const sla = useSla()
+  const { categories, categoryLabel } = useClientes()
   const s = t.sla
   const dec = formatNumber(1.5).replace(/\d/g, '') || ','
   const [drafts, setDrafts] = useState<Record<ProcessingStage, Draft>>(
@@ -74,8 +76,11 @@ export function SlaMetas({ editable }: { editable: boolean }) {
   >
   const stageError = PROCESSING_STAGES.some((st) => invalid(drafts[st]))
   const hasError = stageError || (mode === 'fixed' && (invalid(fixed) || !fixed.value.trim()))
-  // com algum número errado, não dá para somar
-  const sum = stageError ? undefined : globalTargetMinutes({ targets, globalMode: 'sum' }, sla.dayMinutes)
+  // soma pelas etapas padrão de cada categoria; com algum número errado, não dá para somar
+  const sums = categories.map((c) => ({
+    id: c.id,
+    sum: stageError ? undefined : globalTargetMinutes({ targets, globalMode: 'sum' }, sla.dayMinutes, categoryStages(c)),
+  }))
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -138,9 +143,19 @@ export function SlaMetas({ editable }: { editable: boolean }) {
             className="w-full max-w-md"
           />
           {mode === 'sum' ? (
-            <p className="text-sm text-muted">
-              {sum === undefined ? s.globalSumIncomplete : fill(s.globalSumValue, { value: formatDuration(sum, t, { formatNumber }) })}
-            </p>
+            <div className="flex flex-col gap-1.5 text-sm text-muted">
+              <p>{s.globalSumNote}</p>
+              <ul className="flex flex-col gap-1">
+                {sums.map(({ id, sum }) => (
+                  <li key={id}>
+                    <span className="font-medium text-ink">{categoryLabel(id)}:</span>{' '}
+                    {sum === undefined
+                      ? s.globalSumIncomplete
+                      : fill(s.globalSumValue, { value: formatDuration(sum, t, { formatNumber }) })}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : (
             <TargetInput
               label={s.globalFixed}

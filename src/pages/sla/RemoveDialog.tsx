@@ -3,7 +3,7 @@ import { Button } from '../../components/ui/Button'
 import { DialogClose, DialogContent, DialogFooter } from '../../components/ui/Dialog'
 import { useI18n } from '../../i18n/context'
 
-/** Confirmação de excluir (feriado, férias): botão vermelho à direita e Cancelar ao lado. */
+/** Confirmação de excluir (feriado, férias, equipamento): botão vermelho à direita e Cancelar ao lado. */
 export function RemoveDialog({ title, message, onConfirm }: { title: string; message: string; onConfirm: () => void }) {
   const { t } = useI18n()
   return (

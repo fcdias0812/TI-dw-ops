@@ -38,6 +38,7 @@ export type AuditAction =
   | 'lotResponsible'
   | 'deviceCheckIn'
   | 'deviceUpdate'
+  | 'deviceDelete'
   | 'deviceTypeCreate'
   | 'deviceTypeUpdate'
   | 'deviceTypeActivate'
@@ -103,6 +104,8 @@ export type AuditField =
   | 'when'
   | 'stage'
   | 'note'
+  /** Etapas por onde o lote passa (ou o padrão da categoria). */
+  | 'stages'
   | `perm:${PageId}`
   /** Meta de uma etapa do lote. */
   | `sla:${ProcessingStage}`
@@ -149,6 +152,8 @@ export type AuditValue =
   | { t: 'holidayScope'; v: HolidayScope }
   /** Etapa do lote ("finished" = lote finalizado). */
   | { t: 'stage'; v: ProcessingStage | 'finished' }
+  /** Etapas escolhidas, na ordem do processamento. */
+  | { t: 'stages'; v: ProcessingStage[] }
 
 export interface AuditChange {
   field: AuditField

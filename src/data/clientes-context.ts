@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import { LEGACY_ROUTE, PROCESSING_STAGES, normalizeRoute, type ProcessingStage } from '../config/processing'
 
 /** Categorias que já vêm com o sistema (nome traduzido em t.clientCategories.<id>). */
 export type BuiltinCategory = 'itad' | 'dmd' | 'destruicao'
@@ -50,12 +51,27 @@ export interface ClientCategory {
   template?: CategoryTemplate
   /** Na ordem das etapas do lote. */
   presets?: CategoryPreset[]
+  /** Etapas que os lotes dos clientes desta categoria seguem por padrão; sem = o padrão do sistema. */
+  stages?: ProcessingStage[]
 }
 
 export interface CategoryInput {
   name: string
   template?: CategoryTemplate
   presets: CategoryPreset[]
+  stages: ProcessingStage[]
+}
+
+/** Etapas padrão de cada categoria do sistema, até alguém mudar na categoria. */
+export const DEFAULT_STAGES: Record<BuiltinCategory, readonly ProcessingStage[]> = {
+  itad: PROCESSING_STAGES.filter((s) => s !== 'cod'),
+  dmd: PROCESSING_STAGES.filter((s) => s !== 'aguardarCliente' && s !== 'cod'),
+  destruicao: ['conferencia', 'cod', 'estoque'],
+}
+
+/** Etapas padrão dos lotes da categoria (as escolhidas nela, ou as do sistema). */
+export function categoryStages(category: ClientCategory | undefined): ProcessingStage[] {
+  return normalizeRoute(category?.stages ?? (category?.builtin ? DEFAULT_STAGES[category.builtin] : LEGACY_ROUTE))
 }
 
 export interface Cliente {

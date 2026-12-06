@@ -1,9 +1,13 @@
+import { MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { Button } from '../../components/ui/Button'
 import { ALL, DateRangeFilter, FilterBar, FilterSelect } from '../../components/ui/Filters'
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../../components/ui/Menu'
 import { Pagination } from '../../components/ui/Pagination'
 import { SearchInput } from '../../components/ui/SearchInput'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { RowLink, Table, type Column } from '../../components/ui/Table'
+import { Tooltip } from '../../components/ui/Tooltip'
 import { DEVICE_FLAGS, FLAG_TONE, type DeviceFlag } from '../../config/devices'
 import { normCode } from '../../data/device-lookup'
 import { blocksOf, nameIn, useDevices } from '../../data/devices-context'
@@ -27,10 +31,12 @@ interface EquipamentosListProps {
   equipamentos: Equipamento[]
   /** Abre o equipamento para corrigir (só para quem pode editar). */
   onOpen?: (equipamento: Equipamento) => void
+  /** Pede para excluir o equipamento (só para quem pode editar). */
+  onRemove?: (equipamento: Equipamento) => void
 }
 
 /** Lista dos equipamentos conferidos no lote: busca, filtros por coluna, ordenação e páginas. */
-export function EquipamentosList({ equipamentos, onOpen }: EquipamentosListProps) {
+export function EquipamentosList({ equipamentos, onOpen, onRemove }: EquipamentosListProps) {
   const { t, lang, formatDateTime } = useI18n()
   const { questions, typeName } = useDevices()
   const l = t.lotes
@@ -96,7 +102,7 @@ export function EquipamentosList({ equipamentos, onOpen }: EquipamentosListProps
     return values.includes('') ? [...list, { value: EMPTY, label: l.noValue }] : list
   }
 
-  const columns: Column<Equipamento>[] = [
+  const allColumns: (Column<Equipamento> | false)[] = [
     {
       key: 'serial',
       header: d.fields.serial,
@@ -104,10 +110,10 @@ export function EquipamentosList({ equipamentos, onOpen }: EquipamentosListProps
       render: (e) =>
         onOpen ? (
           <RowLink label={fill(l.editDevice, { serial: e.info.serial ?? '' })} onClick={() => onOpen(e)}>
-            {e.info.serial ?? '—'}
+            <span className="whitespace-nowrap">{e.info.serial ?? '—'}</span>
           </RowLink>
         ) : (
-          (e.info.serial ?? '—')
+          <span className="whitespace-nowrap">{e.info.serial ?? '—'}</span>
         ),
       sortValue: (e) => e.info.serial ?? '',
     },
@@ -183,7 +189,33 @@ export function EquipamentosList({ equipamentos, onOpen }: EquipamentosListProps
       render: (e) => <span className="whitespace-nowrap">{e.userName}</span>,
       sortValue: (e) => e.userName,
     },
+    !!(onOpen && onRemove) && {
+      key: 'actions',
+      header: t.common.actions,
+      kind: 'actions',
+      render: (e) => (
+        <Menu>
+          <Tooltip content={t.common.actions}>
+            <MenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label={fill(l.deviceActions, { serial: e.info.serial ?? '' })}>
+                <MoreHorizontal aria-hidden />
+              </Button>
+            </MenuTrigger>
+          </Tooltip>
+          <MenuContent>
+            <MenuItem icon={<Pencil aria-hidden />} onSelect={() => onOpen?.(e)}>
+              {t.clientes.edit}
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem tone="danger" icon={<Trash2 aria-hidden />} onSelect={() => onRemove?.(e)}>
+              {t.clientes.remove}
+            </MenuItem>
+          </MenuContent>
+        </Menu>
+      ),
+    },
   ]
+  const columns = allColumns.filter((c): c is Column<Equipamento> => c !== false)
 
   const q = normCode(query)
   const filtered = equipamentos.filter((e) => {

@@ -95,13 +95,18 @@ export const targetMinutes = (target: SlaTarget | undefined, dayMinutes: number)
   target ? (target.unit === 'hours' ? target.value * 60 : target.value * dayMinutes) : undefined
 
 /**
- * Meta global em minutos: soma das metas das etapas (todas precisam ter meta)
- * ou o valor próprio. Sem meta completa = undefined.
+ * Meta global em minutos: soma das metas das etapas por onde o lote passa
+ * (todas precisam ter meta) ou o valor próprio. Sem meta completa = undefined.
  */
-export function globalTargetMinutes(settings: Pick<SlaSettings, 'targets' | 'globalMode' | 'globalFixed'>, dayMinutes: number) {
+export function globalTargetMinutes(
+  settings: Pick<SlaSettings, 'targets' | 'globalMode' | 'globalFixed'>,
+  dayMinutes: number,
+  stages: readonly ProcessingStage[] = PROCESSING_STAGES,
+) {
   if (settings.globalMode === 'fixed') return targetMinutes(settings.globalFixed, dayMinutes)
   let total = 0
-  for (const s of TARGET_STAGES) {
+  for (const s of stages) {
+    if (s === SLA_PAUSE_STAGE) continue
     const m = targetMinutes(settings.targets[s], dayMinutes)
     if (m === undefined) return undefined
     total += m

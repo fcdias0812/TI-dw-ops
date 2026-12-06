@@ -6,13 +6,16 @@ import { Dialog, DialogClose, DialogContent, DialogFooter } from '../../componen
 import { Field } from '../../components/ui/Field'
 import { FileCard, FileDrop, FilePickButton } from '../../components/ui/FileDrop'
 import { Select } from '../../components/ui/Select'
+import { StagePicker } from '../../components/ui/StagePicker'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { StepList } from '../../components/ui/StepList'
 import { Table, type Column } from '../../components/ui/Table'
-import { useClientes, type CategoryPreset, type CategoryTemplate, type ClientCategory } from '../../data/clientes-context'
+import type { ProcessingStage } from '../../config/processing'
+import { categoryStages, useClientes, type CategoryPreset, type CategoryTemplate, type ClientCategory } from '../../data/clientes-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
 import { candidateHeaderRows, MAX_XLSX_BYTES, sheetColumns, XlsxError, type WorkbookMap } from '../../lib/xlsx-map'
+import { stagePickerItems } from '../lotes/stage-items'
 import { PresetDialog } from './PresetDialog'
 import { PresetMatrixDialog } from './PresetMatrixDialog'
 import { columnsCountLabel, columnsOf, importFile, reconcilePresets, reopen } from './template-logic'
@@ -39,6 +42,7 @@ export function CategoriaFormDialog({ category, readOnly = false, onDone }: Cate
   const [name, setName] = useState(categoryLabel(category.id))
   const [template, setTemplate] = useState<CategoryTemplate | undefined>(category.template)
   const [presets, setPresets] = useState<CategoryPreset[]>(category.presets ?? [])
+  const [stages, setStages] = useState<ProcessingStage[]>(() => categoryStages(category))
   const [workbook, setWorkbook] = useState<WorkbookMap | null>(() => reopen(category.template))
   const [reading, setReading] = useState(false)
   const [fileError, setFileError] = useState<string>()
@@ -111,7 +115,7 @@ export function CategoriaFormDialog({ category, readOnly = false, onDone }: Cate
     setNameTaken(false)
     setStorageFull(false)
     if (!name.trim() || emptyPresets.length > 0) return
-    const result = updateCategory(category.id, { name, template, presets })
+    const result = updateCategory(category.id, { name, template, presets, stages })
     if (!result.ok) {
       if (result.error === 'nameTaken') setNameTaken(true)
       if (result.error === 'storageFull') setStorageFull(true)
@@ -176,6 +180,16 @@ export function CategoriaFormDialog({ category, readOnly = false, onDone }: Cate
             error={nameTaken ? c.nameTaken : submitted && !name.trim() ? t.clientes.required : undefined}
             disabled={readOnly}
             required={!readOnly}
+          />
+
+          {/* ETAPAS PADRÃO DOS LOTES */}
+          <StagePicker<ProcessingStage>
+            label={c.stagesTitle}
+            hint={c.stagesHint}
+            items={stagePickerItems(t)}
+            value={stages}
+            onChange={setStages}
+            disabled={readOnly}
           />
 
           {/* MODELO DA PLANILHA */}

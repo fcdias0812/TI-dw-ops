@@ -5,12 +5,23 @@ import { Button } from '../../components/ui/Button'
 import { DialogClose, DialogContent, DialogFooter } from '../../components/ui/Dialog'
 import { Field } from '../../components/ui/Field'
 import { Select } from '../../components/ui/Select'
-import { useClientes } from '../../data/clientes-context'
-import { MIN_ARRIVAL_DATE, useLotes, type Lote, type LoteError, type LoteSpreadsheet } from '../../data/lotes-context'
+import { StagePicker } from '../../components/ui/StagePicker'
+import type { ProcessingStage } from '../../config/processing'
+import { categoryStages, useClientes } from '../../data/clientes-context'
+import {
+  MIN_ARRIVAL_DATE,
+  lockedStages,
+  loteRoute,
+  useLotes,
+  type Lote,
+  type LoteError,
+  type LoteSpreadsheet,
+} from '../../data/lotes-context'
 import { useUsers } from '../../data/users-context'
 import { useI18n } from '../../i18n/context'
 import { isValidISODate, todayISO } from '../../lib/dates'
 import { LoteSpreadsheetSection } from './LoteSpreadsheetSection'
+import { stagePickerItems } from './stage-items'
 
 interface LoteFormDialogProps {
   /** Sem lote = cadastro (com o responsável); com lote = edição (código, cliente e data). */
@@ -32,7 +43,7 @@ function SelectLabel({ children }: { children: string }) {
 export function LoteFormDialog({ lote, onDone }: LoteFormDialogProps) {
   const { t, lang } = useI18n()
   const { user } = useAuth()
-  const { clientes } = useClientes()
+  const { clientes, categories } = useClientes()
   const { users } = useUsers()
   const { create, update } = useLotes()
   const l = t.lotes
@@ -56,6 +67,10 @@ export function LoteFormDialog({ lote, onDone }: LoteFormDialogProps) {
     userOptions.some((o) => o.value === user?.id) ? (user?.id ?? '') : (userOptions[0]?.value ?? ''),
   )
   const [spreadsheet, setSpreadsheet] = useState<LoteSpreadsheet | undefined>(lote?.spreadsheet)
+  // etapas padrão da categoria do cliente; no lote que já andou, as que ficaram para trás não mudam
+  const defaultStages = (id: string) => categoryStages(categories.find((c) => c.id === clientes.find((x) => x.id === id)?.categoryId))
+  const [locked] = useState(() => (lote ? lockedStages(lote) : undefined))
+  const [route, setRoute] = useState<ProcessingStage[]>(() => (lote ? loteRoute(lote) : defaultStages(clienteId)))
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<LoteError | null>(null)
 
@@ -68,7 +83,7 @@ export function LoteFormDialog({ lote, onDone }: LoteFormDialogProps) {
     setError(null)
     const sheetOk = !spreadsheet || (spreadsheet.rows.length > 0 && spreadsheet.receiveTypes.length > 0)
     if (blocked || !code.trim() || !dateOk || !sheetOk) return
-    const input = { code, clienteId, arrivalDate, spreadsheet }
+    const input = { code, clienteId, arrivalDate, spreadsheet, route }
     const result = lote ? update(lote.id, input) : create({ ...input, responsibleId })
     if (!result.ok) {
       setError(result.error)
@@ -126,6 +141,13 @@ export function LoteFormDialog({ lote, onDone }: LoteFormDialogProps) {
               value={clienteId}
               onChange={(v) => {
                 setClienteId(v)
+                // outro cliente: volta para as etapas padrão da categoria dele
+                const next = defaultStages(v)
+                setRoute(
+                  stagePickerItems(t, locked)
+                    .filter((i) => (i.locked ? route.includes(i.value) : next.includes(i.value)))
+                    .map((i) => i.value),
+                )
                 if (error === 'invalidClient') setError(null)
               }}
               options={clientOptions}
@@ -151,6 +173,18 @@ export function LoteFormDialog({ lote, onDone }: LoteFormDialogProps) {
             {error === 'invalidUser' && <p className="text-xs text-danger-ink">{l.invalidUser}</p>}
           </div>
         )}
+
+        <StagePicker<ProcessingStage>
+          label={l.stagesLabel}
+          hint={l.stagesHint}
+          items={stagePickerItems(t, locked)}
+          value={route}
+          onChange={(v) => {
+            setRoute(v)
+            if (error === 'invalidRoute') setError(null)
+          }}
+        />
+        {error === 'invalidRoute' && <Alert tone="danger">{l.invalidRoute}</Alert>}
 
         <LoteSpreadsheetSection
           value={spreadsheet}

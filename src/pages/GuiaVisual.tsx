@@ -51,6 +51,7 @@ import { SearchInput } from '../components/ui/SearchInput'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { SlaBadge } from '../components/ui/SlaBadge'
 import { Select } from '../components/ui/Select'
+import { StagePicker } from '../components/ui/StagePicker'
 import { StatCard } from '../components/ui/StatCard'
 import { StatusBadge, type Tone } from '../components/ui/StatusBadge'
 import { StepList } from '../components/ui/StepList'
@@ -64,12 +65,14 @@ import { APP_NAME } from '../config/app'
 import { DEVICE_FLAGS, FLAG_TONE, formatDeviceField } from '../config/devices'
 import { BUILTIN_CARGOS, type Access, type BuiltinCargo } from '../config/permissions'
 import type { LocalizedName } from '../data/devices-context'
+import { PROCESSING_STAGES, type ProcessingStage } from '../config/processing'
 import { APP_VERSION } from '../config/versions'
 import { LANGUAGES, useI18n } from '../i18n/context'
 import { pageOf, sortRows, type PageSize, type SortState } from '../lib/list'
 import { todayISO } from '../lib/dates'
 import { fill } from '../lib/fill'
 import { useTheme } from '../theme/context'
+import { stagePickerItems } from './lotes/stage-items'
 
 /**
  * GUIA VISUAL — é a regra do sistema.
@@ -197,6 +200,9 @@ export function GuiaVisual() {
   const [sampleRole, setSampleRole] = useState<BuiltinCargo>('tecnico')
   const [sampleAccess, setSampleAccess] = useState<Record<'a' | 'b', Access>>({ a: 'edit', b: 'view' })
   const [sampleChecks, setSampleChecks] = useState<string[]>(['A', 'B'])
+  const [sampleStages, setSampleStages] = useState<ProcessingStage[]>(() =>
+    PROCESSING_STAGES.filter((s) => s !== 'aguardarCliente' && s !== 'cod'),
+  )
   const [sampleSteps, setSampleSteps] = useState(['1', '2', '3'])
   const [sampleTab, setSampleTab] = useState<'1' | '2'>('1')
   const [sampleLocked, setSampleLocked] = useState(true)
@@ -894,6 +900,20 @@ export function GuiaVisual() {
           />
         </div>
         <Rules items={[g.checkList.rule1, g.checkList.rule2, g.checkList.rule3]} />
+      </Section>
+
+      {/* ESCOLHA DE ETAPAS */}
+      <Section title={g.stagePicker.title} description={g.stagePicker.description}>
+        <div className="max-w-3xl">
+          <StagePicker<ProcessingStage>
+            label={t.lotes.stagesLabel}
+            hint={g.stagePicker.hint}
+            items={stagePickerItems(t)}
+            value={sampleStages}
+            onChange={setSampleStages}
+          />
+        </div>
+        <Rules items={[g.stagePicker.rule1, g.stagePicker.rule2, g.stagePicker.rule3, g.stagePicker.rule4]} />
       </Section>
 
       {/* LISTA DE ETAPAS */}
