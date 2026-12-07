@@ -3,10 +3,11 @@ import { useAuth } from '../../auth/context'
 import { AccessMatrix } from '../../components/ui/AccessMatrix'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
+import { Checkbox } from '../../components/ui/CheckList'
 import { DialogClose, DialogContent, DialogFooter } from '../../components/ui/Dialog'
 import { Field } from '../../components/ui/Field'
 import { PERMISSION_MODULES, type PageId } from '../../config/navigation'
-import { ADMIN_CARGO, type Access } from '../../config/permissions'
+import { ADMIN_CARGO, CARGO_ACTIONS, type Access, type CargoAction } from '../../config/permissions'
 import { useCargos, type Cargo } from '../../data/cargos-context'
 import { useI18n } from '../../i18n/context'
 
@@ -22,7 +23,7 @@ interface CargoFormDialogProps {
 export function CargoFormDialog({ cargo, readOnly = false, onDone }: CargoFormDialogProps) {
   const { t } = useI18n()
   const { user } = useAuth()
-  const { create, update, labelOf, accessOf } = useCargos()
+  const { create, update, labelOf, accessOf, can } = useCargos()
   const c = t.cargos
   const isAdmin = cargo?.id === ADMIN_CARGO
   const isOwn = cargo !== undefined && cargo.id === user?.role
@@ -33,6 +34,9 @@ export function CargoFormDialog({ cargo, readOnly = false, onDone }: CargoFormDi
   const [permissions, setPermissions] = useState<Partial<Record<PageId, Access>>>(() =>
     cargo ? Object.fromEntries(PERMISSION_MODULES.map((m) => [m.id, accessOf(cargo.id, m.id)])) : {},
   )
+  const [actions, setActions] = useState<Partial<Record<CargoAction, boolean>>>(() =>
+    cargo ? Object.fromEntries(CARGO_ACTIONS.map((a) => [a, can(cargo.id, a)])) : {},
+  )
   const [submitted, setSubmitted] = useState(false)
   const [nameTaken, setNameTaken] = useState(false)
 
@@ -41,7 +45,7 @@ export function CargoFormDialog({ cargo, readOnly = false, onDone }: CargoFormDi
     setSubmitted(true)
     setNameTaken(false)
     if (!name.trim()) return
-    const input = { name, permissions }
+    const input = { name, permissions, actions }
     const result = cargo ? update(cargo.id, input) : create(input)
     if (!result.ok) {
       if (result.error === 'nameTaken') setNameTaken(true)
@@ -87,6 +91,26 @@ export function CargoFormDialog({ cargo, readOnly = false, onDone }: CargoFormDi
             onChange={(id, access) => setPermissions((prev) => ({ ...prev, [id]: access }))}
             disabled={locked}
           />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <div>
+            <p className="text-sm font-medium text-ink">{c.actionsTitle}</p>
+            <p className="text-xs text-subtle">{c.actionsHint}</p>
+          </div>
+          <ul className="divide-y divide-border rounded-xl border border-border">
+            {CARGO_ACTIONS.map((a) => (
+              <li key={a} className="px-4 py-3">
+                <Checkbox
+                  checked={!!actions[a]}
+                  onChange={(on) => setActions((prev) => ({ ...prev, [a]: on }))}
+                  label={c.actions[a].title}
+                  description={c.actions[a].description}
+                  disabled={locked}
+                />
+              </li>
+            ))}
+          </ul>
         </div>
 
         <DialogFooter>

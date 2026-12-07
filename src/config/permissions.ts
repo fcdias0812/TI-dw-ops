@@ -23,5 +23,15 @@ export const BUILTIN_CARGOS: BuiltinCargo[] = ['admin', 'tecnico', 'leitura']
  */
 export const ADMIN_CARGO: BuiltinCargo = 'admin'
 
+/**
+ * PERMISSÕES ESPECIAIS — o que o cargo pode fazer além de ver/editar os módulos.
+ * Ficam em Administração › Cargos, embaixo dos módulos; o Administrador tem todas, sempre.
+ *   stageControl    → mudar a etapa do lote: avançar, voltar e finalizar
+ *   teamPerformance → ver o desempenho de todos no Início (sem ela, cada um vê só o seu)
+ * Nomes nas telas: t.cargos.actions.<id>.
+ */
+export const CARGO_ACTIONS = ['stageControl', 'teamPerformance'] as const
+export type CargoAction = (typeof CARGO_ACTIONS)[number]
+
 export const canView = (access: Access) => access !== 'none'
 export const canEdit = (access: Access) => access === 'edit'

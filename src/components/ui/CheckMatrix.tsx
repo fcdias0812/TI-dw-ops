@@ -38,7 +38,7 @@ export function CheckMatrix({ rowHeader, rows, columns, value }: CheckMatrixProp
   const { t } = useI18n()
   const sets = columns.map((col) => new Set(value[col.id] ?? []))
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface md:max-h-[55vh] md:overflow-y-auto">
+    <div className="relative overflow-x-auto rounded-lg border border-border bg-surface md:max-h-[55vh] md:overflow-y-auto">
       <table className="w-full border-separate border-spacing-0 text-left text-sm">
         <thead className="text-xs font-medium text-subtle">
           <tr>

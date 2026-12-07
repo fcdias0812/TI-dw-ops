@@ -6,8 +6,8 @@ import { Dialog, DialogClose, DialogContent, DialogFooter } from '../../componen
 import { Field } from '../../components/ui/Field'
 import { Select } from '../../components/ui/Select'
 import type { ProcessingStage } from '../../config/processing'
-import { ADMIN_CARGO } from '../../config/permissions'
 import { useAuth } from '../../auth/context'
+import { useCargos } from '../../data/cargos-context'
 import { currentStage, loteRoute, useLotes, type Lote } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
@@ -16,23 +16,24 @@ type DialogKind = 'advance' | 'finish' | 'return' | null
 
 interface StageControlsProps {
   lote: Lote
-  /** Botão entre Voltar etapa e Avançar (ex.: Adicionar equipamento); aparece também para quem não é Administrador. */
+  /** Botão entre Voltar etapa e Avançar (ex.: Adicionar equipamento); aparece também para quem não pode mudar a etapa. */
   extra?: ReactNode
   /** O que falta para poder avançar: com isto, Avançar fica desligado e o texto aparece. */
   advanceBlocked?: string
 }
 
 /**
- * Botões de etapa do lote, só para o Administrador (o gestor avalia o trabalho
- * antes de passar adiante): avançar (ou finalizar, na última etapa) e voltar,
- * com observação obrigatória.
+ * Botões de etapa do lote, só para quem tem a permissão especial "Mudar a etapa do lote"
+ * (Administração › Cargos; o Administrador sempre tem — o gestor avalia o trabalho antes de
+ * passar adiante): avançar (ou finalizar, na última etapa) e voltar, com observação obrigatória.
  */
 export function StageControls({ lote, extra, advanceBlocked }: StageControlsProps) {
   const { t, formatDateTime } = useI18n()
   const { user } = useAuth()
   const l = t.lotes
   const [dialog, setDialog] = useState<DialogKind>(null)
-  const isAdmin = user?.role === ADMIN_CARGO
+  const { can } = useCargos()
+  const canChange = can(user?.role, 'stageControl')
   const stage = currentStage(lote)
   // só as etapas por onde este lote passa
   const route = loteRoute(lote)
@@ -50,7 +51,7 @@ export function StageControls({ lote, extra, advanceBlocked }: StageControlsProp
         </Alert>
       )}
       {!finished && advanceBlocked && <p className="text-sm text-subtle sm:text-right">{advanceBlocked}</p>}
-      {isAdmin ? (
+      {canChange ? (
         <div className="flex flex-wrap justify-end gap-3">
           {canReturn && (
             <Button variant="secondary" icon={<Undo2 className="size-4" aria-hidden />} onClick={() => setDialog('return')}>

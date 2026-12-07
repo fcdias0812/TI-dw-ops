@@ -1,5 +1,5 @@
 import { Tabs as T } from 'radix-ui'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 export interface TabItem<V extends string> {
   value: V
@@ -20,12 +20,23 @@ interface TabsProps<V extends string> {
 /**
  * Abas: separam assuntos de uma mesma página (ex.: Informações e Processamento
  * do lote). A aba aberta fica em azul e sublinhada; setas do teclado trocam de
- * aba. No celular, se não couberem, a fileira rola para o lado.
+ * aba. No celular, se não couberem, a fileira rola para o lado e sempre mostra a
+ * aba aberta.
  */
 export function Tabs<V extends string>({ value, onChange, items, label, children }: TabsProps<V>) {
+  const list = useRef<HTMLDivElement>(null)
+  // a aba aberta fica sempre visível na fileira (só rola a fileira, nunca a página)
+  useEffect(() => {
+    const el = list.current
+    const active = el?.querySelector<HTMLElement>('[data-state="active"]')
+    if (!el || !active) return
+    const left = active.offsetLeft - el.offsetLeft
+    if (left < el.scrollLeft) el.scrollLeft = left
+    else if (left + active.offsetWidth > el.scrollLeft + el.clientWidth) el.scrollLeft = left + active.offsetWidth - el.clientWidth
+  }, [value])
   return (
     <T.Root value={value} onValueChange={(v) => onChange(v as V)} className="flex flex-col">
-      <T.List aria-label={label} className="flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)]">
+      <T.List ref={list} aria-label={label} className="flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)]">
         {items.map((item) => (
           <T.Trigger
             key={item.value}

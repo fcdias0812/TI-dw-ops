@@ -38,7 +38,7 @@ export interface Column<Row> {
 }
 
 const cellByKind: Record<ColumnKind, string> = {
-  code: 'font-mono text-xs text-ink',
+  code: 'font-mono text-xs text-ink whitespace-nowrap',
   text: 'text-ink',
   date: 'tabular-nums text-muted whitespace-nowrap',
   number: 'tabular-nums text-ink text-right',
@@ -116,7 +116,7 @@ export function Table<Row>({ columns, rows, rowKey, empty, onRowClick, sort, onS
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+    <div className="relative overflow-x-auto rounded-lg border border-border bg-surface">
       <table className="w-full text-left text-sm">
         <thead className="bg-canvas text-xs font-medium text-subtle">
           <tr>

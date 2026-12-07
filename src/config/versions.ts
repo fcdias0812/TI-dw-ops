@@ -25,6 +25,48 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.31.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Início com painéis em abas: Operação (lotes por etapa, atrasados ou em risco, parados e quem está com o quê), Produção (lotes finalizados, % dentro do SLA e tempo médio por etapa), Qualidade (grades e problemas na conferência), Clientes (por cliente e por categoria) e Desempenho (tempo dos técnicos por etapa e por lote)',
+          en: 'Home with dashboards in tabs: Operations (batches by stage, late or at risk, stalled and who is on what), Production (finished batches, % within SLA and average time per stage), Quality (grades and check-in problems), Customers (per customer and per category) and Performance (technician time per stage and per batch)',
+          'zh-TW':
+            '首頁改為分頁儀表板：作業（各階段批次、延遲或有風險、停滯及誰負責什麼）、產能（已完成批次、符合 SLA 比例與各階段平均時間）、品質（等級與點收問題）、客戶（依客戶與依類別）以及績效（技術人員在各階段與各批次的時間）',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Cargos com permissões especiais: "Mudar a etapa do lote" (avançar, voltar e finalizar) e "Ver o desempenho de todos" (sem ela, cada um vê só o seu). O Administrador sempre tem as duas; as mudanças vão para a auditoria',
+          en: 'Roles with special permissions: "Change the batch stage" (advance, return and finish) and "See everyone’s performance" (without it, each person only sees their own). The Administrator always has both; changes go to the audit log',
+          'zh-TW': '職位新增特殊權限：「變更批次階段」（推進、退回與完成）以及「查看所有人的績效」（沒有此權限時只能看到自己的）。管理員一律擁有兩者；變更會記錄到稽核',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Guia visual: componente Barras e a regra das permissões especiais',
+          en: 'Visual guide: Bars component and the special permissions rule',
+          'zh-TW': '視覺指南：長條元件與特殊權限的規則',
+        },
+      },
+      {
+        type: 'correcao',
+        text: {
+          'pt-BR':
+            'Celular: abas mostram sempre a aba aberta, código de lote não quebra a linha e o Guia visual não fica mais largo que a tela',
+          en: 'Mobile: tabs always show the open tab, batch codes no longer wrap and the visual guide is no longer wider than the screen',
+          'zh-TW': '手機：分頁一律顯示目前開啟的分頁，批次代碼不再換行，視覺指南也不再比螢幕寬',
+        },
+      },
+    ],
+  },
+  {
     version: '0.30.2',
     date: '2026-12-06',
     changes: [

@@ -57,9 +57,12 @@ import { ScanField } from '../components/ui/ScanField'
 import { SearchInput } from '../components/ui/SearchInput'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
 import { SlaBadge } from '../components/ui/SlaBadge'
+import { formatDuration } from './sla/describe'
 import { Select } from '../components/ui/Select'
 import { StagePicker } from '../components/ui/StagePicker'
 import { StatCard } from '../components/ui/StatCard'
+import { BarList } from '../components/ui/BarList'
+import { Checkbox } from '../components/ui/CheckList'
 import { StatusBadge, type Tone } from '../components/ui/StatusBadge'
 import { StepList } from '../components/ui/StepList'
 import { Stopwatch } from '../components/ui/Stopwatch'
@@ -223,6 +226,8 @@ export function GuiaVisual() {
   const { theme } = useTheme()
   const [sampleRole, setSampleRole] = useState<BuiltinCargo>('tecnico')
   const [sampleAccess, setSampleAccess] = useState<Record<'a' | 'b', Access>>({ a: 'edit', b: 'view' })
+  const [sampleActions, setSampleActions] = useState<Record<'a' | 'b', boolean>>({ a: true, b: false })
+  const [sampleBar, setSampleBar] = useState<string | null>(null)
   const [sampleChecks, setSampleChecks] = useState<string[]>(['A', 'B'])
   const [sampleGrade, setSampleGrade] = useState<Grade>()
   const [sampleQr, setSampleQr] = useState(false)
@@ -479,6 +484,39 @@ export function GuiaVisual() {
             />
           ))}
         </div>
+      </Section>
+
+      {/* BARRAS */}
+      <Section title={g.barList.title} description={g.barList.description}>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <BarList
+            label={g.barList.sampleCount}
+            empty={g.barList.empty}
+            onSelect={(id) => setSampleBar((prev) => (prev === id ? null : id))}
+            selectedId={sampleBar}
+            items={(['conferencia', 'sanitizacaoValidacao', 'testesGrade', 'estoque'] as const).map((stage, i) => ({
+              id: stage,
+              label: t.lotes.stages[stage],
+              value: [4, 7, 2, 0][i],
+              valueLabel: formatNumber([4, 7, 2, 0][i]),
+            }))}
+          />
+          <BarList
+            label={g.barList.sampleTime}
+            empty={g.barList.empty}
+            targetLabel={g.barList.target}
+            items={(['conferencia', 'sanitizacaoValidacao', 'testesGrade'] as const).map((stage, i) => ({
+              id: stage,
+              label: t.lotes.stages[stage],
+              description: fill(g.barList.sampleLots, { count: formatNumber([12, 9, 5][i]) }),
+              value: [90, 300, 200][i],
+              valueLabel: formatDuration([90, 300, 200][i], t, { formatNumber }),
+              target: [120, 240, 240][i],
+              extra: <SlaBadge percent={[75, 125, 83][i]} />,
+            }))}
+          />
+        </div>
+        <Rules items={[g.barList.rule1, g.barList.rule2, g.barList.rule3, g.barList.rule4]} />
       </Section>
 
       {/* LISTA */}
@@ -874,7 +912,25 @@ export function GuiaVisual() {
             disabled
           />
         </div>
-        <Rules items={[g.permissions.rule1, g.permissions.rule2, g.permissions.rule3]} />
+        <div className="mt-6 flex max-w-2xl flex-col gap-2">
+          <div>
+            <p className="text-sm font-medium text-ink">{t.cargos.actionsTitle}</p>
+            <p className="text-xs text-subtle">{t.cargos.actionsHint}</p>
+          </div>
+          <ul className="divide-y divide-border rounded-xl border border-border">
+            {(['a', 'b'] as const).map((id) => (
+              <li key={id} className="px-4 py-3">
+                <Checkbox
+                  checked={sampleActions[id]}
+                  onChange={(on) => setSampleActions((prev) => ({ ...prev, [id]: on }))}
+                  label={id === 'a' ? g.permissions.actionA : g.permissions.actionB}
+                  description={g.permissions.actionHint}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Rules items={[g.permissions.rule1, g.permissions.rule2, g.permissions.rule3, g.permissions.rule4]} />
       </Section>
 
       {/* DICA E MENU SUSPENSO */}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../auth/context'
 import { type PageId } from '../../config/navigation'
 import { canEdit, canView } from '../../config/permissions'
@@ -69,6 +69,18 @@ export function AppShell() {
     setLoteId(id)
   }
 
+  // abrir um lote a partir do Início: vai para Operação › Lotes com a página dele aberta
+  const openLoteFromHome = useCallback(
+    (id: string) => {
+      setPage('lotes')
+      setLotesQuery('')
+      history.pushState({ loteId: id }, '')
+      setLastLoteId(id)
+      setLoteId(id)
+    },
+    [setPage, setLoteId],
+  )
+
   function closeLote() {
     // volta pelo histórico quando o lote foi aberto por ele, para não sobrar entrada
     if (loteFromHistory() === loteId) history.back()
@@ -126,7 +138,7 @@ export function AppShell() {
             <SemAcesso />
           ) : (
             <>
-              {current === 'inicio' && <Inicio onNavigate={navigate} />}
+              {current === 'inicio' && <Inicio onOpenLote={openLoteFromHome} />}
               {current === 'lotes' &&
                 (loteId ? (
                   <LoteDetalhe loteId={loteId} editable={editable} onBack={closeLote} />

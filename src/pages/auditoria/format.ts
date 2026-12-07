@@ -1,5 +1,6 @@
 import type { ChangeItem } from '../../components/ui/ChangeList'
 import type { PageId } from '../../config/navigation'
+import type { CargoAction } from '../../config/permissions'
 import type { ProcessingStage } from '../../config/processing'
 import type { AuditChange, AuditEntry, AuditField, AuditValue, MappingItem } from '../../data/audit-context'
 import { nameIn, type LocalizedName } from '../../data/devices-context'
@@ -15,6 +16,7 @@ import { describeHoliday, describeVacation } from '../sla/describe'
 /** Nome do campo no idioma atual (permissão de módulo = nome do módulo). */
 function fieldLabel(field: AuditField, t: Dictionary) {
   if (field.startsWith('perm:')) return t.pages[field.slice(5) as PageId]?.title ?? field
+  if (field.startsWith('act:')) return t.cargos.actions[field.slice(4) as CargoAction]?.title ?? field
   if (field.startsWith('sla:')) return fill(t.audit.slaTargetOf, { stage: t.lotes.stages[field.slice(4) as ProcessingStage] ?? field })
   return t.audit.fields[field as keyof Dictionary['audit']['fields']]
 }
@@ -55,6 +57,8 @@ function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats): string 
       return value.v ? t.audit.active : t.audit.inactive
     case 'access':
       return t.access[value.v]
+    case 'allowed':
+      return value.v ? t.audit.allowed : t.audit.notAllowed
     case 'password':
       return value.v === 'old' ? t.audit.passwordOld : t.audit.passwordNew
     case 'presets':

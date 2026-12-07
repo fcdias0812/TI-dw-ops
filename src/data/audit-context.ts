@@ -5,7 +5,7 @@ import type { SheetData } from '../config/sheets'
 import type { Language } from '../i18n/context'
 import type { HolidayRule, VacationRule } from '../lib/business-time'
 import type { PageId } from '../config/navigation'
-import type { Access, BuiltinCargo } from '../config/permissions'
+import type { Access, BuiltinCargo, CargoAction } from '../config/permissions'
 import type { BuiltinCategory } from './clientes-context'
 import type { LocalizedName } from './devices-context'
 import type { GlobalMode, HolidayScope, SlaTarget } from './sla-context'
@@ -136,6 +136,8 @@ export type AuditField =
   /** Foto do equipamento (etapa Fotos). */
   | 'photo'
   | `perm:${PageId}`
+  /** Permissão especial do cargo (ex.: mudar a etapa do lote). */
+  | `act:${CargoAction}`
   /** Meta de uma etapa do lote. */
   | `sla:${ProcessingStage}`
 
@@ -149,6 +151,8 @@ export type AuditValue =
   | { t: 'category'; name: string | null; builtin?: BuiltinCategory }
   | { t: 'active'; v: boolean }
   | { t: 'access'; v: Access }
+  /** Permissão especial: pode ou não pode. */
+  | { t: 'allowed'; v: boolean }
   | { t: 'password'; v: 'old' | 'new' }
   /** Pré-sets em ordem: nome e as letras das colunas (número = registro antigo, só a quantidade), etapa e o que vai em cada coluna. */
   | { t: 'presets'; v: { name: string; columns: string[] | number; stage?: ProcessingStage; mapping?: MappingItem[] }[] }
