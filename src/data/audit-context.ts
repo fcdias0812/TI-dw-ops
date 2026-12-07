@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import type { DeviceField, DeviceFlag } from '../config/devices'
 import type { ProcessingStage } from '../config/processing'
 import type { SheetData } from '../config/sheets'
+import type { StockDestination, StockStatus } from '../config/stock'
 import type { Language } from '../i18n/context'
 import type { HolidayRule, VacationRule } from '../lib/business-time'
 import type { PageId } from '../config/navigation'
@@ -72,6 +73,14 @@ export type AuditAction =
   | 'deviceTimerStart'
   | 'deviceTimerStop'
   | 'devicePhoto'
+  /** Estoque (Operação › Estoque). */
+  | 'palletCreate'
+  | 'stockEntryCreate'
+  | 'stockEntryUpdate'
+  | 'stockMove'
+  | 'stockReserve'
+  | 'stockUnreserve'
+  | 'stockExit'
 
 /** Onde a ação foi feita: o módulo, ou "sessao" para entrar/sair. */
 export type AuditWhere = PageId | 'sessao'
@@ -135,6 +144,11 @@ export type AuditField =
   | 'timer'
   /** Foto do equipamento (etapa Fotos). */
   | 'photo'
+  /** Estoque: pallet onde o item está, situação (com o destino da saída), quantidade e dia da entrada. */
+  | 'pallet'
+  | 'stockStatus'
+  | 'quantity'
+  | 'entryDate'
   | `perm:${PageId}`
   /** Permissão especial do cargo (ex.: mudar a etapa do lote). */
   | `act:${CargoAction}`
@@ -200,6 +214,10 @@ export type AuditValue =
   | { t: 'timer'; serial: string; stage: ProcessingStage; ms?: number }
   /** Foto do equipamento: espaço (1 a 3) e quando foi tirada (a troca fica antes → depois). */
   | { t: 'photo'; serial: string; slot: number; at: string }
+  /** Situação no Estoque; ao sair, com o destino. */
+  | { t: 'stockStatus'; v: StockStatus; destination?: StockDestination }
+  /** Número (ex.: quantidade). */
+  | { t: 'number'; v: number }
 
 export interface AuditChange {
   field: AuditField

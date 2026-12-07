@@ -43,7 +43,7 @@ public static class StoreEndpoints
             var user = (await session.GetAsync())!;
             if (!await session.CanEditAsync(Collections.EditModule[collection])) return Forbidden();
             if (body.Data.ValueKind != JsonValueKind.Object) return Results.BadRequest();
-            var denied = await GuardAsync(collection, id, body.Data, user, db);
+            var denied = await GuardAsync(collection, id, body.Data, user, db, session);
             if (denied is not null) return denied;
 
             var result = await store.PutAsync(collection, id, body.Data, body.BaseVersion, body.Ord, user.Id);
@@ -97,11 +97,18 @@ public static class StoreEndpoints
 
     /// <summary>
     /// Regras que as telas já seguem, conferidas de novo aqui: ninguém muda o próprio cargo nem se
-    /// desativa; ninguém muda as permissões do próprio cargo; as do Administrador nunca mudam.
+    /// desativa; ninguém muda as permissões do próprio cargo; as do Administrador nunca mudam;
+    /// dar saída de um item do Estoque precisa da permissão especial "Dar saída do estoque".
     /// </summary>
-    private static async Task<IResult?> GuardAsync(string collection, string id, JsonElement data, CurrentUser user, AppDb db)
+    private static async Task<IResult?> GuardAsync(string collection, string id, JsonElement data, CurrentUser user, AppDb db, SessionUser session)
     {
         var next = JsonNode.Parse(data.GetRawText())!;
+        if (collection == Collections.StockItems && (string?)next["status"] == "saiu")
+        {
+            var stored = await db.Records.AsNoTracking().FirstOrDefaultAsync(r => r.Collection == collection && r.Id == id && !r.Deleted);
+            var wasOut = stored?.Data is not null && (string?)JsonNode.Parse(stored.Data)!["status"] == "saiu";
+            if (!wasOut && !await session.CanAsync(Collections.StockExitAction)) return Forbidden();
+        }
         if (collection == Collections.Users && id == user.Id)
         {
             if ((string?)next["role"] != user.Role || next["active"]?.GetValue<bool>() != true) return Forbidden();

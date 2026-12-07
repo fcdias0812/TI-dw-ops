@@ -133,6 +133,12 @@ function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats): string 
       return `${value.serial} · ${t.lotes.stages[value.stage]}${value.ms !== undefined ? ` · ${formatElapsed(value.ms)}` : ''}`
     case 'photo':
       return fill(t.photos.auditValue, { serial: value.serial, slot: String(value.slot), date: fmt.formatDateTime(new Date(value.at)) })
+    case 'stockStatus':
+      return value.destination
+        ? `${t.stock.statuses[value.v]} (${t.stock.destinations[value.destination]})`
+        : t.stock.statuses[value.v]
+    case 'number':
+      return fmt.formatNumber(value.v)
   }
 }
 

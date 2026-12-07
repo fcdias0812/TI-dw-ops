@@ -125,6 +125,42 @@ public sealed class ApiTests(ApiFactory api) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Saida_do_estoque_precisa_da_permissao_especial()
+    {
+        await EnsureCargosAsync();
+        var admin = await api.LoginAsync("admin");
+        var maria = await api.LoginAsync("maria.souza");
+        int CargoVersion(JsonElement sync) =>
+            Records(sync, "cargos").First(r => r.GetProperty("id").GetString() == "tecnico").GetProperty("v").GetInt32();
+        object Tecnico(bool exit) => new
+        {
+            id = "tecnico",
+            name = (string?)null,
+            builtin = "tecnico",
+            permissions = new { estoque = "edit", guiaVisual = "view" },
+            actions = new { stockExit = exit },
+            createdAt = "2026-12-07T00:00:00.000Z",
+        };
+        await PutAsync(admin, "cargos", "tecnico", Tecnico(false), CargoVersion(await SyncAsync(admin)));
+
+        // com Editar no Estoque: cadastra, reserva, mas não dá saída
+        var id = Guid.NewGuid().ToString();
+        object Item(string status) => new { id, source = "manual", type = "monitor", quantity = 3, status, history = Array.Empty<object>(), createdAt = "2026-12-07T00:00:00.000Z" };
+        var v = await PutAsync(maria, "stockItems", id, Item("estoque"), 0);
+        v = await PutAsync(maria, "stockItems", id, Item("reservado"), v);
+        await PutAsync(maria, "stockItems", id, Item("saiu"), v, HttpStatusCode.Forbidden);
+        // parte de uma quantidade saindo como registro novo também precisa da permissão
+        var part = Guid.NewGuid().ToString();
+        await PutAsync(maria, "stockItems", part, new { id = part, source = "manual", type = "monitor", quantity = 1, status = "saiu", history = Array.Empty<object>(), createdAt = "2026-12-07T00:00:00.000Z" }, 0, HttpStatusCode.Forbidden);
+
+        // o administrador libera a permissão especial
+        await PutAsync(admin, "cargos", "tecnico", Tecnico(true), CargoVersion(await SyncAsync(admin)));
+        v = await PutAsync(maria, "stockItems", id, Item("saiu"), v);
+        // depois de sair, mudar outra coisa do item não pede de novo
+        await PutAsync(maria, "stockItems", id, Item("saiu"), v);
+    }
+
+    [Fact]
     public async Task Ninguem_muda_o_proprio_cargo_nem_as_permissoes_do_administrador()
     {
         await EnsureCargosAsync();

@@ -25,6 +25,60 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.33.0',
+    date: '2026-12-07',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Operação › Estoque, aba Ativos de TI: os equipamentos dos lotes (menos notebook e MacBook) entram sozinhos quando o lote passa de Testes + Grade. Resumo no topo, bipar serial, pesquisa, filtros, visão por tipo e modelo (quantidades), histórico de cada item e exportação da lista para Excel',
+          en: 'Operations › Stock, IT assets tab: batch devices (except notebooks and MacBooks) come in on their own when the batch moves past Testing + Grading. Summary at the top, serial scanning, search, filters, a by-type-and-model view (quantities), each item’s history and Excel export of the list',
+          'zh-TW':
+            '「作業 › 庫存」的「IT 資產」分頁：批次通過「測試 + 分級」後，其設備（筆記型電腦與 MacBook 除外）會自動入庫。上方有摘要，可掃描序號、搜尋、篩選、依類型與型號檢視數量、查看每個項目的歷程，並將清單匯出成 Excel',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Situação no estoque: Em estoque → Reservado → Saiu, com o destino (Vendido, Reciclagem/Descarte, Re-uso, Destruição ou Outros). Reservar e dar saída aceitam parte de uma quantidade. Dar saída pede a permissão especial "Dar saída do estoque" no cargo (conferida também no servidor)',
+          en: 'Stock status: In stock → Reserved → Gone, with the destination (Sold, Recycling/Disposal, Reuse, Destruction or Other). Reserving and removing accept part of a quantity. Removing from stock needs the special role permission "Remove from stock" (also checked on the server)',
+          'zh-TW':
+            '庫存狀態：在庫 → 已保留 → 已出庫，並記錄去向（售出、回收／報廢、再利用、銷毀或其他）。保留與出庫可只處理部分數量。出庫需要職位的特殊權限「辦理出庫」（伺服器也會檢查）',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Entrada manual no estoque: ativo ou quantidade sem lote no sistema, com data de hoje para trás. Só o tipo e a quantidade são obrigatórios; com serial, a quantidade é 1',
+          en: 'Manual stock entry: an asset or quantity with no batch in the system, dated today or earlier. Only type and quantity are required; with a serial, the quantity is 1',
+          'zh-TW': '手動入庫：系統中沒有批次的資產或數量，日期為今天或更早。只有類型與數量為必填；有序號時數量為 1',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Aba Pallets: pallets DW-0001, DW-0002…, com o que tem em cada um, bipar itens para pôr no pallet e a folha A4 deitada para imprimir (só identificação, ou identificação + resumo em letras grandes). O QR Code da folha abre a página do pallet no sistema. Folha e situações também no Guia visual',
+          en: 'Pallets tab: pallets DW-0001, DW-0002…, with what is on each one, scanning items onto the pallet and the landscape A4 sheet to print (identification only, or identification + summary in large letters). The sheet’s QR code opens the pallet page in the system. Sheet and statuses also in the Visual guide',
+          'zh-TW':
+            '「棧板」分頁：棧板 DW-0001、DW-0002…，顯示每個棧板上的內容，可掃描項目放上棧板，並列印橫向 A4 標示單（只有識別，或識別 + 大字摘要）。標示單上的 QR Code 會開啟系統中的棧板頁面。標示單與狀態也已加入視覺指南',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR':
+            'Lotes: só notebooks e MacBooks seguem para Limpeza e Fotos; os outros equipamentos saem do lote em Testes + Grade e vão para o Estoque',
+          en: 'Batches: only notebooks and MacBooks go on to Cleaning and Photos; other devices leave the batch at Testing + Grading and go to Stock',
+          'zh-TW': '批次：只有筆記型電腦與 MacBook 會繼續進行清潔與拍照；其他設備在「測試 + 分級」後離開批次並進入庫存',
+        },
+      },
+    ],
+  },
+  {
     version: '0.32.0',
     date: '2026-12-07',
     changes: [

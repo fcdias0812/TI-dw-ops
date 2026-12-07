@@ -28,9 +28,10 @@ export const ADMIN_CARGO: BuiltinCargo = 'admin'
  * Ficam em Administração › Cargos, embaixo dos módulos; o Administrador tem todas, sempre.
  *   stageControl    → mudar a etapa do lote: avançar, voltar e finalizar
  *   teamPerformance → ver o desempenho de todos no Início (sem ela, cada um vê só o seu)
+ *   stockExit       → dar saída de itens do Estoque (vendido, reciclagem, re-uso, destruição, outros)
  * Nomes nas telas: t.cargos.actions.<id>.
  */
-export const CARGO_ACTIONS = ['stageControl', 'teamPerformance'] as const
+export const CARGO_ACTIONS = ['stageControl', 'teamPerformance', 'stockExit'] as const
 export type CargoAction = (typeof CARGO_ACTIONS)[number]
 
 export const canView = (access: Access) => access !== 'none'

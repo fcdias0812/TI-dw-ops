@@ -6,6 +6,7 @@ import { AuditProvider } from './data/AuditProvider'
 import { CargosProvider } from './data/CargosProvider'
 import { ClientesProvider } from './data/ClientesProvider'
 import { DevicesProvider } from './data/DevicesProvider'
+import { EstoqueProvider } from './data/EstoqueProvider'
 import { SlaProvider } from './data/SlaProvider'
 import { LotesProvider } from './data/LotesProvider'
 import { UsersProvider } from './data/UsersProvider'
@@ -35,11 +36,13 @@ export default function App() {
                 <UsersProvider>
                   <SlaProvider>
                     <LotesProvider>
-                      <AuthProvider>
-                        <TooltipProvider>
-                          <Screens />
-                        </TooltipProvider>
-                      </AuthProvider>
+                      <EstoqueProvider>
+                        <AuthProvider>
+                          <TooltipProvider>
+                            <Screens />
+                          </TooltipProvider>
+                        </AuthProvider>
+                      </EstoqueProvider>
                     </LotesProvider>
                   </SlaProvider>
                 </UsersProvider>

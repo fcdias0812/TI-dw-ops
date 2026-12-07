@@ -6,6 +6,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge'
 import { TimerList } from '../../components/ui/TimerList'
 import type { ProcessingStage } from '../../config/processing'
 import { findConferido } from '../../data/device-lookup'
+import { useDevices } from '../../data/devices-context'
 import { timerStatus, useLotes, type Equipamento, type Lote } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
 import { formatElapsed } from '../../lib/elapsed'
@@ -27,6 +28,7 @@ export function StageTimerCard({ lote, stage, editable }: StageTimerCardProps) {
   const { t, formatNumber } = useI18n()
   const { user } = useAuth()
   const { toggleTimer } = useLotes()
+  const { typeName } = useDevices()
   const m = t.timer
   const [value, setValue] = useState('')
   const [error, setError] = useState<string>()
@@ -40,7 +42,13 @@ export function StageTimerCard({ lote, stage, editable }: StageTimerCardProps) {
     const result = toggleTimer(lote.id, e.id, { id: user.id, name: user.name })
     if (!result.ok) {
       setNotice(null)
-      setError(result.error === 'notResaleGrade' ? fill(m.notResale, { serial: serialOf(e), grade: e.grade ?? '' }) : m.actionError)
+      setError(
+        result.error === 'notResaleGrade'
+          ? fill(m.notResale, { serial: serialOf(e), grade: e.grade ?? '' })
+          : result.error === 'notPhotoDevice'
+            ? fill(m.inStock, { serial: serialOf(e), type: typeName(e.category) })
+            : m.actionError,
+      )
       return
     }
     setError(undefined)

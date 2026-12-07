@@ -59,6 +59,15 @@ export const RESALE_GRADES: readonly Grade[] = ['AA', 'A', 'A-']
 /** Etapas só da categoria A: os de grade B, C e D não passam por elas e esperam o Estoque. */
 export const RESALE_ONLY_STAGES: readonly ProcessingStage[] = ['limpeza', 'fotos']
 
+/**
+ * Categorias de equipamento que seguem para a Limpeza e as Fotos (e vão para a planilha do
+ * Estoque). As outras saem do lote em Testes + Grade e entram na tela Operação › Estoque.
+ */
+export const FULL_ROUTE_CATEGORIES: readonly string[] = ['notebook', 'macbook']
+
+/** Depois desta etapa, os equipamentos fora de FULL_ROUTE_CATEGORIES já estão no Estoque. */
+export const STOCK_ENTRY_AFTER: ProcessingStage = 'testesGrade'
+
 /** Etapa das fotos: feita pelo celular, escaneando o QR Code da etiqueta e tirando 3 fotos. */
 export const PHOTO_STAGE: ProcessingStage = 'fotos'
 
@@ -75,9 +84,10 @@ export const photoGuideOf = (category: string): 'mac' | 'bios' => (category === 
 
 /**
  * Por que o equipamento não passa por esta etapa: grade B, C ou D na Limpeza ou nas Fotos,
- * ou categoria que não tira fotos. Sem grade, passa.
+ * ou categoria que não segue para elas (sai em Testes + Grade e vai para o Estoque). Sem grade, passa.
  */
 export function skipReason(e: { grade?: Grade; category: string }, stage: ProcessingStage): 'grade' | 'category' | undefined {
+  if (RESALE_ONLY_STAGES.includes(stage) && !FULL_ROUTE_CATEGORIES.includes(e.category)) return 'category'
   if (RESALE_ONLY_STAGES.includes(stage) && e.grade && !RESALE_GRADES.includes(e.grade)) return 'grade'
   if (stage === PHOTO_STAGE && !PHOTO_CATEGORIES.includes(e.category)) return 'category'
   return undefined

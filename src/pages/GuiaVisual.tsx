@@ -38,6 +38,7 @@ import { CheckMatrix } from '../components/ui/CheckMatrix'
 import { DayMonthInput } from '../components/ui/DayMonthInput'
 import { DetailList } from '../components/ui/DetailList'
 import { DeviceLabel } from '../components/ui/DeviceLabel'
+import { PalletSheet, PalletSheetPreview } from '../components/ui/PalletSheet'
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTrigger } from '../components/ui/Dialog'
 import { DurationInput } from '../components/ui/DurationInput'
 import { Field } from '../components/ui/Field'
@@ -75,6 +76,7 @@ import { Tooltip } from '../components/ui/Tooltip'
 import { YesNoSwitch } from '../components/ui/YesNoSwitch'
 import { APP_NAME } from '../config/app'
 import { DEFAULT_LABEL_SIZE } from '../config/labels'
+import { STOCK_DESTINATIONS, STOCK_STATUSES, STOCK_STATUS_TONE, palletUrl } from '../config/stock'
 import { DEVICE_FLAGS, FLAG_TONE, formatDeviceField } from '../config/devices'
 import { BUILTIN_CARGOS, type Access, type BuiltinCargo } from '../config/permissions'
 import type { LocalizedName } from '../data/devices-context'
@@ -760,6 +762,19 @@ export function GuiaVisual() {
         <Rules items={[g.flags.rule1, g.flags.rule2, g.flags.rule3, g.flags.rule4, g.flags.rule5]} />
       </Section>
 
+      {/* SITUAÇÃO NO ESTOQUE */}
+      <Section title={g.stockStatus.title} description={g.stockStatus.description}>
+        <div className="flex flex-wrap items-start gap-4">
+          {STOCK_STATUSES.map((st) => (
+            <span key={st} className="flex flex-col items-start gap-1">
+              <StatusBadge tone={STOCK_STATUS_TONE[st]} label={t.stock.statuses[st]} />
+              {st === 'saiu' && <span className="text-xs text-subtle">{t.stock.destinations[STOCK_DESTINATIONS[0]]}</span>}
+            </span>
+          ))}
+        </div>
+        <Rules items={[g.stockStatus.rule1, g.stockStatus.rule2, g.stockStatus.rule3]} />
+      </Section>
+
       {/* SLA */}
       <Section title={g.sla.title} description={g.sla.description}>
         <div className="flex flex-wrap items-center gap-2">
@@ -1045,6 +1060,40 @@ export function GuiaVisual() {
           />
         </div>
         <Rules items={[g.deviceLabel.rule1, g.deviceLabel.rule2, g.deviceLabel.rule3]} />
+      </Section>
+
+      {/* FOLHA DO PALLET */}
+      <Section title={g.palletSheet.title} description={g.palletSheet.description}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-ink">{t.stock.print.identification}</span>
+            <PalletSheetPreview label={t.stock.print.identification}>
+              <PalletSheet code="DW-0001" qrValue={palletUrl('DW-0001')} qrLabel="DW-0001" caption={t.stock.print.caption} />
+            </PalletSheetPreview>
+          </div>
+          <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-ink">{t.stock.print.withSummary}</span>
+            <PalletSheetPreview label={t.stock.print.withSummary}>
+              <PalletSheet
+                code="DW-0001"
+                qrValue={palletUrl('DW-0001')}
+                qrLabel="DW-0001"
+                caption={t.stock.print.caption}
+                summary={{
+                  title: t.stock.print.summaryTitle,
+                  empty: t.stock.print.empty,
+                  lines: [
+                    { count: formatNumber(24), label: g.palletSheet.sample1 },
+                    { count: formatNumber(30), label: g.palletSheet.sample2 },
+                    { count: formatNumber(30), label: g.palletSheet.sample3 },
+                    { count: formatNumber(8), label: g.palletSheet.sample4 },
+                  ],
+                }}
+              />
+            </PalletSheetPreview>
+          </div>
+        </div>
+        <Rules items={[g.palletSheet.rule1, g.palletSheet.rule2, g.palletSheet.rule3]} />
       </Section>
 
       {/* LEITOR DE QR CODE */}

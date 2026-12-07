@@ -10,6 +10,11 @@ public static class Collections
     public const string Users = "users";
     public const string Cargos = "cargos";
     public const string Audit = "audit";
+    public const string StockItems = "stockItems";
+    public const string Pallets = "pallets";
+
+    /// <summary>Permissão especial para dar saída de itens do Estoque.</summary>
+    public const string StockExitAction = "stockExit";
 
     /// <summary>Coleção → módulo que precisa de "Editar" para alterar.</summary>
     public static readonly IReadOnlyDictionary<string, string> EditModule = new Dictionary<string, string>
@@ -23,6 +28,8 @@ public static class Collections
         ["deviceQuestions"] = "dispositivos",
         ["sla"] = "sla",
         ["lotes"] = "lotes",
+        [StockItems] = "estoque",
+        [Pallets] = "estoque",
     };
 
     /// <summary>Coleções que só o próprio servidor cria (não recebem dados iniciais do navegador).</summary>

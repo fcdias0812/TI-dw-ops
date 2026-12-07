@@ -12,6 +12,7 @@ import { Cargos } from '../../pages/cargos/Cargos'
 import { CategoriasClientes } from '../../pages/categorias-clientes/CategoriasClientes'
 import { Clientes } from '../../pages/clientes/Clientes'
 import { Dispositivos } from '../../pages/dispositivos/Dispositivos'
+import { Estoque } from '../../pages/estoque/Estoque'
 import { Sla } from '../../pages/sla/Sla'
 import { Inicio } from '../../pages/Inicio'
 import { LoteDetalhe } from '../../pages/lotes/LoteDetalhe'
@@ -39,6 +40,8 @@ export function AppShell() {
   const [lotesQuery, setLotesQuery] = useState('')
   const [lastLoteId, setLastLoteId] = useState<string | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
+  // pallet aberto pelo QR Code da folha (endereço ?pallet=DW-0001)
+  const [palletLink, setPalletLink] = useState(() => new URLSearchParams(window.location.search).get('pallet'))
   const scroller = useRef<HTMLDivElement>(null)
   const [collapsed, setCollapsed] = usePersistentState('dwops.sidebarCollapsed', false)
   const isDesktop = useMediaQuery(DESKTOP)
@@ -54,8 +57,19 @@ export function AppShell() {
     setLoteId(null) // clicar no menu sempre leva à lista, sem pesquisa
     setLotesQuery('')
     setLastLoteId(null)
+    setPalletLink(null)
     setMobileOpen(false)
   }
+
+  // QR Code do pallet: vai para Operação › Estoque com o pallet aberto, e o endereço volta ao normal
+  useEffect(() => {
+    if (!palletLink) return
+    setPage('estoque')
+    setLoteId(null)
+    const url = new URL(window.location.href)
+    url.searchParams.delete('pallet')
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash)
+  }, [palletLink, setPage, setLoteId])
 
   // a página do lote começa do topo; ao voltar, a lista rola até o lote que estava aberto
   useEffect(() => {
@@ -146,6 +160,9 @@ export function AppShell() {
                 ) : (
                   <Lotes editable={editable} onOpen={openLote} query={lotesQuery} onQueryChange={setLotesQuery} focusId={lastLoteId} />
                 ))}
+              {current === 'estoque' && (
+                <Estoque editable={editable} palletLink={palletLink} onPalletLinkUsed={() => setPalletLink(null)} />
+              )}
               {current === 'clientes' && <Clientes editable={editable} />}
               {current === 'categoriasClientes' && <CategoriasClientes editable={editable} />}
               {current === 'dispositivos' && <Dispositivos editable={editable} />}
