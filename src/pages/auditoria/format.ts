@@ -1,7 +1,7 @@
 import type { ChangeItem } from '../../components/ui/ChangeList'
 import type { PageId } from '../../config/navigation'
 import type { ProcessingStage } from '../../config/processing'
-import type { AuditChange, AuditEntry, AuditField, AuditValue } from '../../data/audit-context'
+import type { AuditChange, AuditEntry, AuditField, AuditValue, MappingItem } from '../../data/audit-context'
 import { nameIn, type LocalizedName } from '../../data/devices-context'
 import { dateOnly } from '../../data/lotes-context'
 import { SEED_QUESTIONS, SEED_TYPES } from '../../data/seed-devices'
@@ -34,6 +34,13 @@ const targetLabel = (target: SlaTarget, t: Dictionary, fmt: DateFormats) =>
 const seedTypeName = (id: string) => SEED_TYPES.find((x) => x.id === id)?.name
 const seedQuestionText = (id: string) => SEED_QUESTIONS.find((x) => x.id === id)?.text
 
+/** "A = Serial, F = Observação (PT)": coluna e o que vai nela, com o idioma quando é traduzido. */
+function mappingLabel(items: MappingItem[], t: Dictionary) {
+  return items
+    .map((m) => fill(t.audit.mappingItem, { column: m.column, data: t.sheets.data[m.data] ?? m.data }) + (m.lang ? ` (${t.languages[m.lang]})` : ''))
+    .join(', ')
+}
+
 /** Valor em poucas palavras, no idioma atual. */
 function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats): string {
   const tr = (name: LocalizedName | undefined, fallback: string) => nameIn(name, fmt.lang) || fallback
@@ -57,11 +64,15 @@ function valueLabel(value: AuditValue, t: Dictionary, fmt: DateFormats): string 
             .map((p, i) =>
               fill(t.audit.presetItem, {
                 n: String(i + 1),
-                name: p.name,
-                columns: Array.isArray(p.columns) ? p.columns.join(', ') : String(p.columns),
+                name: p.stage ? fill(t.audit.presetWithStage, { name: p.name, stage: t.lotes.stages[p.stage] ?? p.stage }) : p.name,
+                columns:
+                  (Array.isArray(p.columns) ? p.columns.join(', ') : String(p.columns)) +
+                  (p.mapping && p.mapping.length > 0 ? fill(t.audit.presetMapping, { mapping: mappingLabel(p.mapping, t) }) : ''),
               }),
             )
             .join('; ')
+    case 'mapping':
+      return value.v.length === 0 ? t.audit.emptyList : mappingLabel(value.v, t)
     case 'file':
       return fill(t.audit.fileItem, { name: value.name, date: fmt.formatDateTime(new Date(value.at)) })
     case 'date':

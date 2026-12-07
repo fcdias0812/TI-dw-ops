@@ -36,6 +36,7 @@ import { GradingCard } from './GradingCard'
 import { LabelPrintDialog } from './LabelPrintDialog'
 import { PhotoCard } from './PhotoCard'
 import { SanitizacaoDocs } from './SanitizacaoDocs'
+import { SheetsCard } from './SheetsCard'
 import { StageTimerCard } from './StageTimerCard'
 import { StageControls } from './StageControls'
 
@@ -285,6 +286,8 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
           />
         </div>
       </Card>
+
+      <SheetsCard lote={lote} />
 
       <Dialog open={adding} onOpenChange={setAdding}>
         {adding && (

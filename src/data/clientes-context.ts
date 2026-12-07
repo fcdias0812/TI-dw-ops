@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import { LEGACY_ROUTE, PROCESSING_STAGES, normalizeRoute, type ProcessingStage } from '../config/processing'
+import type { ColumnMapping } from '../config/sheets'
 
 /** Categorias que já vêm com o sistema (nome traduzido em t.clientCategories.<id>). */
 export type BuiltinCategory = 'itad' | 'dmd' | 'destruicao'
@@ -30,12 +31,27 @@ export interface CategoryTemplate {
   columns: TemplateColumn[]
 }
 
-/** Pré-set: um conjunto de colunas usado numa etapa do lote (ex.: Recebimento). */
+/** Pré-set: um conjunto de colunas usado numa etapa do lote (ex.: Conferência = receiving list). */
 export interface CategoryPreset {
   id: string
   name: string
   /** Letras das colunas (TemplateColumn.key). */
   columns: string[]
+  /** Etapa do lote em que a planilha do pré-set é gerada. Pré-sets antigos não têm (ainda não geram). */
+  stage?: ProcessingStage
+  /** O que vai em cada coluna do pré-set (coluna sem entrada fica em branco). */
+  mapping?: ColumnMapping
+}
+
+/**
+ * Planilha do Estoque: o mesmo modelo para todos os clientes, gerada na etapa
+ * Estoque com os equipamentos das categorias escolhidas.
+ */
+export interface StockSheet {
+  template?: CategoryTemplate
+  mapping: ColumnMapping
+  /** Categorias de dispositivo (Cadastros › Dispositivos) que entram na planilha. */
+  deviceTypes: string[]
 }
 
 /**
@@ -108,6 +124,9 @@ export interface ClientesValue {
    * (nome igual ao traduzido volta a ser traduzido).
    */
   updateCategory: (id: string, input: CategoryInput) => ClienteResult
+  /** Planilha do Estoque (a mesma para todas as categorias). */
+  stockSheet: StockSheet
+  updateStockSheet: (input: StockSheet) => ClienteResult
 }
 
 export const ClientesContext = createContext<ClientesValue | null>(null)

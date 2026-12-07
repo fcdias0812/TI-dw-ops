@@ -1,3 +1,4 @@
+import type { ColumnMapping } from '../../config/sheets'
 import type { CategoryPreset, CategoryTemplate, TemplateColumn } from '../../data/clientes-context'
 import type { Dictionary } from '../../i18n/locales/pt-BR'
 import { fill } from '../../lib/fill'
@@ -26,23 +27,42 @@ function occurrences(columns: TemplateColumn[]) {
  * mais saem do pré-set; `lost` diz quantas saíram.
  */
 export function reconcilePresets(presets: CategoryPreset[], before: TemplateColumn[], after: TemplateColumn[]) {
-  const oldOcc = occurrences(before)
-  const newByOcc = new Map(Array.from(occurrences(after), ([key, o]) => [`${o.n}|${o.sig}`, key]))
+  const matchOf = keyMatcher(before, after)
   let lost = 0
   const next = presets.map((p) => {
     const columns: string[] = []
     for (const key of p.columns) {
-      const o = oldOcc.get(key)
-      const match = o ? newByOcc.get(`${o.n}|${o.sig}`) : undefined
+      const match = matchOf(key)
       if (match && !columns.includes(match)) columns.push(match)
       else lost++
     }
     // mantém a ordem das colunas na planilha
     const order = new Map(after.map((c, i) => [c.key, i]))
     columns.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))
-    return { ...p, columns }
+    return { ...p, columns, ...(p.mapping ? { mapping: reconcileMapping(p.mapping, before, after) } : {}) }
   })
   return { presets: next, lost }
+}
+
+/** Letra antiga → letra nova da mesma coluna (pelo título e grupos; repetidos pela ordem). */
+function keyMatcher(before: TemplateColumn[], after: TemplateColumn[]) {
+  const oldOcc = occurrences(before)
+  const newByOcc = new Map(Array.from(occurrences(after), ([key, o]) => [`${o.n}|${o.sig}`, key]))
+  return (key: string) => {
+    const o = oldOcc.get(key)
+    return o ? newByOcc.get(`${o.n}|${o.sig}`) : undefined
+  }
+}
+
+/** O que vai em cada coluna, seguindo as colunas para as letras novas; as que sumiram saem. */
+export function reconcileMapping(mapping: ColumnMapping, before: TemplateColumn[], after: TemplateColumn[]): ColumnMapping {
+  const matchOf = keyMatcher(before, after)
+  const next: ColumnMapping = {}
+  for (const [key, source] of Object.entries(mapping)) {
+    const match = matchOf(key)
+    if (match && !next[match]) next[match] = source
+  }
+  return next
 }
 
 /** Colunas da aba e linha escolhidas. */

@@ -27,9 +27,10 @@ export default function App() {
       <I18nProvider>
         <AuditProvider>
           <CargosProvider>
-            <ClientesProvider>
-              <UsersProvider>
-                <DevicesProvider>
+            {/* dispositivos antes dos clientes: a planilha do Estoque usa as categorias de dispositivo */}
+            <DevicesProvider>
+              <ClientesProvider>
+                <UsersProvider>
                   <SlaProvider>
                     <LotesProvider>
                       <AuthProvider>
@@ -39,9 +40,9 @@ export default function App() {
                       </AuthProvider>
                     </LotesProvider>
                   </SlaProvider>
-                </DevicesProvider>
-              </UsersProvider>
-            </ClientesProvider>
+                </UsersProvider>
+              </ClientesProvider>
+            </DevicesProvider>
           </CargosProvider>
         </AuditProvider>
       </I18nProvider>

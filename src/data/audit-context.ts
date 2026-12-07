@@ -1,6 +1,8 @@
 import { createContext, useContext } from 'react'
 import type { DeviceField, DeviceFlag } from '../config/devices'
 import type { ProcessingStage } from '../config/processing'
+import type { SheetData } from '../config/sheets'
+import type { Language } from '../i18n/context'
 import type { HolidayRule, VacationRule } from '../lib/business-time'
 import type { PageId } from '../config/navigation'
 import type { Access, BuiltinCargo } from '../config/permissions'
@@ -33,6 +35,8 @@ export type AuditAction =
   | 'clientDeactivate'
   | 'clientDelete'
   | 'categoryUpdate'
+  /** Planilha do Estoque (modelo, colunas e categorias de dispositivo). */
+  | 'stockSheetUpdate'
   | 'lotCreate'
   | 'lotUpdate'
   | 'lotResponsible'
@@ -84,6 +88,10 @@ export type AuditField =
   | 'workSheet'
   | 'headerRow'
   | 'presets'
+  /** O que vai em cada coluna da planilha. */
+  | 'mapping'
+  /** Categorias de dispositivo que entram na planilha do Estoque. */
+  | 'sheetDevices'
   | 'code'
   | 'client'
   | 'arrivalDate'
@@ -131,6 +139,9 @@ export type AuditField =
   /** Meta de uma etapa do lote. */
   | `sla:${ProcessingStage}`
 
+/** Uma coluna da planilha e o que vai nela (idioma, quando é traduzido). */
+export type MappingItem = { column: string; data: SheetData; lang?: Language }
+
 /** Valor guardado como estava na hora (a tela traduz). Senhas nunca são guardadas. */
 export type AuditValue =
   | { t: 'text'; v: string }
@@ -139,8 +150,10 @@ export type AuditValue =
   | { t: 'active'; v: boolean }
   | { t: 'access'; v: Access }
   | { t: 'password'; v: 'old' | 'new' }
-  /** Pré-sets em ordem: nome e as letras das colunas (número = registro antigo, só a quantidade). */
-  | { t: 'presets'; v: { name: string; columns: string[] | number }[] }
+  /** Pré-sets em ordem: nome e as letras das colunas (número = registro antigo, só a quantidade), etapa e o que vai em cada coluna. */
+  | { t: 'presets'; v: { name: string; columns: string[] | number; stage?: ProcessingStage; mapping?: MappingItem[] }[] }
+  /** O que vai em cada coluna da planilha (ex.: A = Serial). */
+  | { t: 'mapping'; v: MappingItem[] }
   /** Arquivo importado: nome e quando (mesmo nome reimportado continua dando para distinguir). */
   | { t: 'file'; name: string; at: string }
   /** Só o dia (AAAA-MM-DD), ex.: data de chegada do lote. */

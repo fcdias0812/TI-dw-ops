@@ -2,7 +2,7 @@ import { unzipSync } from 'fflate'
 
 /**
  * Leitor de planilhas .xlsx no navegador (sem servidor).
- * Só LÊ: abre o arquivo (um zip de XML), mapeia as abas e as células com
+ * Aqui só se LÊ (o preenchimento provisório está em xlsx-fill.ts): abre o arquivo (um zip de XML), mapeia as abas e as células com
  * conteúdo, acha a linha dos títulos e monta a lista de colunas.
  * Quando houver servidor (C#/.NET), o preenchimento da planilha no fim do lote
  * fica lá; este arquivo continua servindo para a tela de configuração.
@@ -165,6 +165,19 @@ function detectHeaderRow(top: Map<number, Map<number, string>>, merges: Merge[])
     }
   }
   return best
+}
+
+/** Caminho, dentro do zip, do XML da aba com este nome (null = não existe). Usado também para preencher a planilha. */
+export function sheetPathIn(files: Record<string, Uint8Array>, sheetName: string): string | null {
+  const workbook = parseXml(files['xl/workbook.xml'])
+  const rels = parseXml(files['xl/_rels/workbook.xml.rels'])
+  if (!workbook || !rels) return null
+  const sheet = all(workbook, 'sheet').find((s) => s.getAttribute('name') === sheetName)
+  if (!sheet) return null
+  const rid = relId(sheet)
+  const rel = all(rels, 'Relationship').find((r) => r.getAttribute('Id') === rid)
+  const target = rel?.getAttribute('Target')
+  return target ? resolveTarget(target) : null
 }
 
 /** Lê o arquivo e mapeia todas as abas. Lança XlsxError se não for uma planilha .xlsx válida. */

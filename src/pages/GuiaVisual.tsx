@@ -75,6 +75,7 @@ import { DEVICE_FLAGS, FLAG_TONE, formatDeviceField } from '../config/devices'
 import { BUILTIN_CARGOS, type Access, type BuiltinCargo } from '../config/permissions'
 import type { LocalizedName } from '../data/devices-context'
 import { GRADES, PROCESSING_STAGES, type Grade, type ProcessingStage } from '../config/processing'
+import { suggestMapping } from '../config/sheets'
 import { APP_VERSION } from '../config/versions'
 import { LANGUAGES, useI18n } from '../i18n/context'
 import { useImageViewerTexts } from '../i18n/use-image-viewer'
@@ -83,6 +84,7 @@ import { pageOf, sortRows, type PageSize, type SortState } from '../lib/list'
 import { todayISO } from '../lib/dates'
 import { fill } from '../lib/fill'
 import { useTheme } from '../theme/context'
+import { MappingEditor } from './categorias-clientes/MappingEditor'
 import { GradeHelp } from './lotes/GradeHelp'
 import { stagePickerItems } from './lotes/stage-items'
 
@@ -206,6 +208,16 @@ function SidebarPreview({ collapsed }: { collapsed: boolean }) {
   )
 }
 
+/** Colunas de exemplo (títulos de uma planilha de cliente, não são texto do sistema). */
+const SAMPLE_SHEET_COLUMNS = [
+  { key: 'A', title: 'SERIAL', groups: [] },
+  { key: 'B', title: 'Asset Tag', groups: [] },
+  { key: 'C', title: 'Type', groups: [] },
+  { key: 'D', title: 'Make', groups: [] },
+  { key: 'E', title: 'Observação', groups: [] },
+  { key: 'F', title: 'Observation', groups: [] },
+]
+
 export function GuiaVisual() {
   const { t, lang, formatDateTime, formatNumber } = useI18n()
   const { theme } = useTheme()
@@ -217,6 +229,7 @@ export function GuiaVisual() {
   const [sampleQrText, setSampleQrText] = useState<string>()
   const [samplePhoto, setSamplePhoto] = useState<string>()
   const [sampleViewer, setSampleViewer] = useState(false)
+  const [sampleMapping, setSampleMapping] = useState(() => suggestMapping(SAMPLE_SHEET_COLUMNS))
   const viewer = useImageViewerTexts()
   const [sampleTimers, setSampleTimers] = useState(() => [
     { id: 'CV49S93', since: new Date(Date.now() - 12 * 60000).toISOString() },
@@ -993,6 +1006,14 @@ export function GuiaVisual() {
           )}
         </Dialog>
         <Rules items={[g.qrScanner.rule1, g.qrScanner.rule2, g.qrScanner.rule3]} />
+      </Section>
+
+      {/* ASSOCIAÇÃO DE COLUNAS */}
+      <Section title={g.columnMapper.title} description={g.columnMapper.description}>
+        <div className="max-w-3xl">
+          <MappingEditor columns={SAMPLE_SHEET_COLUMNS} mapping={sampleMapping} onChange={setSampleMapping} empty={t.sheets.mapEmpty} />
+        </div>
+        <Rules items={[g.columnMapper.rule1, g.columnMapper.rule2, g.columnMapper.rule3, g.columnMapper.rule4]} />
       </Section>
 
       {/* VISUALIZADOR DE FOTO */}

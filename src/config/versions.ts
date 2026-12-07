@@ -25,6 +25,47 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.29.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Pré-sets com etapa: cada pré-set da categoria de clientes diz em que etapa do lote a planilha é gerada e o que vai em cada coluna (dados do dispositivo, idioma e perguntas da observação)',
+          en: 'Presets with a stage: each customer category preset says at which batch stage its spreadsheet is generated and what goes in each column (device data, language and the questions in the notes)',
+          'zh-TW': '預設含階段：每個客戶類別的預設會指定在批次的哪個階段產生試算表，以及每一欄要填入的內容（裝置資料、語言與備註中的問題）',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Planilha do Estoque: um modelo único para todos os clientes, configurado em Categorias de clientes, com as categorias de dispositivo que entram e o que vai em cada coluna',
+          en: 'Stock spreadsheet: one template for every customer, set up in Customer categories, with the device categories it includes and what goes in each column',
+          'zh-TW': '庫存試算表：所有客戶共用一個範本，在「客戶類別」中設定，包含納入的裝置類別與每一欄的內容',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Cartão Planilhas no lote: baixa o modelo preenchido com os equipamentos a partir da etapa de cada planilha; a observação traz só os problemas, em português e em inglês',
+          en: 'Spreadsheets card in the batch: downloads the template filled with the devices once the batch reaches each spreadsheet’s stage; the notes show only the problems, in Portuguese and in English',
+          'zh-TW': '批次中的「試算表」卡片：批次到達各試算表的階段後，可下載填好設備的範本；備註只列出問題，分葡萄牙文與英文',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Guia visual: componente Associação de colunas',
+          en: 'Style guide: Column mapping component',
+          'zh-TW': '視覺指南：欄位對應元件',
+        },
+      },
+    ],
+  },
+  {
     version: '0.28.0',
     date: '2026-12-06',
     changes: [

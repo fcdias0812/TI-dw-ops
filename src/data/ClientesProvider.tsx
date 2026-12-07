@@ -1,19 +1,25 @@
 import { useMemo, type ReactNode } from 'react'
 import { normalizeRoute, sameRoute } from '../config/processing'
+import { DEFAULT_STOCK_TYPES, type ColumnMapping } from '../config/sheets'
+import { colIndex } from '../lib/xlsx-map'
 import { useI18n } from '../i18n/context'
 import { usePersistentState } from '../lib/use-persistent-state'
-import { useAudit, type AuditChange, type AuditValue } from './audit-context'
+import { useAudit, type AuditChange, type AuditValue, type MappingItem } from './audit-context'
 import {
   ClientesContext,
   categoryStages,
   type CategoryPreset,
+  type CategoryTemplate,
   type ClientCategory,
   type Cliente,
   type ClientesValue,
+  type StockSheet,
 } from './clientes-context'
+import { useDevices } from './devices-context'
 import { SEED_CATEGORIES } from './seed-clientes'
 
 const CATEGORIES_KEY = 'dwops.clientCategories'
+const STOCK_KEY = 'dwops.stockSheet'
 /** Teste de folga: depois de gravar, ainda precisa caber ~1 milhão de caracteres (auditoria e demais dados). */
 const RESERVE_KEY = 'dwops.__reserve'
 const RESERVE_CHARS = 1_000_000
@@ -21,6 +27,35 @@ const RESERVE_CHARS = 1_000_000
 const seedCategories = (): ClientCategory[] => SEED_CATEGORIES.map((id) => ({ id, name: null, builtin: id }))
 
 const plain = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase()
+
+/** Colunas na ordem da planilha (A, B… AA), para a auditoria. */
+const mappingItems = (mapping: ColumnMapping | undefined): MappingItem[] =>
+  Object.entries(mapping ?? {})
+    .sort(([a], [b]) => colIndex(a) - colIndex(b))
+    .map(([column, s]) => ({ column, data: s.data, ...(s.lang ? { lang: s.lang } : {}) }))
+
+/**
+ * Grava já conferindo se cabe (a planilha fica no navegador) e se ainda sobra folga para a
+ * auditoria e o resto do sistema continuarem gravando. false = não coube (nada mudou).
+ */
+function saveChecked(key: string, value: unknown) {
+  const previous = localStorage.getItem(key)
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+    localStorage.setItem(RESERVE_KEY, 'x'.repeat(RESERVE_CHARS))
+    localStorage.removeItem(RESERVE_KEY)
+    return true
+  } catch {
+    localStorage.removeItem(RESERVE_KEY)
+    try {
+      if (previous === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, previous)
+    } catch {
+      // voltar ao valor anterior ocupa menos espaço; se falhar, o estado em memória continua o anterior
+    }
+    return false
+  }
+}
 
 /**
  * PROTÓTIPO: clientes e categorias guardados no navegador (localStorage).
@@ -32,6 +67,8 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
   const { record } = useAudit()
   const [clientes, setClientes] = usePersistentState<Cliente[]>('dwops.clientes', [])
   const [categories, setCategories] = usePersistentState<ClientCategory[]>(CATEGORIES_KEY, seedCategories())
+  const [stockSheet, setStockSheet] = usePersistentState<StockSheet>(STOCK_KEY, { mapping: {}, deviceTypes: DEFAULT_STOCK_TYPES })
+  const { types } = useDevices()
 
   const value = useMemo<ClientesValue>(() => {
     const find = (id: string) => clientes.find((c) => c.id === id)
@@ -50,6 +87,24 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
     const category = (id: string): AuditValue => {
       const c = categories.find((x) => x.id === id)
       return { t: 'category', name: c ? c.name : id, builtin: c?.builtin }
+    }
+    const file = (tp: CategoryTemplate | undefined): AuditValue | undefined =>
+      tp ? { t: 'file', name: tp.fileName, at: tp.importedAt } : undefined
+    /** Modelo, aba e linha dos títulos: só o que mudou. */
+    const templateChanges = (tb: CategoryTemplate | undefined, ta: CategoryTemplate | undefined): AuditChange[] => {
+      const changes: AuditChange[] = []
+      if (tb?.importedAt !== ta?.importedAt) changes.push({ field: 'template', before: file(tb), after: file(ta) })
+      if (tb?.workSheet !== ta?.workSheet) {
+        changes.push({ field: 'workSheet', before: tb ? text(tb.workSheet) : undefined, after: ta ? text(ta.workSheet) : undefined })
+      }
+      if (tb?.headerRow !== ta?.headerRow) {
+        changes.push({
+          field: 'headerRow',
+          before: tb ? text(String(tb.headerRow)) : undefined,
+          after: ta ? text(String(ta.headerRow)) : undefined,
+        })
+      }
+      return changes
     }
     const snapshot = (c: Cliente, side: 'before' | 'after'): AuditChange[] => [
       { field: 'name', [side]: text(c.name) },
@@ -151,29 +206,18 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
         const before = labelOf(current)
         const after = labelOf(next)
         if (before !== after) changes.push({ field: 'name', before: text(before), after: text(after) })
-        const tb = current.template
-        const ta = next.template
-        if (tb?.importedAt !== ta?.importedAt) {
-          const file = (tp: typeof tb): AuditValue | undefined =>
-            tp ? { t: 'file', name: tp.fileName, at: tp.importedAt } : undefined
-          changes.push({ field: 'template', before: file(tb), after: file(ta) })
-        }
-        if (tb?.workSheet !== ta?.workSheet) {
-          changes.push({ field: 'workSheet', before: tb ? text(tb.workSheet) : undefined, after: ta ? text(ta.workSheet) : undefined })
-        }
-        if (tb?.headerRow !== ta?.headerRow) {
-          changes.push({
-            field: 'headerRow',
-            before: tb ? text(String(tb.headerRow)) : undefined,
-            after: ta ? text(String(ta.headerRow)) : undefined,
-          })
-        }
+        changes.push(...templateChanges(current.template, next.template))
         const presetSummary = (list: CategoryPreset[] | undefined): AuditValue => ({
           t: 'presets',
-          v: (list ?? []).map((p) => ({ name: p.name, columns: [...p.columns] })),
+          v: (list ?? []).map((p) => ({
+            name: p.name,
+            columns: [...p.columns],
+            ...(p.stage ? { stage: p.stage } : {}),
+            ...(p.mapping && Object.keys(p.mapping).length > 0 ? { mapping: mappingItems(p.mapping) } : {}),
+          })),
         })
         const presetKey = (list: CategoryPreset[] | undefined) =>
-          JSON.stringify((list ?? []).map((p) => [p.name, p.columns]))
+          JSON.stringify((list ?? []).map((p) => [p.name, p.columns, p.stage ?? null, Object.entries(p.mapping ?? {}).sort()]))
         if (presetKey(current.presets) !== presetKey(next.presets)) {
           changes.push({ field: 'presets', before: presetSummary(current.presets), after: presetSummary(next.presets) })
         }
@@ -184,29 +228,44 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
         if (changes.length === 0) return { ok: true, value: undefined }
 
         // a planilha fica no navegador: confere se cabe antes de aceitar
-        // e ainda sobra folga para a auditoria e o resto do sistema continuarem gravando
         const nextCategories = categories.map((c) => (c.id === id ? next : c))
-        const previous = localStorage.getItem(CATEGORIES_KEY)
-        try {
-          localStorage.setItem(CATEGORIES_KEY, JSON.stringify(nextCategories))
-          localStorage.setItem(RESERVE_KEY, 'x'.repeat(RESERVE_CHARS))
-          localStorage.removeItem(RESERVE_KEY)
-        } catch {
-          localStorage.removeItem(RESERVE_KEY)
-          try {
-            if (previous === null) localStorage.removeItem(CATEGORIES_KEY)
-            else localStorage.setItem(CATEGORIES_KEY, previous)
-          } catch {
-            // voltar ao valor anterior ocupa menos espaço; se falhar, o estado em memória continua o anterior
-          }
-          return { ok: false, error: 'storageFull' }
-        }
+        if (!saveChecked(CATEGORIES_KEY, nextCategories)) return { ok: false, error: 'storageFull' }
         setCategories(nextCategories)
         record({ where: 'categoriasClientes', action: 'categoryUpdate', target: before, changes })
         return { ok: true, value: undefined }
       },
+
+      stockSheet,
+
+      updateStockSheet(input) {
+        const next: StockSheet = { template: input.template, mapping: input.mapping, deviceTypes: [...input.deviceTypes] }
+        const changes = templateChanges(stockSheet.template, next.template)
+        const mb = mappingItems(stockSheet.mapping)
+        const ma = mappingItems(next.mapping)
+        if (JSON.stringify(mb) !== JSON.stringify(ma)) {
+          changes.push({ field: 'mapping', before: { t: 'mapping', v: mb }, after: { t: 'mapping', v: ma } })
+        }
+        // as perguntas da observação também contam como mudança (não aparecem no resumo)
+        const questionsKey = (m: ColumnMapping) => JSON.stringify(Object.entries(m).sort().map(([k, s]) => [k, s.questions ?? []]))
+        const questionsChanged = questionsKey(stockSheet.mapping) !== questionsKey(next.mapping)
+        if (questionsChanged && !changes.some((c) => c.field === 'mapping')) {
+          changes.push({ field: 'mapping', before: { t: 'mapping', v: mb }, after: { t: 'mapping', v: ma } })
+        }
+        const typeNames = (ids: string[]): AuditValue => ({
+          t: 'namesList',
+          v: ids.map((typeId) => types.find((x) => x.id === typeId)?.name ?? { 'pt-BR': typeId }),
+        })
+        if ([...stockSheet.deviceTypes].sort().join() !== [...next.deviceTypes].sort().join()) {
+          changes.push({ field: 'sheetDevices', before: typeNames(stockSheet.deviceTypes), after: typeNames(next.deviceTypes) })
+        }
+        if (changes.length === 0) return { ok: true, value: undefined }
+        if (!saveChecked(STOCK_KEY, next)) return { ok: false, error: 'storageFull' }
+        setStockSheet(next)
+        record({ where: 'categoriasClientes', action: 'stockSheetUpdate', target: t.sheets.stockTitle, changes })
+        return { ok: true, value: undefined }
+      },
     }
-  }, [clientes, categories, setClientes, setCategories, record, t])
+  }, [clientes, categories, stockSheet, types, setClientes, setCategories, setStockSheet, record, t])
 
   return <ClientesContext.Provider value={value}>{children}</ClientesContext.Provider>
 }
