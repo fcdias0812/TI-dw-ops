@@ -1,7 +1,8 @@
-import { Camera, CircleCheck, LoaderCircle, RotateCcw } from 'lucide-react'
-import { useId, useRef, type ReactNode } from 'react'
+import { Camera, CircleCheck, LoaderCircle, RotateCcw, ZoomIn } from 'lucide-react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 import { Button } from './Button'
+import { ImageViewer, type ImageViewerLabels } from './ImageViewer'
 
 interface PhotoSlotProps {
   /** Número do espaço (1, 2, 3…): a ordem em que as fotos são tiradas. */
@@ -26,6 +27,8 @@ interface PhotoSlotProps {
   error?: string
   /** Só ver (sem tirar nem trocar). */
   readOnly?: boolean
+  /** Tocar na foto tirada abre o visualizador com zoom: texto do selo (ex.: "Toque para ampliar") e textos do visualizador. */
+  zoom: { openText: string; labels: ImageViewerLabels; formatZoom: (percent: number) => string }
 }
 
 /**
@@ -47,8 +50,10 @@ export function PhotoSlot({
   busyText,
   error,
   readOnly,
+  zoom,
 }: PhotoSlotProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const [viewing, setViewing] = useState(false)
   const titleId = useId()
   const open = () => inputRef.current?.click()
 
@@ -69,13 +74,35 @@ export function PhotoSlot({
 
       {src ? (
         <div className="flex flex-col gap-2">
-          <div className="relative overflow-hidden rounded-lg border border-border bg-neutral-soft">
-            <img src={src} alt={photoAlt} className="mx-auto max-h-72 w-full object-contain" />
+          {/* tocar na foto abre em tela cheia, com zoom */}
+          <button
+            type="button"
+            onClick={() => setViewing(true)}
+            aria-label={`${photoAlt}. ${zoom.openText}`}
+            className="group relative block cursor-zoom-in overflow-hidden rounded-lg border border-border bg-neutral-soft focus-visible:ring-4 focus-visible:ring-primary-soft focus-visible:outline-none"
+          >
+            <img src={src} alt="" className="mx-auto max-h-72 w-full object-contain" />
             <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success-ink">
               <CircleCheck className="size-3.5" aria-hidden />
               {doneText}
             </span>
-          </div>
+            <span
+              aria-hidden
+              className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white transition-colors group-hover:bg-black/75"
+            >
+              <ZoomIn className="size-3.5" />
+              {zoom.openText}
+            </span>
+          </button>
+          <ImageViewer
+            open={viewing}
+            onOpenChange={setViewing}
+            src={src}
+            alt={photoAlt}
+            title={`${number}. ${title}`}
+            labels={zoom.labels}
+            formatZoom={zoom.formatZoom}
+          />
           {!readOnly && (
             <Button
               variant="secondary"

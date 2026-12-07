@@ -25,6 +25,28 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.28.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Tocar na foto já tirada (etapa Fotos) abre a foto em tela cheia, com fundo escuro, para conferir os detalhes: zoom com dois dedos, roda do mouse, toque duplo ou os botões + e −; com zoom, arrastar move a foto.',
+          en: 'Tapping a taken photo (Photos stage) opens it full screen on a dark background to check the details: zoom with two fingers, the mouse wheel, a double tap or the + and − buttons; when zoomed, dragging moves the photo.',
+          'zh-TW': '點一下已拍的照片（拍照階段）會以深色背景全螢幕開啟，方便查看細節：可用兩指、滑鼠滾輪、點兩下或 + 與 − 按鈕縮放；放大後拖曳可移動照片。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Guia visual: novo “Visualizador de foto”, e o “Espaço de foto” ganhou a regra de abrir a foto com zoom.',
+          en: 'Visual guide: new “Photo viewer”, and the “Photo slot” now has the rule for opening the photo with zoom.',
+          'zh-TW': '視覺指南：新增「照片檢視器」，「照片欄位」新增以縮放開啟照片的規則。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.27.0',
     date: '2026-12-06',
     changes: [

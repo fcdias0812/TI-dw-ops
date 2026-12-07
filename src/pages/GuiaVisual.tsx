@@ -77,6 +77,8 @@ import type { LocalizedName } from '../data/devices-context'
 import { GRADES, PROCESSING_STAGES, type Grade, type ProcessingStage } from '../config/processing'
 import { APP_VERSION } from '../config/versions'
 import { LANGUAGES, useI18n } from '../i18n/context'
+import { useImageViewerTexts } from '../i18n/use-image-viewer'
+import { ImageViewer } from '../components/ui/ImageViewer'
 import { pageOf, sortRows, type PageSize, type SortState } from '../lib/list'
 import { todayISO } from '../lib/dates'
 import { fill } from '../lib/fill'
@@ -214,6 +216,8 @@ export function GuiaVisual() {
   const [sampleQr, setSampleQr] = useState(false)
   const [sampleQrText, setSampleQrText] = useState<string>()
   const [samplePhoto, setSamplePhoto] = useState<string>()
+  const [sampleViewer, setSampleViewer] = useState(false)
+  const viewer = useImageViewerTexts()
   const [sampleTimers, setSampleTimers] = useState(() => [
     { id: 'CV49S93', since: new Date(Date.now() - 12 * 60000).toISOString() },
     { id: '7KQ2LM1', since: new Date(Date.now() - 3 * 60000).toISOString() },
@@ -991,6 +995,31 @@ export function GuiaVisual() {
         <Rules items={[g.qrScanner.rule1, g.qrScanner.rule2, g.qrScanner.rule3]} />
       </Section>
 
+      {/* VISUALIZADOR DE FOTO */}
+      <Section title={g.imageViewer.title} description={g.imageViewer.description}>
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm text-subtle">{g.imageViewer.sample}</p>
+          <button
+            type="button"
+            onClick={() => setSampleViewer(true)}
+            aria-label={`${t.imageViewer.sampleAlt}. ${viewer.openText}`}
+            className="relative block w-48 cursor-zoom-in overflow-hidden rounded-lg border border-border bg-neutral-soft p-4 focus-visible:ring-4 focus-visible:ring-primary-soft focus-visible:outline-none"
+          >
+            <img src="/brand/simbolo-512.png" alt="" className="mx-auto size-32 object-contain" />
+          </button>
+          <ImageViewer
+            open={sampleViewer}
+            onOpenChange={setSampleViewer}
+            src="/brand/simbolo-512.png"
+            alt={t.imageViewer.sampleAlt}
+            title={t.imageViewer.sampleTitle}
+            labels={viewer.labels}
+            formatZoom={viewer.formatZoom}
+          />
+        </div>
+        <Rules items={[g.imageViewer.rule1, g.imageViewer.rule2, g.imageViewer.rule3]} />
+      </Section>
+
       {/* ESPAÇO DE FOTO */}
       <Section title={g.photoSlot.title} description={g.photoSlot.description}>
         <div className="grid max-w-3xl grid-cols-1 gap-4 md:grid-cols-2">
@@ -1008,6 +1037,7 @@ export function GuiaVisual() {
             takeText={t.photos.take}
             retakeText={t.photos.retake}
             doneText={t.photos.taken}
+            zoom={viewer}
           >
             <p>{t.photos.slot1MacHint}</p>
             <CommandList
@@ -1027,9 +1057,10 @@ export function GuiaVisual() {
             retakeText={t.photos.retake}
             doneText={t.photos.taken}
             error={t.photos.saveError}
+            zoom={viewer}
           />
         </div>
-        <Rules items={[g.photoSlot.rule1, g.photoSlot.rule2, g.photoSlot.rule3, g.photoSlot.rule4]} />
+        <Rules items={[g.photoSlot.rule1, g.photoSlot.rule2, g.photoSlot.rule3, g.photoSlot.rule5, g.photoSlot.rule4]} />
       </Section>
 
       {/* CRONÔMETROS EM ANDAMENTO */}

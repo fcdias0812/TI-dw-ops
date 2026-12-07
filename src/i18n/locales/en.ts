@@ -702,6 +702,17 @@ export const en: Dictionary = {
     print: 'Print',
     lot: 'Lot {code}',
   },
+  imageViewer: {
+    open: 'Tap the photo to enlarge',
+    close: 'Close',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    reset: 'Show whole photo',
+    hint: 'Pinch or use the mouse wheel to zoom; double-tap to zoom in; drag to move.',
+    level: '{n}%',
+    sampleAlt: 'Company logo (sample)',
+    sampleTitle: 'Sample photo',
+  },
   common: {
     view: 'View',
     viewItem: 'View {name}',
@@ -1380,6 +1391,14 @@ export const en: Dictionary = {
       rule2: 'The browser camera only works with the system on https. Without a camera or permission, the warning shows in gray.',
       rule3: 'Always next to a field to type the code, for those without a camera or on the computer.',
     },
+    imageViewer: {
+      title: 'Photo viewer',
+      description: 'Full-screen photo with zoom, to check the details (e.g. the serial on the BIOS screen).',
+      sample: 'Tap the image to open it.',
+      rule1: 'Full screen with a dark background (in any theme) so the photo stands out; at the top, what the photo shows.',
+      rule2: 'Zoom with two fingers, the mouse wheel, a double tap or the + and − buttons; when zoomed, dragging moves the photo, which never leaves the screen.',
+      rule3: 'Large round buttons, easy to tap; closes with the X or Esc and returns to where you were.',
+    },
     photoSlot: {
       title: 'Photo slot',
       description: 'Numbered slot for a photo, with what it must show (e.g. the 3 photos of the device).',
@@ -1387,6 +1406,7 @@ export const en: Dictionary = {
       rule2: 'Tapping opens the phone native camera, at the best resolution; on the computer it opens the file picker.',
       rule3: 'Once taken, the photo shows with the green “Photo taken” badge and the “Take again” button.',
       rule4: 'Commands to type use a code font, one per line, with what each one shows below.',
+      rule5: 'Tapping a taken photo opens the photo viewer, to check the details with zoom.',
     },
     stagePicker: {
       title: 'Stage picker',

@@ -702,6 +702,17 @@ export const zhTW: Dictionary = {
     print: '列印',
     lot: '批次 {code}',
   },
+  imageViewer: {
+    open: '點一下照片即可放大',
+    close: '關閉',
+    zoomIn: '放大',
+    zoomOut: '縮小',
+    reset: '顯示完整照片',
+    hint: '用兩指或滑鼠滾輪縮放；點兩下可放大；拖曳可移動。',
+    level: '{n}%',
+    sampleAlt: '公司標誌（範例）',
+    sampleTitle: '範例照片',
+  },
   common: {
     view: '檢視',
     viewItem: '檢視 {name}',
@@ -1377,6 +1388,14 @@ export const zhTW: Dictionary = {
       rule2: '瀏覽器相機只能在系統使用 https 時運作。沒有相機或未允許時，會以灰色顯示提示。',
       rule3: '一律搭配可輸入代碼的欄位，供沒有相機或使用電腦的人使用。',
     },
+    imageViewer: {
+      title: '照片檢視器',
+      description: '全螢幕照片並可縮放，用來查看細節（例如 BIOS 畫面上的序號）。',
+      sample: '點一下圖片即可開啟。',
+      rule1: '全螢幕深色背景（任何主題皆同），讓照片清楚呈現；頂端顯示照片的內容。',
+      rule2: '可用兩指、滑鼠滾輪、點兩下或 + 與 − 按鈕縮放；放大後拖曳可移動照片，照片不會移出畫面。',
+      rule3: '按鈕為大的圓形，方便點按；按 X 或 Esc 關閉並回到原處。',
+    },
     photoSlot: {
       title: '照片欄位',
       description: '有編號的照片欄位，並標示照片必須拍到的內容（例如設備的 3 張照片）。',
@@ -1384,6 +1403,7 @@ export const zhTW: Dictionary = {
       rule2: '點一下會開啟手機的原生相機，以最佳解析度拍攝；在電腦上則開啟檔案選擇。',
       rule3: '拍攝後，照片會顯示綠色「已拍攝」標記與「重新拍攝」按鈕。',
       rule4: '要輸入的指令以程式碼字型顯示，每行一個，下方說明其顯示的內容。',
+      rule5: '點一下已拍的照片會開啟照片檢視器，可放大查看細節。',
     },
     stagePicker: {
       title: '階段選擇',

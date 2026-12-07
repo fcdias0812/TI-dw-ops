@@ -704,6 +704,17 @@ export const ptBR = {
     print: 'Imprimir',
     lot: 'Lote {code}',
   },
+  imageViewer: {
+    open: 'Toque na foto para ampliar',
+    close: 'Fechar',
+    zoomIn: 'Aproximar',
+    zoomOut: 'Afastar',
+    reset: 'Ver a foto inteira',
+    hint: 'Dois dedos ou a roda do mouse dão zoom; toque duplo aproxima; arraste para mover.',
+    level: '{n}%',
+    sampleAlt: 'Logo da empresa (exemplo)',
+    sampleTitle: 'Foto de exemplo',
+  },
   common: {
     view: 'Ver',
     viewItem: 'Ver {name}',
@@ -1382,6 +1393,14 @@ export const ptBR = {
       rule2: 'A câmera do navegador só funciona com o sistema em https. Sem câmera ou sem permissão, aparece o aviso em cinza.',
       rule3: 'Sempre junto de um campo para digitar o código, para quem está sem câmera ou no computador.',
     },
+    imageViewer: {
+      title: 'Visualizador de foto',
+      description: 'Foto em tela cheia, com zoom, para ver os detalhes (ex.: o serial na tela da BIOS).',
+      sample: 'Toque na imagem para abrir.',
+      rule1: 'Tela cheia com fundo escuro (em qualquer tema), para a foto aparecer bem; no topo, o que a foto mostra.',
+      rule2: 'Zoom com dois dedos, roda do mouse, toque duplo ou os botões + e −; com zoom, arrastar move a foto, que nunca sai da tela.',
+      rule3: 'Botões redondos e grandes, fáceis de tocar; fecha com o X ou Esc e volta para onde estava.',
+    },
     photoSlot: {
       title: 'Espaço de foto',
       description: 'Espaço numerado para uma foto, com o que ela tem que mostrar (ex.: as 3 fotos do equipamento).',
@@ -1389,6 +1408,7 @@ export const ptBR = {
       rule2: 'Tocar abre a câmera nativa do celular, na melhor resolução; no computador abre a escolha de arquivo.',
       rule3: 'Tirada, a foto aparece com o selo verde “Foto tirada” e o botão “Tirar de novo”.',
       rule4: 'Comandos para digitar ficam em fonte de código, um por linha, com o que cada um mostra embaixo.',
+      rule5: 'Tocar na foto tirada abre o visualizador de foto, para conferir os detalhes com zoom.',
     },
     stagePicker: {
       title: 'Escolha de etapas',

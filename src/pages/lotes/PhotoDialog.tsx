@@ -9,6 +9,7 @@ import { Stopwatch } from '../../components/ui/Stopwatch'
 import { PHOTO_SLOTS, PHOTO_STAGE, photoGuideOf, type PhotoSlot } from '../../config/processing'
 import { photoOf, runningTimer, stageTimeMs, useLotes, type Lote } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
+import { useImageViewerTexts } from '../../i18n/use-image-viewer'
 import { fill } from '../../lib/fill'
 import { usePhotoUrls } from './use-photo-urls'
 
@@ -30,6 +31,7 @@ interface PhotoDialogProps {
  */
 export function PhotoDialog({ lote, equipamentoId, onClose }: PhotoDialogProps) {
   const { t } = useI18n()
+  const viewer = useImageViewerTexts()
   const { user } = useAuth()
   const { setDevicePhoto, toggleTimer } = useLotes()
   const p = t.photos
@@ -130,6 +132,7 @@ export function PhotoDialog({ lote, equipamentoId, onClose }: PhotoDialogProps) 
               busy={busy === slot}
               busyText={p.saving}
               error={errors[slot]}
+              zoom={viewer}
             >
               {slots[slot].body}
             </PhotoSpace>
