@@ -39,11 +39,13 @@ Toda modificação entregue ao usuário gera **uma versão nova**, seguindo o
 2. Atualize `"version"` no `package.json` para o mesmo número.
 3. Salve no Git: **um commit por versão**, na branch `main`, com a mensagem começando por `vX.Y.Z — `
    e um resumo; depois uma **tag anotada** `vX.Y.Z` (`git tag -a vX.Y.Z -m "Versão X.Y.Z"`). Só depois
-   de `npm run build` e `npm run lint` passarem.
-4. Diga ao usuário, no fim da entrega, qual versão foi criada.
+   de `npm run build` e `npm run lint` passarem. Em seguida, envie para o GitHub:
+   `git push origin main --follow-tags`.
+4. Diga ao usuário, no fim da entrega, qual versão foi criada (e que já está no GitHub).
 
 O repositório está no GitHub (`origin` = https://github.com/fcdias0812/TI-dw-ops.git, branch `main`,
-com as tags). Enviar (`git push origin main --follow-tags`) só quando o usuário pedir. As versões 0.1.0 a 0.3.0 foram feitas antes do Git e existem só no histórico de
+com as tags). **Toda versão nova é enviada logo depois do commit e da tag**
+(`git push origin main --follow-tags`), sem precisar perguntar — decisão do usuário. As versões 0.1.0 a 0.3.0 foram feitas antes do Git e existem só no histórico de
 `versions.ts`; o Git começa na tag `v0.4.0`.
 
 ## 2. Guia visual é a regra
