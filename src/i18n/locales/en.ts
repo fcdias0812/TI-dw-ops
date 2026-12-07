@@ -748,7 +748,6 @@ export const en: Dictionary = {
     stageRequired: 'Choose the stage.',
     stageMissing: 'No stage',
     obsPowerOff: 'Does not power on',
-    obsBlocked: '{name} lock',
     obsWithout: 'No {name}',
     obsNo: '{question}: No',
     cardTitle: 'Spreadsheets',

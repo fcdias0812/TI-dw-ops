@@ -748,7 +748,6 @@ export const zhTW: Dictionary = {
     stageRequired: '請選擇階段。',
     stageMissing: '無階段',
     obsPowerOff: '無法開機',
-    obsBlocked: '{name} 鎖定',
     obsWithout: '無 {name}',
     obsNo: '{question}：否',
     cardTitle: '試算表',

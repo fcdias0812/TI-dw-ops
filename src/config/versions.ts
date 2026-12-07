@@ -25,6 +25,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.29.1',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR':
+            'Observação das planilhas: bloqueio respondido Sim aparece com o texto da pergunta (ex.: "Senha na BIOS" em vez de "Bloqueio de BIOS")',
+          en: 'Spreadsheet notes: a lock answered Yes shows the question text (e.g. "BIOS password" instead of "BIOS lock")',
+          'zh-TW': '試算表備註：回答「是」的鎖定會顯示問題文字（例如「BIOS 有密碼」而非「BIOS 鎖定」）',
+        },
+      },
+    ],
+  },
+  {
     version: '0.29.0',
     date: '2026-12-06',
     changes: [

@@ -23,7 +23,8 @@ export interface SheetContext {
 
 /**
  * Observação do equipamento: só o que é problema, nas perguntas escolhidas, na ordem
- * delas (ex.: "Não liga", "Bloqueio de BIOS · Sem SSD"). Pergunta sem resposta não entra.
+ * delas (ex.: "Não liga", "Senha na BIOS · Sem SSD"). Pergunta sem resposta não entra.
+ * Bloqueio respondido Sim aparece com o texto da pergunta, sem o "?" (ex.: "Senha na BIOS").
  */
 export function noteOf(e: Equipamento, source: ColumnSource, questions: DeviceQuestion[]) {
   const lang = source.lang ?? 'pt-BR'
@@ -33,14 +34,15 @@ export function noteOf(e: Equipamento, source: ColumnSource, questions: DeviceQu
     const answer = e.checks[id]
     const q = questions.find((x) => x.id === id)
     if (answer === undefined || !q) continue
+    const text = nameIn(q.text, lang).replace(/[?？]\s*$/, '')
     if (id === POWER_QUESTION) {
       if (answer === false) parts.push(d.obsPowerOff)
     } else if (q.component) {
       if (answer === false) parts.push(fill(d.obsWithout, { name: nameIn(q.component, lang) }))
     } else if (q.block) {
-      if (answer === true) parts.push(fill(d.obsBlocked, { name: nameIn(q.block, lang) }))
+      if (answer === true) parts.push(text)
     } else if (answer === false) {
-      parts.push(fill(d.obsNo, { question: nameIn(q.text, lang).replace(/[?？]\s*$/, '') }))
+      parts.push(fill(d.obsNo, { question: text }))
     }
   }
   return parts.join(' · ')

@@ -750,7 +750,6 @@ export const ptBR = {
     stageRequired: 'Escolha a etapa.',
     stageMissing: 'Sem etapa',
     obsPowerOff: 'Não liga',
-    obsBlocked: 'Bloqueio de {name}',
     obsWithout: 'Sem {name}',
     obsNo: '{question}: Não',
     cardTitle: 'Planilhas',
