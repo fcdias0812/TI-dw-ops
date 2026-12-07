@@ -17,6 +17,7 @@ import {
   PanelLeftClose,
   RefreshCw,
   Plus,
+  ScanQrCode,
   Sun,
   Trash2,
   Workflow,
@@ -28,6 +29,7 @@ import { AccessMatrix } from '../components/ui/AccessMatrix'
 import { Alert } from '../components/ui/Alert'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
+import { CommandList } from '../components/ui/CommandList'
 import { Card, CardHeader } from '../components/ui/Card'
 import { ChangeList } from '../components/ui/ChangeList'
 import { CheckList } from '../components/ui/CheckList'
@@ -49,6 +51,8 @@ import { LockedSection } from '../components/ui/LockedSection'
 import { Logo } from '../components/ui/Logo'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '../components/ui/Menu'
 import { Pagination } from '../components/ui/Pagination'
+import { PhotoSlot } from '../components/ui/PhotoSlot'
+import { QrScanner } from '../components/ui/QrScanner'
 import { ScanField } from '../components/ui/ScanField'
 import { SearchInput } from '../components/ui/SearchInput'
 import { SegmentedControl } from '../components/ui/SegmentedControl'
@@ -207,6 +211,9 @@ export function GuiaVisual() {
   const [sampleAccess, setSampleAccess] = useState<Record<'a' | 'b', Access>>({ a: 'edit', b: 'view' })
   const [sampleChecks, setSampleChecks] = useState<string[]>(['A', 'B'])
   const [sampleGrade, setSampleGrade] = useState<Grade>()
+  const [sampleQr, setSampleQr] = useState(false)
+  const [sampleQrText, setSampleQrText] = useState<string>()
+  const [samplePhoto, setSamplePhoto] = useState<string>()
   const [sampleTimers, setSampleTimers] = useState(() => [
     { id: 'CV49S93', since: new Date(Date.now() - 12 * 60000).toISOString() },
     { id: '7KQ2LM1', since: new Date(Date.now() - 3 * 60000).toISOString() },
@@ -954,6 +961,75 @@ export function GuiaVisual() {
           />
         </div>
         <Rules items={[g.deviceLabel.rule1, g.deviceLabel.rule2, g.deviceLabel.rule3]} />
+      </Section>
+
+      {/* LEITOR DE QR CODE */}
+      <Section title={g.qrScanner.title} description={g.qrScanner.description}>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button icon={<ScanQrCode className="size-5" aria-hidden />} onClick={() => setSampleQr(true)}>
+            {g.qrScanner.sample}
+          </Button>
+          {sampleQrText && <StatusBadge tone="success" label={sampleQrText} />}
+        </div>
+        <Dialog open={sampleQr} onOpenChange={setSampleQr}>
+          {sampleQr && (
+            <DialogContent title={t.photos.scanTitle} description={t.photos.scanDescription} closeLabel={t.versions.close}>
+              <QrScanner
+                onResult={(text) => {
+                  setSampleQrText(text)
+                  setSampleQr(false)
+                }}
+                label={t.photos.cameraLabel}
+                startingText={t.photos.cameraStarting}
+                hint={t.photos.cameraHint}
+                deniedText={t.photos.cameraDenied}
+                unavailableText={t.photos.cameraUnavailable}
+              />
+            </DialogContent>
+          )}
+        </Dialog>
+        <Rules items={[g.qrScanner.rule1, g.qrScanner.rule2, g.qrScanner.rule3]} />
+      </Section>
+
+      {/* ESPAÇO DE FOTO */}
+      <Section title={g.photoSlot.title} description={g.photoSlot.description}>
+        <div className="grid max-w-3xl grid-cols-1 gap-4 md:grid-cols-2">
+          <PhotoSlot
+            number={1}
+            title={t.photos.slot1Mac}
+            photoAlt={fill(t.photos.photoAlt, { n: '1', serial: 'CV49S93' })}
+            src={samplePhoto}
+            onPick={(file) =>
+              setSamplePhoto((prev) => {
+                if (prev) URL.revokeObjectURL(prev)
+                return URL.createObjectURL(file)
+              })
+            }
+            takeText={t.photos.take}
+            retakeText={t.photos.retake}
+            doneText={t.photos.taken}
+          >
+            <p>{t.photos.slot1MacHint}</p>
+            <CommandList
+              items={[
+                { command: 'ioreg -l | grep IOPlatformSerialNumber', caption: t.photos.cmdSerial },
+                { command: 'sysctl -n machdep.cpu.brand_string', caption: t.photos.cmdCpu },
+                { command: 'sysctl hw.memsize', caption: t.photos.cmdRam },
+              ]}
+            />
+          </PhotoSlot>
+          <PhotoSlot
+            number={2}
+            title={t.photos.slot2Bios}
+            photoAlt={fill(t.photos.photoAlt, { n: '2', serial: 'CV49S93' })}
+            onPick={() => undefined}
+            takeText={t.photos.take}
+            retakeText={t.photos.retake}
+            doneText={t.photos.taken}
+            error={t.photos.saveError}
+          />
+        </div>
+        <Rules items={[g.photoSlot.rule1, g.photoSlot.rule2, g.photoSlot.rule3, g.photoSlot.rule4]} />
       </Section>
 
       {/* CRONÔMETROS EM ANDAMENTO */}

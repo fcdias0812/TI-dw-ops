@@ -6,7 +6,10 @@ import {
   MANDATORY_STAGES,
   PROCESSING_STAGES,
   normalizeRoute,
+  PHOTO_SLOTS,
+  PHOTO_STAGE,
   skipsStage,
+  type PhotoSlot,
   validationRequired,
   type Grade,
   type ProcessingStage,
@@ -76,6 +79,19 @@ export interface Equipamento {
   gradedBy?: { id: string; name: string }
   /** Cronômetros das etapas (sanitização, SO, testes, limpeza, fotos), na ordem em que começaram. */
   timers?: DeviceTimer[]
+  /** Fotos da etapa Fotos (uma por espaço, 1 a 3). O arquivo fica no navegador (document-store). */
+  photos?: DevicePhoto[]
+}
+
+/** Foto do equipamento: em qual espaço, o arquivo e quem tirou. */
+export interface DevicePhoto {
+  slot: PhotoSlot
+  fileId: string
+  /** Tipo do arquivo (ex.: image/jpeg) e tamanho em bytes. */
+  type: string
+  size: number
+  at: string
+  by: { id: string; name: string }
 }
 
 /** Um período cronometrado do equipamento numa etapa (bipou para começar e para parar). */
@@ -256,6 +272,10 @@ export type LoteError =
   | 'notTimedStage'
   /** Grade B, C ou D: o equipamento não passa pela Limpeza nem pelas Fotos. */
   | 'notResaleGrade'
+  /** Categoria que não passa pelas Fotos (só notebook e MacBook). */
+  | 'notPhotoDevice'
+  /** Falta foto de algum equipamento para sair da etapa Fotos. */
+  | 'photosMissing'
 
 export type LoteResult<T = void> = { ok: true; value: T } | { ok: false; error: LoteError }
 
@@ -294,6 +314,14 @@ export interface LotesValue {
   assignDocument: (loteId: string, docId: string, equipamentoId: string) => LoteResult
   /** Exclui um documento (o arquivo também). */
   removeDocument: (loteId: string, docId: string) => Promise<LoteResult>
+  /** Guarda (ou troca) a foto de um espaço do equipamento, na etapa Fotos. */
+  setDevicePhoto: (
+    loteId: string,
+    equipamentoId: string,
+    slot: PhotoSlot,
+    file: Blob,
+    by: { id: string; name: string },
+  ) => Promise<LoteResult<Equipamento>>
   /** Bipou a etiqueta: começa o cronômetro do equipamento na etapa atual, ou para o que está rodando. */
   toggleTimer: (
     loteId: string,
@@ -331,6 +359,16 @@ export function currentStage(lote: Lote): ProcessingStage {
 
 /** O equipamento tem SSD (resposta Não em "Tem SSD?" = sem; sem resposta = tem). Sem SSD não entra na sanitização. */
 export const hasSsd = (e: Equipamento) => e.checks[SSD_QUESTION] !== false
+
+/** Foto de um espaço do equipamento (sem = ainda não tirada). */
+export const photoOf = (e: Equipamento, slot: PhotoSlot) => e.photos?.find((p) => p.slot === slot)
+
+/** Quantos equipamentos que passam pelas Fotos já têm as 3; `ready` = todos (pode sair da etapa). */
+export function photoStatus(lote: Lote) {
+  const eligible = (lote.equipamentos ?? []).filter((e) => !skipsStage(e, PHOTO_STAGE))
+  const done = eligible.filter((e) => PHOTO_SLOTS.every((s) => photoOf(e, s))).length
+  return { done, total: eligible.length, ready: done === eligible.length }
+}
 
 /** Como estão os documentos do lote: quantos equipamentos (com SSD) já têm os 2 e quanto falta de validação. */
 export function sanitizationStatus(lote: Lote) {
@@ -384,7 +422,7 @@ export function timerStatus(lote: Lote, stage: ProcessingStage) {
     .filter((x): x is { equipamento: Equipamento; timer: DeviceTimer } => !!x.timer)
     .sort((a, b) => a.timer.from.localeCompare(b.timer.from))
   // quem não passa pela etapa (grade B, C ou D na Limpeza e nas Fotos) não conta
-  const eligible = devices.filter((e) => !skipsStage(e.grade, stage))
+  const eligible = devices.filter((e) => !skipsStage(e, stage))
   const done = eligible.filter((e) => !runningTimer(e, stage) && e.timers?.some((x) => x.stage === stage)).length
   return { running, done, total: eligible.length }
 }

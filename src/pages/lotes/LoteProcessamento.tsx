@@ -8,12 +8,13 @@ import { ScanField } from '../../components/ui/ScanField'
 import { Timeline } from '../../components/ui/Timeline'
 import { findConferido, findSheetRow } from '../../data/device-lookup'
 import { nameIn, useDevices } from '../../data/devices-context'
-import { CHECK_IN_STAGES, GRADING_STAGE, SANITIZATION_STAGE, TIMED_STAGES } from '../../config/processing'
+import { CHECK_IN_STAGES, GRADING_STAGE, PHOTO_STAGE, SANITIZATION_STAGE, TIMED_STAGES } from '../../config/processing'
 import { useClientes } from '../../data/clientes-context'
 import {
   currentStage,
   gradingStatus,
   loteRoute,
+  photoStatus,
   sanitizationStatus,
   timerStatus,
   useLotes,
@@ -33,6 +34,7 @@ import { EquipamentosList } from './EquipamentosList'
 import { GradeDialog } from './GradeDialog'
 import { GradingCard } from './GradingCard'
 import { LabelPrintDialog } from './LabelPrintDialog'
+import { PhotoCard } from './PhotoCard'
 import { SanitizacaoDocs } from './SanitizacaoDocs'
 import { StageTimerCard } from './StageTimerCard'
 import { StageControls } from './StageControls'
@@ -97,6 +99,8 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
   // etapas com cronômetro por equipamento (bipar a etiqueta começa e para)
   const atTimed = !finished && TIMED_STAGES.includes(stage)
   const timersRunning = atTimed && timerStatus(lote, stage).running.length > 0
+  // nas Fotos o cronômetro anda com a janela das fotos (card próprio, pela câmera do celular)
+  const atPhotos = !finished && stage === PHOTO_STAGE
   // a etiqueta existe a partir da etapa de sanitização
   const showLabels = sanitizationAt >= 0 && (finished || route.indexOf(stage) >= sanitizationAt)
   const atGrading = !finished && stage === GRADING_STAGE
@@ -210,7 +214,9 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
                   ? t.docs.advanceBlocked
                   : atGrading && !gradingStatus(lote).done
                     ? t.grading.advanceBlocked
-                    : undefined
+                    : atPhotos && !photoStatus(lote).ready
+                      ? t.photos.advanceBlocked
+                      : undefined
             }
           />
         </div>
@@ -229,7 +235,9 @@ export function LoteProcessamento({ lote, editable }: LoteProcessamentoProps) {
         </Card>
       )}
 
-      {atTimed && <StageTimerCard lote={lote} stage={stage} editable={editable} />}
+      {atTimed && !atPhotos && <StageTimerCard lote={lote} stage={stage} editable={editable} />}
+
+      {atPhotos && <PhotoCard lote={lote} editable={editable} />}
 
       {atSanitization && <SanitizacaoDocs lote={lote} editable={editable} />}
 

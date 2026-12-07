@@ -32,6 +32,11 @@ interface DialogContentProps {
   onCloseRequest?: () => void
   /** Item curto no topo, ao lado do X (ex.: cronômetro). */
   headerExtra?: ReactNode
+  /**
+   * Ao abrir, o cursor vai para o primeiro campo (padrão). false = não vai (ex.: janela da
+   * câmera, para o teclado do celular não abrir por cima da imagem).
+   */
+  focusField?: boolean
 }
 
 export function DialogContent({
@@ -43,6 +48,7 @@ export function DialogContent({
   className,
   onCloseRequest,
   headerExtra,
+  focusField = true,
 }: DialogContentProps) {
   const closeClass = '-mr-2 rounded-lg p-1.5 text-subtle transition-colors hover:bg-neutral-soft hover:text-ink'
   return (
@@ -60,7 +66,15 @@ export function DialogContent({
         }
         // ao abrir, o cursor vai para o primeiro campo (se houver), e não para o botão X
         onOpenAutoFocus={(e) => {
-          const field = (e.currentTarget as HTMLElement).querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled])')
+          const content = e.currentTarget as HTMLElement
+          if (!focusField) {
+            e.preventDefault()
+            content.focus()
+            return
+          }
+          const field = content.querySelector<HTMLElement>(
+            'input:not([disabled]):not([type="file"]):not([type="hidden"]), textarea:not([disabled])',
+          )
           if (field) {
             e.preventDefault()
             field.focus()

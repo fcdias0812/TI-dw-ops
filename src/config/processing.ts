@@ -59,10 +59,31 @@ export const RESALE_GRADES: readonly Grade[] = ['AA', 'A', 'A-']
 /** Etapas só da categoria A: os de grade B, C e D não passam por elas e esperam o Estoque. */
 export const RESALE_ONLY_STAGES: readonly ProcessingStage[] = ['limpeza', 'fotos']
 
-/** O equipamento não passa por esta etapa (grade B, C ou D na Limpeza ou nas Fotos). Sem grade, passa. */
-export function skipsStage(grade: Grade | undefined, stage: ProcessingStage) {
-  return !!grade && RESALE_ONLY_STAGES.includes(stage) && !RESALE_GRADES.includes(grade)
+/** Etapa das fotos: feita pelo celular, escaneando o QR Code da etiqueta e tirando 3 fotos. */
+export const PHOTO_STAGE: ProcessingStage = 'fotos'
+
+/** Categorias de equipamento que passam pelas Fotos; as outras não passam. */
+export const PHOTO_CATEGORIES: readonly string[] = ['notebook', 'macbook']
+
+/** As 3 fotos de cada equipamento, sempre na mesma ordem. */
+export const PHOTO_SLOTS = [1, 2, 3] as const
+
+export type PhotoSlot = (typeof PHOTO_SLOTS)[number]
+
+/** Roteiro das fotos: MacBook usa a Recuperação do macOS; os outros, a BIOS. */
+export const photoGuideOf = (category: string): 'mac' | 'bios' => (category === 'macbook' ? 'mac' : 'bios')
+
+/**
+ * Por que o equipamento não passa por esta etapa: grade B, C ou D na Limpeza ou nas Fotos,
+ * ou categoria que não tira fotos. Sem grade, passa.
+ */
+export function skipReason(e: { grade?: Grade; category: string }, stage: ProcessingStage): 'grade' | 'category' | undefined {
+  if (RESALE_ONLY_STAGES.includes(stage) && e.grade && !RESALE_GRADES.includes(e.grade)) return 'grade'
+  if (stage === PHOTO_STAGE && !PHOTO_CATEGORIES.includes(e.category)) return 'category'
+  return undefined
 }
+
+export const skipsStage = (e: { grade?: Grade; category: string }, stage: ProcessingStage) => !!skipReason(e, stage)
 
 /** Etapa em que se enviam os documentos de sanitização e a validação. */
 export const SANITIZATION_STAGE: ProcessingStage = 'sanitizacaoValidacao'

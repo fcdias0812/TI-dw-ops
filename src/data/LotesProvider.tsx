@@ -15,7 +15,17 @@ import {
   type LocalizedName,
 } from './devices-context'
 import { findConferido, findSheetRow, flagOf, normType } from './device-lookup'
-import { DOCS_PER_DEVICE, GRADING_STAGE, SANITIZATION_STAGE, TIMED_STAGES, normalizeRoute, sameRoute, skipsStage, type ProcessingStage } from '../config/processing'
+import {
+  DOCS_PER_DEVICE,
+  GRADING_STAGE,
+  PHOTO_STAGE,
+  SANITIZATION_STAGE,
+  TIMED_STAGES,
+  normalizeRoute,
+  sameRoute,
+  skipReason,
+  type ProcessingStage,
+} from '../config/processing'
 import { normSerial } from '../lib/sanitization-docs'
 import { deleteFiles, saveFiles } from './document-store'
 import {
@@ -29,11 +39,13 @@ import {
   hasSsd,
   runningTimer,
   timerStatus,
+  photoStatus,
   sanitizationStatus,
   stagePeriods,
   type DocImportSummary,
   type Equipamento,
   type DeviceTimer,
+  type DevicePhoto,
   type LoteDocument,
   type EquipamentoInput,
   type Lote,
@@ -328,6 +340,8 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         if (current === SANITIZATION_STAGE && !sanitizationStatus(lote).ready) return { ok: false, error: 'docsMissing' }
         // dos testes só sai com todos os equipamentos gradeados
         if (current === GRADING_STAGE && !gradingStatus(lote).done) return { ok: false, error: 'notGraded' }
+        // das fotos só sai com as 3 fotos de cada equipamento que passa por ela
+        if (current === PHOTO_STAGE && !photoStatus(lote).ready) return { ok: false, error: 'photosMissing' }
         // nenhum cronômetro fica aberto ao trocar de etapa
         if (timerStatus(lote, current).running.length > 0) return { ok: false, error: 'timersRunning' }
         const now = new Date().toISOString()
@@ -494,7 +508,8 @@ export function LotesProvider({ children }: { children: ReactNode }) {
               : l,
           ),
         )
-        void deleteFiles(gone).catch(() => undefined)
+        // as fotos dele também saem
+        void deleteFiles([...gone, ...(current.photos ?? []).map((p) => p.fileId)]).catch(() => undefined)
         // o que o equipamento tinha, para ficar registrado
         const changes: AuditChange[] = [{ field: 'deviceCategory', before: deviceValue(current.category) }]
         for (const [f, v] of Object.entries(current.info) as [DeviceField, string | undefined][]) {
@@ -661,6 +676,46 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         return { ok: true, value: undefined }
       },
 
+      async setDevicePhoto(loteId, equipamentoId, slot, file, by) {
+        const lote = find(loteId)
+        const current = lote?.equipamentos?.find((e) => e.id === equipamentoId)
+        if (!lote || !current) return { ok: false, error: 'notFound' }
+        if (lote.finishedAt || currentStage(lote) !== PHOTO_STAGE) return { ok: false, error: 'invalidStage' }
+        const skip = skipReason(current, PHOTO_STAGE)
+        if (skip) return { ok: false, error: skip === 'grade' ? 'notResaleGrade' : 'notPhotoDevice' }
+        const photo: DevicePhoto = { slot, fileId: crypto.randomUUID(), type: file.type, size: file.size, at: new Date().toISOString(), by }
+        try {
+          await saveFiles([{ id: photo.fileId, file }])
+        } catch {
+          return { ok: false, error: 'storageFull' }
+        }
+        const old = current.photos?.find((p) => p.slot === slot)
+        const updated: Equipamento = {
+          ...current,
+          photos: [...(current.photos ?? []).filter((p) => p.slot !== slot), photo].sort((a, b) => a.slot - b.slot),
+        }
+        setLotes((prev) =>
+          prev.map((l) =>
+            l.id === loteId ? { ...l, equipamentos: (l.equipamentos ?? []).map((e) => (e.id === equipamentoId ? updated : e)) } : l,
+          ),
+        )
+        if (old) void deleteFiles([old.fileId]).catch(() => undefined)
+        const serial = current.info.serial ?? current.info.imei ?? ''
+        record({
+          where: 'lotes',
+          action: 'devicePhoto',
+          target: lote.code,
+          changes: [
+            {
+              field: 'photo',
+              before: old ? { t: 'photo', serial, slot, at: old.at } : undefined,
+              after: { t: 'photo', serial, slot, at: photo.at },
+            },
+          ],
+        })
+        return { ok: true, value: updated }
+      },
+
       toggleTimer(loteId, equipamentoId, by) {
         const lote = find(loteId)
         const current = lote?.equipamentos?.find((e) => e.id === equipamentoId)
@@ -669,8 +724,10 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         if (lote.finishedAt || !TIMED_STAGES.includes(stage)) return { ok: false, error: 'notTimedStage' }
         const now = new Date().toISOString()
         const running = runningTimer(current, stage)
-        // grade B, C ou D não começa na Limpeza nem nas Fotos (parar o que já roda, pode)
-        if (!running && skipsStage(current.grade, stage)) return { ok: false, error: 'notResaleGrade' }
+        // grade B, C ou D não começa na Limpeza nem nas Fotos, e só notebook e MacBook tiram fotos
+        // (parar o que já roda, pode)
+        const skip = running ? undefined : skipReason(current, stage)
+        if (skip) return { ok: false, error: skip === 'grade' ? 'notResaleGrade' : 'notPhotoDevice' }
         const timers: DeviceTimer[] = running
           ? (current.timers ?? []).map((x) => (x === running ? { ...x, to: now, ...(by.id !== x.by.id ? { stoppedBy: by } : {}) } : x))
           : [...(current.timers ?? []), { stage, from: now, by }]

@@ -67,6 +67,7 @@ export type AuditAction =
   | 'deviceGrade'
   | 'deviceTimerStart'
   | 'deviceTimerStop'
+  | 'devicePhoto'
 
 /** Onde a ação foi feita: o módulo, ou "sessao" para entrar/sair. */
 export type AuditWhere = PageId | 'sessao'
@@ -124,6 +125,8 @@ export type AuditField =
   | 'grade'
   /** Cronômetro do equipamento numa etapa. */
   | 'timer'
+  /** Foto do equipamento (etapa Fotos). */
+  | 'photo'
   | `perm:${PageId}`
   /** Meta de uma etapa do lote. */
   | `sla:${ProcessingStage}`
@@ -178,6 +181,8 @@ export type AuditValue =
   | { t: 'os'; ok: boolean; note?: string }
   /** Cronômetro: equipamento, etapa e, ao parar, quanto tempo levou (ms). */
   | { t: 'timer'; serial: string; stage: ProcessingStage; ms?: number }
+  /** Foto do equipamento: espaço (1 a 3) e quando foi tirada (a troca fica antes → depois). */
+  | { t: 'photo'; serial: string; slot: number; at: string }
 
 export interface AuditChange {
   field: AuditField

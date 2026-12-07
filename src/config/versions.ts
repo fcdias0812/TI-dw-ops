@@ -25,6 +25,44 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.27.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Etapa Fotos pelo celular: o botão “Escanear QR Code” abre a câmera e lê a etiqueta (ou digita-se o serial). Abre a janela do equipamento com o cronômetro e os 3 espaços de foto; tocar em cada um abre a câmera nativa do celular.',
+          en: 'Photos stage on the phone: the “Scan QR code” button opens the camera and reads the label (or you type the serial). It opens the device window with the timer and the 3 photo slots; tapping each one opens the phone native camera.',
+          'zh-TW': '用手機進行拍照階段：「掃描 QR Code」按鈕會開啟相機讀取標籤（或輸入序號），並開啟含計時器與 3 個照片欄位的設備視窗；點一下各欄位即可開啟手機原生相機。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'As 3 fotos têm ordem e descrição em destaque: BIOS (serial, processador e RAM), BIOS (SSD) e tampa traseira (serial e patrimônio). No MacBook: como entrar na Recuperação do macOS, os 3 comandos do Terminal e o Utilitário de Disco.',
+          en: 'The 3 photos have an order and a highlighted description: BIOS (serial, processor and RAM), BIOS (SSD) and bottom cover (serial and asset tag). On MacBooks: how to enter macOS Recovery, the 3 Terminal commands and Disk Utility.',
+          'zh-TW': '3 張照片有固定順序與醒目說明：BIOS（序號、處理器與 RAM）、BIOS（SSD）與背蓋（序號與資產標籤）。MacBook：如何進入 macOS 復原、3 個終端機指令與磁碟工具程式。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Sair antes das 3 fotos pede confirmação e pausa o cronômetro; escanear de novo volta de onde parou. Só notebooks e MacBooks de grade AA, A e A- passam pelas Fotos, e o lote só avança com as 3 fotos de todos eles.',
+          en: 'Leaving before the 3 photos asks for confirmation and pauses the timer; scanning again continues where it stopped. Only laptops and MacBooks with grade AA, A and A- go through Photos, and the lot only moves on with the 3 photos of all of them.',
+          'zh-TW': '拍完 3 張照片前離開會要求確認並暫停計時器；再次掃描即可從停止處繼續。只有 AA、A 與 A- 級的筆記型電腦和 MacBook 會經過拍照階段，且全部拍齊 3 張照片後批次才能前進。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Para testar no celular: “npm run dev:celular” abre o sistema na rede com https (certificado de teste). Guia visual: “Leitor de QR Code (câmera)” e “Espaço de foto”.',
+          en: 'To test on the phone: “npm run dev:celular” opens the system on the network with https (test certificate). Visual guide: “QR code reader (camera)” and “Photo slot”.',
+          'zh-TW': '在手機上測試：「npm run dev:celular」會以 https（測試憑證）在網路上開啟系統。視覺指南：新增「QR Code 讀取器（相機）」與「照片欄位」。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.26.0',
     date: '2026-12-06',
     changes: [

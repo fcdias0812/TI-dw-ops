@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/context'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { DetailList } from '../../components/ui/DetailList'
-import { TIMED_STAGES, skipsStage } from '../../config/processing'
+import { PHOTO_STAGE, TIMED_STAGES, skipReason } from '../../config/processing'
 import { currentStage, loteRoute, runningTimer, stageTimeMs, useLotes, type Equipamento, type Lote } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
 import { formatElapsed } from '../../lib/elapsed'
@@ -29,11 +29,12 @@ export function DeviceStageTimes({ lote, equipamento }: { lote: Lote; equipament
   const route = loteRoute(lote)
   const upTo = finished ? route.length - 1 : route.indexOf(stage)
   const timed = route.filter((s, i) => TIMED_STAGES.includes(s) && i <= upTo)
-  // grade B, C ou D não passa pela Limpeza nem pelas Fotos
-  const skips = (s: (typeof timed)[number]) => skipsStage(live.grade, s)
+  // grade B, C ou D não passa pela Limpeza nem pelas Fotos; só notebook e MacBook tiram fotos
+  const skip = (s: (typeof timed)[number]) => skipReason(live, s)
   const atTimed = !finished && TIMED_STAGES.includes(stage)
   const running = atTimed ? runningTimer(live, stage) : undefined
-  const canToggle = atTimed && (!skips(stage) || !!running)
+  // nas Fotos o cronômetro anda com a janela das fotos (aqui só dá para parar)
+  const canToggle = atTimed && (running ? true : !skip(stage) && stage !== PHOTO_STAGE)
   const checkInMs = live.startedAt ? new Date(live.createdAt).getTime() - new Date(live.startedAt).getTime() : undefined
 
   function toggle() {
@@ -60,7 +61,13 @@ export function DeviceStageTimes({ lote, equipamento }: { lote: Lote; equipament
             value: live.timers?.some((x) => x.stage === s) ? (
               formatElapsed(stageTimeMs(live, s, now))
             ) : (
-              <span className="font-normal text-subtle">{skips(s) ? fill(m.notApplicable, { grade: live.grade ?? '' }) : m.notTimed}</span>
+              <span className="font-normal text-subtle">
+                {skip(s) === 'grade'
+                  ? fill(m.notApplicable, { grade: live.grade ?? '' })
+                  : skip(s) === 'category'
+                    ? m.notApplicableCategory
+                    : m.notTimed}
+              </span>
             ),
             hint: runningTimer(live, s) ? m.running : undefined,
           })),
