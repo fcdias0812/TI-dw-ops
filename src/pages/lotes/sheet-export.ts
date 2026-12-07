@@ -82,9 +82,9 @@ export function sheetRows(equipamentos: Equipamento[], mapping: ColumnMapping, c
 
 /**
  * Gera o arquivo: o modelo com as linhas escritas abaixo dos títulos.
- * keep = colunas do pré-set: as outras colunas com título saem do arquivo, e
- * informação que o equipamento não tem sai como "-" (sem keep, como na planilha
- * do Estoque: todas as colunas ficam e o que falta fica vazio).
+ * Informação que o equipamento não tem sai como "-".
+ * keep = colunas do pré-set: as outras colunas com título saem do arquivo
+ * (sem keep, todas ficam, como na planilha do Estoque).
  */
 export function buildSheet(
   template: CategoryTemplate,
@@ -101,7 +101,7 @@ export function buildSheet(
     startRow: template.headerRow + 1,
     columns: Object.keys(used),
     rows: sheetRows(equipamentos, used, ctx).map((row) =>
-      keep ? Object.fromEntries(Object.entries(row).map(([col, text]) => [col, text.trim() ? text : EMPTY_CELL])) : row,
+      Object.fromEntries(Object.entries(row).map(([col, text]) => [col, text.trim() ? text : EMPTY_CELL])),
     ),
     removeColumns: template.columns.map((c) => c.key).filter((k) => !kept.has(k)),
   })

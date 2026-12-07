@@ -735,9 +735,7 @@ export const en: Dictionary = {
     },
     none: 'Leave blank',
     mapTitle: 'What goes in each column',
-    mapHint: 'The system suggests from the column title; check it. “Leave blank” columns stay empty in the spreadsheet.',
-    mapHintPreset:
-      'The system suggests from the column title; check it. Details the device does not have show as “-”; “Leave blank” columns stay empty.',
+    mapHint: 'The system suggests from the column title; check it. Details the device does not have show as “-”; “Leave blank” columns stay empty.',
     mapEmpty: 'Choose the columns above to say what goes in each one.',
     colColumn: 'Spreadsheet column',
     colData: 'What goes in it',

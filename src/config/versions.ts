@@ -25,6 +25,20 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.30.2',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Planilha do Estoque: informação que o equipamento não tem também sai como "-" (coluna "Deixar em branco" continua vazia)',
+          en: 'Stock spreadsheet: details the device does not have also show as "-" ("Leave blank" columns stay empty)',
+          'zh-TW': '庫存試算表：設備沒有的資料也會顯示為「-」（「保留空白」的欄位仍為空白）',
+        },
+      },
+    ],
+  },
+  {
     version: '0.30.1',
     date: '2026-12-06',
     changes: [
