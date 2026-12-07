@@ -15,7 +15,7 @@ import {
   type LocalizedName,
 } from './devices-context'
 import { findConferido, findSheetRow, flagOf, normType } from './device-lookup'
-import { DOCS_PER_DEVICE, GRADING_STAGE, SANITIZATION_STAGE, TIMED_STAGES, normalizeRoute, sameRoute, type ProcessingStage } from '../config/processing'
+import { DOCS_PER_DEVICE, GRADING_STAGE, SANITIZATION_STAGE, TIMED_STAGES, normalizeRoute, sameRoute, skipsStage, type ProcessingStage } from '../config/processing'
 import { normSerial } from '../lib/sanitization-docs'
 import { deleteFiles, saveFiles } from './document-store'
 import {
@@ -35,7 +35,6 @@ import {
   type Equipamento,
   type DeviceTimer,
   type LoteDocument,
-  type OsInstall,
   type EquipamentoInput,
   type Lote,
   type LoteSpreadsheet,
@@ -662,29 +661,6 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         return { ok: true, value: undefined }
       },
 
-      setOsInstall(loteId, ok, note, by) {
-        const lote = find(loteId)
-        if (!lote) return { ok: false, error: 'notFound' }
-        const clean = note.trim().slice(0, 500)
-        const before = lote.osInstall
-        if (before && before.ok === ok && (before.note ?? '') === clean) return { ok: true, value: undefined }
-        const osInstall: OsInstall = { ok, ...(clean ? { note: clean } : {}), at: new Date().toISOString(), by }
-        setLotes((prev) => prev.map((l) => (l.id === loteId ? { ...l, osInstall } : l)))
-        record({
-          where: 'lotes',
-          action: 'osInstall',
-          target: lote.code,
-          changes: [
-            {
-              field: 'osInstall',
-              before: before ? { t: 'os', ok: before.ok, note: before.note } : undefined,
-              after: { t: 'os', ok, note: clean || undefined },
-            },
-          ],
-        })
-        return { ok: true, value: undefined }
-      },
-
       toggleTimer(loteId, equipamentoId, by) {
         const lote = find(loteId)
         const current = lote?.equipamentos?.find((e) => e.id === equipamentoId)
@@ -693,6 +669,8 @@ export function LotesProvider({ children }: { children: ReactNode }) {
         if (lote.finishedAt || !TIMED_STAGES.includes(stage)) return { ok: false, error: 'notTimedStage' }
         const now = new Date().toISOString()
         const running = runningTimer(current, stage)
+        // grade B, C ou D não começa na Limpeza nem nas Fotos (parar o que já roda, pode)
+        if (!running && skipsStage(current.grade, stage)) return { ok: false, error: 'notResaleGrade' }
         const timers: DeviceTimer[] = running
           ? (current.timers ?? []).map((x) => (x === running ? { ...x, to: now, ...(by.id !== x.by.id ? { stoppedBy: by } : {}) } : x))
           : [...(current.timers ?? []), { stage, from: now, by }]

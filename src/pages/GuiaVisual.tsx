@@ -77,6 +77,7 @@ import { pageOf, sortRows, type PageSize, type SortState } from '../lib/list'
 import { todayISO } from '../lib/dates'
 import { fill } from '../lib/fill'
 import { useTheme } from '../theme/context'
+import { GradeHelp } from './lotes/GradeHelp'
 import { stagePickerItems } from './lotes/stage-items'
 
 /**
@@ -924,10 +925,22 @@ export function GuiaVisual() {
             if (grade && !e.ctrlKey && !e.metaKey && !e.altKey) setSampleGrade(grade)
           }}
         >
-          <p className="mb-2 text-sm font-medium text-ink">{t.grading.choose}</p>
+          <div className="mb-0.5 -mt-1.5 flex items-center gap-1">
+            <p className="text-sm font-medium text-ink">{t.grading.choose}</p>
+            <GradeHelp />
+          </div>
           <GradePicker label={t.grading.gradeLabel} options={GRADES} value={sampleGrade} onChange={setSampleGrade} />
         </div>
         <Rules items={[g.gradePicker.rule1, g.gradePicker.rule2, g.gradePicker.rule3, g.gradePicker.rule4]} />
+      </Section>
+
+      {/* AJUDA (?) */}
+      <Section title={g.helpPopover.title} description={g.helpPopover.description}>
+        <div className="flex items-center gap-1">
+          <p className="text-sm font-medium text-ink">{t.grading.choose}</p>
+          <GradeHelp />
+        </div>
+        <Rules items={[g.helpPopover.rule1, g.helpPopover.rule2, g.helpPopover.rule3, g.helpPopover.rule4]} />
       </Section>
 
       {/* ETIQUETA DO EQUIPAMENTO */}

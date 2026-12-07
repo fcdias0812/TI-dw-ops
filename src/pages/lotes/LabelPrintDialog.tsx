@@ -19,10 +19,11 @@ function parseMm(v: string) {
 }
 
 /**
- * Impressão das etiquetas dos equipamentos (QR Code + serial, marca e modelo, lote),
- * uma por página, no tamanho da etiqueta da impressora térmica (guardado neste computador).
+ * Impressão da etiqueta de um equipamento (QR Code + serial, marca e modelo, lote),
+ * no tamanho da etiqueta da impressora térmica (guardado neste computador).
+ * Uma etiqueta por vez: cada equipamento é impresso quando chega a vez dele.
  */
-export function LabelPrintDialog({ lote, equipamentos }: { lote: Lote; equipamentos: Equipamento[] }) {
+export function LabelPrintDialog({ lote, equipamento }: { lote: Lote; equipamento: Equipamento }) {
   const { t, formatNumber } = useI18n()
   const b = t.label
   const [saved, setSaved] = usePersistentState<LabelSize>(LABEL_SIZE_KEY, DEFAULT_LABEL_SIZE)
@@ -32,15 +33,8 @@ export function LabelPrintDialog({ lote, equipamentos }: { lote: Lote; equipamen
   const h = parseMm(height)
   const size: LabelSize = { width: w ?? saved.width, height: h ?? saved.height }
   const sizeError = fill(b.sizeError, { min: formatNumber(LABEL_MIN), max: formatNumber(LABEL_MAX) })
-  const one = equipamentos.length === 1 ? equipamentos[0] : undefined
-
-  const labelOf = (e: Equipamento) => {
-    const code = e.info.serial ?? e.info.imei ?? '—'
-    return {
-      code,
-      lines: [[e.info.marca, e.info.modelo].filter(Boolean).join(' '), fill(b.lot, { code: lote.code })],
-    }
-  }
+  const code = equipamento.info.serial ?? equipamento.info.imei ?? '—'
+  const lines = [[equipamento.info.marca, equipamento.info.modelo].filter(Boolean).join(' '), fill(b.lot, { code: lote.code })]
 
   function print() {
     if (w === null || h === null) return
@@ -51,16 +45,10 @@ export function LabelPrintDialog({ lote, equipamentos }: { lote: Lote; equipamen
     window.print()
   }
 
-  const preview = equipamentos[0] ? labelOf(equipamentos[0]) : null
-
   return (
     <DialogContent
-      title={one ? b.dialogTitleOne : b.dialogTitle}
-      description={
-        one
-          ? fill(b.dialogDescriptionOne, { code: lote.code, serial: labelOf(one).code })
-          : fill(b.dialogDescription, { code: lote.code, count: formatNumber(equipamentos.length) })
-      }
+      title={b.dialogTitle}
+      description={fill(b.dialogDescription, { code: lote.code, serial: code })}
       closeLabel={t.versions.close}
     >
       <div className="flex flex-col gap-5">
@@ -92,16 +80,14 @@ export function LabelPrintDialog({ lote, equipamentos }: { lote: Lote; equipamen
           <p className="text-xs text-subtle">{b.sizeHint}</p>
         </div>
 
-        {preview && (
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium text-ink">{b.preview}</span>
-            <div className="max-w-full overflow-x-auto">
-              <div className="inline-block rounded-lg border border-border">
-                <DeviceLabel code={preview.code} lines={preview.lines} size={size} qrLabel={preview.code} />
-              </div>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-ink">{b.preview}</span>
+          <div className="max-w-full overflow-x-auto">
+            <div className="inline-block rounded-lg border border-border">
+              <DeviceLabel code={code} lines={lines} size={size} qrLabel={code} />
             </div>
           </div>
-        )}
+        </div>
 
         <Alert tone="info">{b.printerHint}</Alert>
       </div>
@@ -117,10 +103,7 @@ export function LabelPrintDialog({ lote, equipamentos }: { lote: Lote; equipamen
       {createPortal(
         <div className="dw-print" aria-hidden>
           <style>{`@page { size: ${size.width}mm ${size.height}mm; margin: 0; }`}</style>
-          {equipamentos.map((e) => {
-            const x = labelOf(e)
-            return <DeviceLabel key={e.id} code={x.code} lines={x.lines} size={size} qrLabel={x.code} />
-          })}
+          <DeviceLabel code={code} lines={lines} size={size} qrLabel={code} />
         </div>,
         document.body,
       )}

@@ -6,6 +6,7 @@ import {
   MANDATORY_STAGES,
   PROCESSING_STAGES,
   normalizeRoute,
+  skipsStage,
   validationRequired,
   type Grade,
   type ProcessingStage,
@@ -90,7 +91,10 @@ export interface DeviceTimer {
   stoppedBy?: { id: string; name: string }
 }
 
-/** Instalação do sistema operacional do lote todo (etapa Instalação do SO): deu certo ou não. */
+/**
+ * Instalação do sistema operacional do lote todo: deu certo ou não. Não se registra mais
+ * (fica só para lotes antigos que já tinham o registro).
+ */
 export interface OsInstall {
   ok: boolean
   note?: string
@@ -250,6 +254,8 @@ export type LoteError =
   | 'timersRunning'
   /** A etapa atual do lote não tem cronômetro (ou o lote já terminou). */
   | 'notTimedStage'
+  /** Grade B, C ou D: o equipamento não passa pela Limpeza nem pelas Fotos. */
+  | 'notResaleGrade'
 
 export type LoteResult<T = void> = { ok: true; value: T } | { ok: false; error: LoteError }
 
@@ -288,8 +294,6 @@ export interface LotesValue {
   assignDocument: (loteId: string, docId: string, equipamentoId: string) => LoteResult
   /** Exclui um documento (o arquivo também). */
   removeDocument: (loteId: string, docId: string) => Promise<LoteResult>
-  /** Registra (ou troca) se a instalação do SO deu certo no lote. */
-  setOsInstall: (loteId: string, ok: boolean, note: string, by: { id: string; name: string }) => LoteResult
   /** Bipou a etiqueta: começa o cronômetro do equipamento na etapa atual, ou para o que está rodando. */
   toggleTimer: (
     loteId: string,
@@ -379,8 +383,10 @@ export function timerStatus(lote: Lote, stage: ProcessingStage) {
     .map((equipamento) => ({ equipamento, timer: runningTimer(equipamento, stage) }))
     .filter((x): x is { equipamento: Equipamento; timer: DeviceTimer } => !!x.timer)
     .sort((a, b) => a.timer.from.localeCompare(b.timer.from))
-  const done = devices.filter((e) => !runningTimer(e, stage) && e.timers?.some((x) => x.stage === stage)).length
-  return { running, done, total: devices.length }
+  // quem não passa pela etapa (grade B, C ou D na Limpeza e nas Fotos) não conta
+  const eligible = devices.filter((e) => !skipsStage(e.grade, stage))
+  const done = eligible.filter((e) => !runningTimer(e, stage) && e.timers?.some((x) => x.stage === stage)).length
+  return { running, done, total: eligible.length }
 }
 
 /** Quantos equipamentos já têm grade; `done` = todos (pode sair da etapa Testes + Grade). */

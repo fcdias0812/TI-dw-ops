@@ -25,6 +25,44 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.26.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Ponto de interrogação ao lado da escolha de grade: ao passar o mouse (ou tocar, no celular) abre a tabela do que cada grade quer dizer (estético, funcional e destino). Clicar deixa a tabela aberta.',
+          en: 'Question mark next to the grade choice: hovering (or tapping, on the phone) opens the table of what each grade means (cosmetic, functional and destination). Clicking keeps the table open.',
+          'zh-TW': '等級選擇旁新增問號：滑鼠移到上方（手機上則點一下）會開啟各等級的說明表（外觀、功能與去向）。點一下可讓表格保持開啟。',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR': 'Equipamentos de grade B, C e D não passam por Limpeza e Fotos: bipar a etiqueta deles nessas etapas é bloqueado, com o aviso de que não se enquadram na categoria A. Eles ficam esperando o Estoque, e a contagem da etapa só considera os de grade AA, A e A-.',
+          en: 'Grade B, C and D devices skip Cleaning and Photos: scanning their label in these stages is blocked, with a warning that they do not fit category A. They wait for Stock, and the stage count only considers grades AA, A and A-.',
+          'zh-TW': 'B、C、D 級設備不經過清潔與拍照：在這些階段掃描其標籤會被阻擋，並提示不屬於 A 類。它們會等待進入庫存，階段計數只計算 AA、A 與 A- 級。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Instalação do SO: o card para registrar se a instalação deu certo saiu (o cronômetro da etapa continua).',
+          en: 'OS installation: the card to record whether the installation worked was removed (the stage timer stays).',
+          'zh-TW': '作業系統安裝：移除記錄安裝是否成功的卡片（階段計時器保留）。',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Etiqueta impressa um equipamento por vez: saiu o botão “Imprimir etiquetas” (todas do lote) do card do cronômetro; fica o “Imprimir etiqueta” no menu de cada equipamento. Guia visual: nova parte “Ajuda (?)”.',
+          en: 'Labels printed one device at a time: the “Print labels” button (whole lot) left the timer card; “Print label” stays in each device menu. Visual guide: new “Help (?)” part.',
+          'zh-TW': '標籤一次列印一台設備：計時器卡片移除「列印標籤」（整個批次）按鈕，保留各設備選單中的「列印標籤」。視覺指南：新增「說明（?）」區塊。',
+        },
+      },
+    ],
+  },
+  {
     version: '0.25.0',
     date: '2026-12-06',
     changes: [

@@ -14,6 +14,7 @@ import { blocksOf, missingComponentsOf, nameIn, useDevices } from '../../data/de
 import { useLotes, type Equipamento, type Lote } from '../../data/lotes-context'
 import { useI18n } from '../../i18n/context'
 import { fill } from '../../lib/fill'
+import { GradeHelp } from './GradeHelp'
 
 /** Leva o cursor à grade marcada (ou à primeira). */
 function focusGradePicker(root: HTMLElement | null) {
@@ -178,7 +179,10 @@ export function GradeDialog({ lote, equipamento, clientName, onClose, onNext }: 
         <DetailList items={info} />
         <div className="flex flex-col gap-4 md:border-l md:border-border md:pl-6">
           <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-ink">{g.choose}</p>
+            <div className="-my-1.5 flex items-center gap-1">
+              <p className="text-sm font-medium text-ink">{g.choose}</p>
+              <GradeHelp />
+            </div>
             <GradePicker ref={pickerRef} label={g.gradeLabel} options={GRADES} value={grade} onChange={choose} error={gradeError} />
             {equipamento.gradedBy && equipamento.gradedAt && (
               <p className="text-xs text-subtle">

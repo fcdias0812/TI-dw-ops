@@ -45,9 +45,6 @@ export const CHECK_IN_STAGES: readonly ProcessingStage[] = ['conferencia', 'agua
  */
 export const TIMED_STAGES: readonly ProcessingStage[] = ['sanitizacaoValidacao', 'instalacaoSO', 'testesGrade', 'limpeza', 'fotos']
 
-/** Etapa da instalação do sistema operacional: registra, para o lote todo, se deu certo (opcional). */
-export const OS_STAGE: ProcessingStage = 'instalacaoSO'
-
 /** Etapa dos testes e da grade: só sai com todos os equipamentos gradeados. */
 export const GRADING_STAGE: ProcessingStage = 'testesGrade'
 
@@ -55,6 +52,17 @@ export const GRADING_STAGE: ProcessingStage = 'testesGrade'
 export const GRADES = ['AA', 'A', 'A-', 'B', 'C', 'D'] as const
 
 export type Grade = (typeof GRADES)[number]
+
+/** Grades da categoria A (revenda). As outras (B, C e D) vão para B2B. */
+export const RESALE_GRADES: readonly Grade[] = ['AA', 'A', 'A-']
+
+/** Etapas só da categoria A: os de grade B, C e D não passam por elas e esperam o Estoque. */
+export const RESALE_ONLY_STAGES: readonly ProcessingStage[] = ['limpeza', 'fotos']
+
+/** O equipamento não passa por esta etapa (grade B, C ou D na Limpeza ou nas Fotos). Sem grade, passa. */
+export function skipsStage(grade: Grade | undefined, stage: ProcessingStage) {
+  return !!grade && RESALE_ONLY_STAGES.includes(stage) && !RESALE_GRADES.includes(grade)
+}
 
 /** Etapa em que se enviam os documentos de sanitização e a validação. */
 export const SANITIZATION_STAGE: ProcessingStage = 'sanitizacaoValidacao'

@@ -1,7 +1,5 @@
-import { Printer } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useAuth } from '../../auth/context'
-import { Button } from '../../components/ui/Button'
 import { Card, CardHeader } from '../../components/ui/Card'
 import { ScanField } from '../../components/ui/ScanField'
 import { StatusBadge } from '../../components/ui/StatusBadge'
@@ -19,15 +17,13 @@ interface StageTimerCardProps {
   stage: ProcessingStage
   /** Quem pode editar bipa e para; os outros só veem o que está rodando. */
   editable: boolean
-  /** Abre a impressão das etiquetas do lote. */
-  onPrint: () => void
 }
 
 /**
  * Cronômetro da etapa: bipar a etiqueta do equipamento começa o cronômetro dele;
  * bipar de novo para. Vários rodam ao mesmo tempo, e sair da tela não para nada.
  */
-export function StageTimerCard({ lote, stage, editable, onPrint }: StageTimerCardProps) {
+export function StageTimerCard({ lote, stage, editable }: StageTimerCardProps) {
   const { t, formatNumber } = useI18n()
   const { user } = useAuth()
   const { toggleTimer } = useLotes()
@@ -43,7 +39,8 @@ export function StageTimerCard({ lote, stage, editable, onPrint }: StageTimerCar
     if (!user) return
     const result = toggleTimer(lote.id, e.id, { id: user.id, name: user.name })
     if (!result.ok) {
-      setError(m.actionError)
+      setNotice(null)
+      setError(result.error === 'notResaleGrade' ? fill(m.notResale, { serial: serialOf(e), grade: e.grade ?? '' }) : m.actionError)
       return
     }
     setError(undefined)
@@ -70,14 +67,11 @@ export function StageTimerCard({ lote, stage, editable, onPrint }: StageTimerCar
     <Card>
       <CardHeader title={`${m.title} · ${t.lotes.stages[stage]}`} description={m.description} />
       <div className="flex flex-col gap-4 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
           <StatusBadge
             tone={status.total > 0 && status.done === status.total ? 'success' : 'info'}
             label={fill(m.progress, { done: formatNumber(status.done), total: formatNumber(status.total) })}
           />
-          <Button variant="secondary" icon={<Printer className="size-4" aria-hidden />} onClick={onPrint} disabled={status.total === 0}>
-            {m.printLabels}
-          </Button>
         </div>
         {editable && (
           <div className="flex flex-col gap-1.5">
