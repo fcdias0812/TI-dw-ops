@@ -116,6 +116,8 @@ desenvolvimento pode não ter percebido a alteração: reinicie o `npm run dev` 
 - Rodar em desenvolvimento: o servidor (`dotnet run --project server/DwOps.Api`, porta 5080) e o
   `npm run dev`; o Vite repassa `/api` para a 5080. Testes: `dotnet test` dentro de `server/`.
 - Produção: `npm run build` e copiar `dist/` para `server/DwOps.Api/wwwroot/` (o servidor entrega as telas).
+  Instalação no servidor da empresa (Windows Server + IIS, HTTPS, backup, atualização):
+  **`.claude/IMPLANTACAO.md`** — mantenha esse guia em dia quando mudar algo da implantação.
 - Como os dados são guardados: cada módulo é uma **coleção** de registros JSON (tabela `records`, coluna
   jsonb) com versão. A tela grava pela fila de `src/data/server-store.ts` (`useCollection` / `useDoc`,
   mesmo jeito do `useState`); se outra pessoa gravou antes, o servidor recusa (409) e fica a versão dela.
@@ -126,3 +128,11 @@ desenvolvimento pode não ter percebido a alteração: reinicie o `npm run dev` 
   depois que a gravação da ação foi aceita. Só quem pode ver a Auditoria recebe os registros.
 - Arquivos (documentos, fotos): `/api/files/{id}` (`src/data/document-store.ts`), até 50 MB cada.
 
+
+## 7. Memória do projeto
+
+O que foi combinado com o usuário em conversas anteriores (decisões, jeito de trabalhar, estado e
+pendências) fica em `.claude/memoria/`, que vai junto com o Git — a memória automática do Claude Code é
+só da máquina onde foi criada. Ao aprender algo duradouro, atualize também esses arquivos.
+
+@.claude/memoria/README.md

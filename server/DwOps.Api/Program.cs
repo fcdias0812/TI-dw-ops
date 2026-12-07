@@ -51,7 +51,10 @@ builder.Services.AddRateLimiter(o =>
         }));
 });
 
+// arquivos até 50 MB: o limite vale tanto rodando direto (Kestrel) quanto dentro do IIS no servidor da
+// empresa (no IIS também há o limite do próprio IIS, no web.config)
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = FileEndpoints.MaxBytes + 1024 * 1024);
+builder.Services.Configure<IISServerOptions>(o => o.MaxRequestBodySize = FileEndpoints.MaxBytes + 1024 * 1024);
 
 var app = builder.Build();
 

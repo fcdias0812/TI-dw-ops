@@ -25,6 +25,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.33.1',
+    date: '2026-12-07',
+    changes: [
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR':
+            'Servidor pronto para ser instalado no IIS do servidor da empresa: arquivos de até 50 MB também passam pelo IIS, e o passo a passo da instalação, do backup e da atualização ficou registrado no projeto',
+          en: 'Server ready to be installed on the company server’s IIS: files up to 50 MB also go through IIS, and the step-by-step for installing, backing up and updating is now recorded in the project',
+          'zh-TW': '伺服器已可安裝在公司伺服器的 IIS 上：最大 50 MB 的檔案也能透過 IIS 上傳，安裝、備份與更新的步驟也已記錄在專案中',
+        },
+      },
+    ],
+  },
+  {
     version: '0.33.0',
     date: '2026-12-07',
     changes: [
