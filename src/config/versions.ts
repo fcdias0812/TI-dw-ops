@@ -25,6 +25,29 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.30.0',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Planilha do pré-set sai só com as colunas marcadas: as outras são apagadas do arquivo, como "Excluir coluna" no Excel (larguras, mesclagens, validações, comentários e fórmulas acompanham)',
+          en: 'A preset’s spreadsheet keeps only the checked columns: the others are deleted from the file, like "Delete column" in Excel (widths, merges, validations, comments and formulas follow along)',
+          'zh-TW': '預設的試算表只保留勾選的欄位：其他欄位會從檔案中刪除，如同 Excel 的「刪除欄」（欄寬、合併儲存格、資料驗證、註解與公式會一併調整）',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Planilhas geradas: o Excel recalcula as fórmulas do modelo ao abrir o arquivo',
+          en: 'Generated spreadsheets: Excel recalculates the template’s formulas when the file is opened',
+          'zh-TW': '產生的試算表：Excel 開啟檔案時會重新計算範本中的公式',
+        },
+      },
+    ],
+  },
+  {
     version: '0.29.1',
     date: '2026-12-06',
     changes: [

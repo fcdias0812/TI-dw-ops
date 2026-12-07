@@ -131,7 +131,7 @@ export const ptBR = {
     presetCreateTitle: 'Novo pré-set',
     presetEditTitle: 'Editar pré-set',
     presetViewTitle: 'Ver pré-set',
-    presetDescription: 'Nome da etapa e as colunas da planilha usadas nela. Só vale depois de salvar a categoria.',
+    presetDescription: 'Nome da etapa e as colunas da planilha usadas nela; as colunas não marcadas saem do arquivo gerado. Só vale depois de salvar a categoria.',
     presetName: 'Nome do pré-set',
     presetNamePlaceholder: 'Ex.: Recebimento',
     presetColumns: 'Colunas',

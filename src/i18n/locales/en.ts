@@ -129,7 +129,7 @@ export const en: Dictionary = {
     presetCreateTitle: 'New preset',
     presetEditTitle: 'Edit preset',
     presetViewTitle: 'View preset',
-    presetDescription: 'Step name and the spreadsheet columns used in it. It only takes effect after saving the category.',
+    presetDescription: 'Step name and the spreadsheet columns used in it; unchecked columns are left out of the generated file. It only takes effect after saving the category.',
     presetName: 'Preset name',
     presetNamePlaceholder: 'E.g.: Receiving',
     presetColumns: 'Columns',

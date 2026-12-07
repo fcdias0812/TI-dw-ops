@@ -20,6 +20,8 @@ interface SheetItem {
   stage: ProcessingStage
   template?: CategoryTemplate
   mapping: ColumnMapping
+  /** Colunas do pré-set (as outras saem do arquivo); sem = todas (Estoque). */
+  columns?: string[]
   equipamentos: Equipamento[]
 }
 
@@ -42,7 +44,7 @@ export function SheetsCard({ lote }: { lote: Lote }) {
 
   const presetItems: SheetItem[] = (category?.presets ?? [])
     .filter((p) => p.stage)
-    .map((p) => ({ id: p.id, name: p.name, stage: p.stage!, template: category?.template, mapping: p.mapping ?? {}, equipamentos: all }))
+    .map((p) => ({ id: p.id, name: p.name, stage: p.stage!, template: category?.template, mapping: p.mapping ?? {}, columns: p.columns, equipamentos: all }))
   const items: SheetItem[] = [
     ...presetItems,
     {
@@ -67,7 +69,7 @@ export function SheetsCard({ lote }: { lote: Lote }) {
           clienteName: cliente?.name ?? '',
           types,
           questions,
-        })
+        }, item.columns)
         downloadXlsx(bytes, fill(s.fileName, { code: lote.code, name: item.name }).replace(/[\\/:*?"<>|]/g, '-'))
       } catch {
         setError(true)
@@ -85,7 +87,7 @@ export function SheetsCard({ lote }: { lote: Lote }) {
         {presetItems.length === 0 && <Alert tone="info">{s.noPresets}</Alert>}
         <ul className="divide-y divide-border rounded-lg border border-border">
           {items.map((item) => {
-            const keys = new Set(item.template?.columns.map((c) => c.key) ?? [])
+            const keys = new Set((item.template?.columns.map((c) => c.key) ?? []).filter((k) => !item.columns || item.columns.includes(k)))
             const mapped = Object.keys(item.mapping).filter((k) => keys.has(k)).length
             const reached = reachedStage(lote, item.stage)
             const count = item.equipamentos.length

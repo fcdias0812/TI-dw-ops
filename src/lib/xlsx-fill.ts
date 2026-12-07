@@ -1,4 +1,5 @@
 import { unzipSync, zipSync } from 'fflate'
+import { removeColumns } from './xlsx-columns'
 import { colIndex, colLetter, sheetPathIn, XlsxError } from './xlsx-map'
 
 /**
@@ -17,6 +18,8 @@ export interface FillRequest {
   columns: string[]
   /** Uma linha por equipamento: letra da coluna → texto. */
   rows: Record<string, string>[]
+  /** Colunas (letras) que somem do arquivo depois de preencher, como "Excluir coluna" no Excel. */
+  removeColumns?: string[]
 }
 
 const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
@@ -140,18 +143,33 @@ export function fillWorkbook(original: Uint8Array, req: FillRequest): Uint8Array
     dimension.setAttribute('ref', `${start}:${colLetter(Math.max(e.c, maxCol))}${Math.max(e.r, maxRow)}`)
   }
 
+  // 4. colunas que não entram nesta planilha (ex.: não marcadas no pré-set)
+  if (req.removeColumns?.length) removeColumns(files, path, req.sheetName, doc, req.removeColumns)
+
   // alguns navegadores já devolvem a declaração do modelo; fica só uma
   const xml = new XMLSerializer().serializeToString(doc).replace(/^<\?xml[^>]*\?>\s*/, '')
   files[path] = encoder.encode(XML_HEAD + xml)
 
   // fórmula apagada: a lista de cálculo do Excel ficaria apontando para ela (ele recria sozinho)
-  if (formulaRemoved && files['xl/calcChain.xml']) {
+  if ((formulaRemoved || req.removeColumns?.length) && files['xl/calcChain.xml']) {
     delete files['xl/calcChain.xml']
     const strip = (name: string, pattern: RegExp) => {
       if (files[name]) files[name] = encoder.encode(decoder.decode(files[name]).replace(pattern, ''))
     }
     strip('[Content_Types].xml', /<Override[^>]*calcChain\.xml"[^>]*\/>/g)
     strip('xl/_rels/workbook.xml.rels', /<Relationship[^>]*calcChain\.xml"[^>]*\/>/g)
+  }
+
+  // os dados mudaram: o Excel recalcula as fórmulas do modelo ao abrir (senão mostraria o resultado antigo)
+  const book = files['xl/workbook.xml'] && decoder.decode(files['xl/workbook.xml'])
+  if (book) {
+    const calc = /<calcPr\b([^>]*?)\/?>/.exec(book)
+    const next = calc
+      ? calc[1].includes('fullCalcOnLoad')
+        ? book
+        : book.replace(calc[0], calc[0].replace(/<calcPr\b/, '<calcPr fullCalcOnLoad="1"'))
+      : book.replace(/(<\/sheets>(?:\s*<functionGroups[\s\S]*?(?:\/>|<\/functionGroups>))?(?:\s*<externalReferences>[\s\S]*?<\/externalReferences>)?(?:\s*<definedNames>[\s\S]*?<\/definedNames>|\s*<definedNames\/>)?)/, '$1<calcPr fullCalcOnLoad="1"/>')
+    files['xl/workbook.xml'] = encoder.encode(next)
   }
 
   return zipSync(files)

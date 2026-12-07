@@ -42,8 +42,8 @@ Toda modificação entregue ao usuário gera **uma versão nova**, seguindo o
    de `npm run build` e `npm run lint` passarem.
 4. Diga ao usuário, no fim da entrega, qual versão foi criada.
 
-O repositório ainda é só local (sem GitHub). Enviar para um repositório remoto (`git push`) só quando o
-usuário pedir. As versões 0.1.0 a 0.3.0 foram feitas antes do Git e existem só no histórico de
+O repositório está no GitHub (`origin` = https://github.com/fcdias0812/TI-dw-ops.git, branch `main`,
+com as tags). Enviar (`git push origin main --follow-tags`) só quando o usuário pedir. As versões 0.1.0 a 0.3.0 foram feitas antes do Git e existem só no histórico de
 `versions.ts`; o Git começa na tag `v0.4.0`.
 
 ## 2. Guia visual é a regra

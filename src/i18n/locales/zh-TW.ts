@@ -129,7 +129,7 @@ export const zhTW: Dictionary = {
     presetCreateTitle: '新增預設集',
     presetEditTitle: '編輯預設集',
     presetViewTitle: '檢視預設集',
-    presetDescription: '步驟名稱與其使用的試算表欄位。儲存類別後才會生效。',
+    presetDescription: '步驟名稱與其使用的試算表欄位；未勾選的欄位不會出現在產生的檔案中。儲存類別後才會生效。',
     presetName: '預設集名稱',
     presetNamePlaceholder: '例如：收貨',
     presetColumns: '欄位',

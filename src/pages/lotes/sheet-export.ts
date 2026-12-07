@@ -80,15 +80,27 @@ export function sheetRows(equipamentos: Equipamento[], mapping: ColumnMapping, c
   return equipamentos.map((e) => Object.fromEntries(Object.entries(mapping).map(([col, source]) => [col, valueOf(e, source, ctx)])))
 }
 
-/** Gera o arquivo: o modelo com as linhas escritas abaixo dos títulos. */
-export function buildSheet(template: CategoryTemplate, mapping: ColumnMapping, equipamentos: Equipamento[], ctx: SheetContext) {
-  const keys = new Set(template.columns.map((c) => c.key))
+/**
+ * Gera o arquivo: o modelo com as linhas escritas abaixo dos títulos.
+ * keep = colunas do pré-set: as outras colunas com título saem do arquivo
+ * (sem keep, todas ficam, como na planilha do Estoque).
+ */
+export function buildSheet(
+  template: CategoryTemplate,
+  mapping: ColumnMapping,
+  equipamentos: Equipamento[],
+  ctx: SheetContext,
+  keep?: string[],
+) {
+  const kept = new Set(keep ?? template.columns.map((c) => c.key))
+  const keys = new Set(template.columns.map((c) => c.key).filter((k) => kept.has(k)))
   const used = Object.fromEntries(Object.entries(mapping).filter(([key]) => keys.has(key)))
   return fillWorkbook(fromBase64(template.data), {
     sheetName: template.workSheet,
     startRow: template.headerRow + 1,
     columns: Object.keys(used),
     rows: sheetRows(equipamentos, used, ctx),
+    removeColumns: template.columns.map((c) => c.key).filter((k) => !kept.has(k)),
   })
 }
 
