@@ -1,5 +1,5 @@
 import type { ProcessingStage } from '../../config/processing'
-import { POWER_QUESTION, type ColumnMapping, type ColumnSource } from '../../config/sheets'
+import { EMPTY_CELL, POWER_QUESTION, type ColumnMapping, type ColumnSource } from '../../config/sheets'
 import type { CategoryTemplate } from '../../data/clientes-context'
 import { nameIn, type DeviceQuestion, type DeviceType } from '../../data/devices-context'
 import { stagePeriods, type Equipamento, type Lote } from '../../data/lotes-context'
@@ -82,8 +82,9 @@ export function sheetRows(equipamentos: Equipamento[], mapping: ColumnMapping, c
 
 /**
  * Gera o arquivo: o modelo com as linhas escritas abaixo dos títulos.
- * keep = colunas do pré-set: as outras colunas com título saem do arquivo
- * (sem keep, todas ficam, como na planilha do Estoque).
+ * keep = colunas do pré-set: as outras colunas com título saem do arquivo, e
+ * informação que o equipamento não tem sai como "-" (sem keep, como na planilha
+ * do Estoque: todas as colunas ficam e o que falta fica vazio).
  */
 export function buildSheet(
   template: CategoryTemplate,
@@ -99,7 +100,9 @@ export function buildSheet(
     sheetName: template.workSheet,
     startRow: template.headerRow + 1,
     columns: Object.keys(used),
-    rows: sheetRows(equipamentos, used, ctx),
+    rows: sheetRows(equipamentos, used, ctx).map((row) =>
+      keep ? Object.fromEntries(Object.entries(row).map(([col, text]) => [col, text.trim() ? text : EMPTY_CELL])) : row,
+    ),
     removeColumns: template.columns.map((c) => c.key).filter((k) => !kept.has(k)),
   })
 }

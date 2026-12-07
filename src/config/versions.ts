@@ -25,6 +25,21 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.30.1',
+    date: '2026-12-06',
+    changes: [
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR':
+            'Planilha do pré-set: informação que o equipamento não tem sai como "-" em vez de ficar vazia (coluna "Deixar em branco" continua vazia; a do Estoque não muda)',
+          en: 'Preset spreadsheet: details the device does not have show as "-" instead of an empty cell ("Leave blank" columns stay empty; the stock spreadsheet does not change)',
+          'zh-TW': '預設的試算表：設備沒有的資料會顯示為「-」，不再留空（「保留空白」的欄位仍為空白；庫存試算表不變）',
+        },
+      },
+    ],
+  },
+  {
     version: '0.30.0',
     date: '2026-12-06',
     changes: [

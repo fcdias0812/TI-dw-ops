@@ -738,6 +738,8 @@ export const ptBR = {
     none: 'Deixar em branco',
     mapTitle: 'O que vai em cada coluna',
     mapHint: 'O sistema sugere pelo título da coluna; confira. Coluna “Deixar em branco” fica vazia na planilha.',
+    mapHintPreset:
+      'O sistema sugere pelo título da coluna; confira. Informação que o equipamento não tem sai como “-”; coluna “Deixar em branco” fica vazia.',
     mapEmpty: 'Escolha as colunas acima para dizer o que vai em cada uma.',
     colColumn: 'Coluna da planilha',
     colData: 'O que vai nela',

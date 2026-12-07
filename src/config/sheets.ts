@@ -48,6 +48,9 @@ export const PRESET_STAGES: readonly ProcessingStage[] = PROCESSING_STAGES.filte
 export const POWER_QUESTION = 'liga'
 
 /** Perguntas que entram na observação quando ninguém escolheu outras. */
+/** O que vai na célula quando o equipamento não tem a informação (planilhas dos pré-sets). */
+export const EMPTY_CELL = '-'
+
 export const DEFAULT_NOTE_QUESTIONS = [POWER_QUESTION, 'senhaBios', 'autopilot', SSD_QUESTION, 'temRam']
 
 /** Categorias de dispositivo da planilha do Estoque quando ninguém escolheu outras. */

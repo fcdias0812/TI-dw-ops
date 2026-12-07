@@ -124,7 +124,7 @@ export function PresetDialog({ preset, columns, otherNames, stages, readOnly, on
             <h3 id="preset-mapping-title" className="text-sm font-medium text-ink">
               {s.mapTitle}
             </h3>
-            <p className="text-xs text-subtle">{s.mapHint}</p>
+            <p className="text-xs text-subtle">{s.mapHintPreset}</p>
           </div>
           <MappingEditor columns={chosenColumns} mapping={mapping} onChange={setMapping} empty={s.mapEmpty} disabled={readOnly} />
         </section>
