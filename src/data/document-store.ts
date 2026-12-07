@@ -1,55 +1,34 @@
+import { apiDownload, apiUpload, api } from './api'
+
 /**
- * PROTÓTIPO: o conteúdo dos documentos dos lotes (relatórios de sanitização)
- * fica no IndexedDB do navegador, que aguenta bem mais que o localStorage. Os
- * dados de cada documento (nome, serial, equipamento) ficam no lote. Quando
- * houver servidor, só este arquivo muda.
+ * Arquivos dos lotes (relatórios de sanitização e fotos) guardados no servidor, cada um com o
+ * seu id. Os dados de cada arquivo (nome, serial, equipamento) ficam no lote.
  */
-const DB_NAME = 'dwops-files'
-const STORE = 'documents'
+const path = (id: string) => `/api/files/${encodeURIComponent(id)}`
 
-function open(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1)
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE)
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
-  })
-}
-
-async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
-  const db = await open()
+/** Envia vários arquivos (id → arquivo). Falha = erro (os já enviados ficam sem uso e são apagados). */
+export async function saveFiles(files: { id: string; file: Blob }[]) {
+  const sent: string[] = []
   try {
-    return await new Promise<T | undefined>((resolve, reject) => {
-      const tx = db.transaction(STORE, mode)
-      const req = work(tx.objectStore(STORE))
-      tx.oncomplete = () => resolve(req ? req.result : undefined)
-      tx.onerror = () => reject(tx.error)
-      tx.onabort = () => reject(tx.error)
-    })
-  } finally {
-    db.close()
+    for (const f of files) {
+      await apiUpload(path(f.id), f.file)
+      sent.push(f.id)
+    }
+  } catch (e) {
+    void deleteFiles(sent).catch(() => undefined)
+    throw e
   }
 }
 
-/** Guarda vários arquivos de uma vez (id → arquivo). Falha = nenhum fica guardado. */
-export async function saveFiles(files: { id: string; file: Blob }[]) {
-  await run('readwrite', (store) => {
-    for (const f of files) store.put(f.file, f.id)
-  })
-}
-
 export async function loadFile(id: string): Promise<Blob | undefined> {
-  return run<Blob>('readonly', (store) => store.get(id) as IDBRequest<Blob>)
+  return apiDownload(path(id))
 }
 
 export async function deleteFiles(ids: string[]) {
-  if (ids.length === 0) return
-  await run('readwrite', (store) => {
-    for (const id of ids) store.delete(id)
-  })
+  for (const id of ids) await api('DELETE', path(id))
 }
 
-/** Baixa o arquivo com o nome original. false = o arquivo não está mais no navegador. */
+/** Baixa o arquivo com o nome original. false = o arquivo não está mais no servidor. */
 export async function downloadFile(id: string, fileName: string) {
   const blob = await loadFile(id)
   if (!blob) return false

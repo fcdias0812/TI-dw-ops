@@ -9,16 +9,18 @@ import { DevicesProvider } from './data/DevicesProvider'
 import { SlaProvider } from './data/SlaProvider'
 import { LotesProvider } from './data/LotesProvider'
 import { UsersProvider } from './data/UsersProvider'
-import { useUsers } from './data/users-context'
 import { I18nProvider } from './i18n/I18nProvider'
+import { Carregando } from './pages/Carregando'
 import { Login } from './pages/Login'
 import { ThemeProvider } from './theme/ThemeProvider'
 
 function Screens() {
-  const { ready } = useUsers()
-  const { user } = useAuth()
-  if (!ready) return null
-  return user ? <AppShell /> : <Login />
+  const { user, checking, signedIn } = useAuth()
+  // abrindo: pergunta ao servidor se ainda há sessão
+  if (checking) return null
+  if (!signedIn) return <Login />
+  // conectado, esperando os dados chegarem
+  return user ? <AppShell /> : <Carregando />
 }
 
 export default function App() {

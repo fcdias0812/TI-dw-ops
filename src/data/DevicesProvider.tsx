@@ -1,6 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useI18n } from '../i18n/context'
-import { usePersistentState } from '../lib/use-persistent-state'
+import { useCollection } from './server-store'
 import { useAudit, type AuditChange, type AuditValue } from './audit-context'
 import {
   DevicesContext,
@@ -13,7 +13,7 @@ import {
   type DevicesValue,
   type LocalizedName,
 } from './devices-context'
-import { SEED_QUESTIONS, SEED_TYPES, upgradeStoredDevices } from './seed-devices'
+import { SEED_QUESTIONS, SEED_TYPES } from './seed-devices'
 
 const plain = (s: string) =>
   s
@@ -36,18 +36,16 @@ const sameName = (a: LocalizedName | undefined, b: LocalizedName | undefined) =>
 const names = (v: LocalizedName): AuditValue => ({ t: 'names', v })
 
 /**
- * PROTÓTIPO: dispositivos e perguntas guardados no navegador (localStorage).
- * Quando houver servidor, só este arquivo muda. Toda mudança vai para a auditoria.
+ * Dispositivos e perguntas guardados no servidor (os de exemplo vão para lá no primeiro uso).
+ * Toda mudança vai para a auditoria.
  * Os equipamentos conferidos ficam no LotesProvider, que troca typeInUse e
  * questionInUse para olhar também os lotes.
  */
 export function DevicesProvider({ children }: { children: ReactNode }) {
   const { lang } = useI18n()
   const { record } = useAudit()
-  // antes de ler: leva o que está gravado para o padrão atual (uma vez)
-  useState(upgradeStoredDevices)
-  const [types, setTypes] = usePersistentState<DeviceType[]>('dwops.deviceTypes', SEED_TYPES)
-  const [questions, setQuestions] = usePersistentState<DeviceQuestion[]>('dwops.deviceQuestions', SEED_QUESTIONS)
+  const [types, setTypes] = useCollection<DeviceType>('deviceTypes', SEED_TYPES)
+  const [questions, setQuestions] = useCollection<DeviceQuestion>('deviceQuestions', SEED_QUESTIONS)
 
   const value = useMemo<DevicesValue>(() => {
     const findType = (id: string) => types.find((t) => t.id === id)

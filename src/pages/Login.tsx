@@ -13,7 +13,7 @@ import { useI18n } from '../i18n/context'
 
 /** Tela de entrada: logo completo, campos Login (texto livre, não e-mail) e Senha. */
 export function Login() {
-  const { signIn } = useAuth()
+  const { signIn, unreachable } = useAuth()
   const { t } = useI18n()
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
@@ -60,6 +60,16 @@ export function Login() {
           {result === 'inactive' && (
             <Alert tone="warning" className="mt-5">
               {t.login.inactive}
+            </Alert>
+          )}
+          {result === 'tooMany' && (
+            <Alert tone="warning" className="mt-5">
+              {t.login.tooMany}
+            </Alert>
+          )}
+          {(result === 'offline' || (unreachable && result === null)) && (
+            <Alert tone="danger" className="mt-5">
+              {t.login.offline}
             </Alert>
           )}
 

@@ -18,6 +18,7 @@ import { LoteDetalhe } from '../../pages/lotes/LoteDetalhe'
 import { Lotes } from '../../pages/lotes/Lotes'
 import { SemAcesso } from '../../pages/SemAcesso'
 import { Usuarios } from '../../pages/usuarios/Usuarios'
+import { ConnectionNotices } from './ConnectionNotices'
 import { PageHeader } from './PageHeader'
 import { Sidebar } from './Sidebar'
 
@@ -156,6 +157,7 @@ export function AppShell() {
             </>
           )}
         </main>
+        <ConnectionNotices />
       </div>
     </div>
   )

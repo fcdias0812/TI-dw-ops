@@ -1,45 +1,98 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
-import { useAudit } from '../data/audit-context'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { api, ApiError } from '../data/api'
+import { store, useStorePhase } from '../data/server-store'
 import { useUsers } from '../data/users-context'
-import { usePersistentState } from '../lib/use-persistent-state'
 import { AuthContext, type AuthValue, type Session } from './context'
 
 /**
- * Entrada no sistema conferindo login e senha na lista de usuários
- * (Administração › Usuários). Usuário desativado não entra; se for
- * desativado ou excluído enquanto conectado, volta para a tela de entrada.
- * PROTÓTIPO: a conferência acontece no navegador; com servidor, passa para lá.
+ * Entrada no sistema: o servidor confere login e senha e guarda a sessão num cookie que o
+ * JavaScript não lê. Ao abrir, pergunta ao servidor se ainda há sessão. Usuário desativado não
+ * entra; se for desativado ou excluído enquanto conectado, o servidor recusa e volta para a
+ * tela de entrada. Entrar e sair vão para a auditoria pelo próprio servidor.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { users, verify } = useUsers()
-  const [session, setSession] = usePersistentState<Session | null>('dwops.session', null)
-  const { record, setActor } = useAudit()
+  const { users } = useUsers()
+  /** undefined = ainda perguntando ao servidor; null = ninguém conectado. */
+  const [session, setSession] = useState<Session | null | undefined>(undefined)
+  /** O servidor não respondeu ao abrir (a tela de entrada avisa; segue tentando). */
+  const [unreachable, setUnreachable] = useState(false)
 
-  const found = session?.userId ? users.find((u) => u.id === session.userId) : undefined
+  useEffect(() => {
+    store.onSignedOut = () => setSession(null)
+    let alive = true
+    const check = async () => {
+      try {
+        const me = await api<Session>('GET', '/api/auth/me')
+        if (!alive) return
+        setUnreachable(false)
+        setSession(me)
+        void store.start()
+      } catch (e) {
+        if (!alive) return
+        if (e instanceof ApiError && e.status === 401) {
+          setUnreachable(false)
+          setSession(null)
+          return
+        }
+        // servidor fora do ar: mostra a entrada com o aviso e tenta de novo em instantes
+        setUnreachable(true)
+        setSession((s) => (s === undefined ? null : s))
+        window.setTimeout(() => void check(), 3000)
+      }
+    }
+    void check()
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const found = session ? users.find((u) => u.id === session.userId) : undefined
   const user = found && found.active ? found : null
 
-  // a auditoria precisa saber quem está fazendo cada ação
-  useEffect(() => {
-    setActor(user ? { id: user.id, name: user.name, login: user.login } : null)
-  }, [user, setActor])
+  const signOut = useCallback(() => {
+    store.stop()
+    setSession(null)
+    void api('POST', '/api/auth/logout').catch(() => {})
+  }, [])
 
-  const value = useMemo<AuthValue>(() => {
-    return {
-      user,
-      async signIn(login, password) {
-        const user = await verify(login, password)
-        if (!user) return 'invalid'
-        if (!user.active) return 'inactive'
-        setSession({ userId: user.id })
-        record({ where: 'sessao', action: 'login', changes: [] }, { id: user.id, name: user.name, login: user.login })
-        return 'ok'
-      },
-      signOut() {
-        if (user) record({ where: 'sessao', action: 'logout', changes: [] })
+  // os dados chegaram e a pessoa não está mais na lista (ou foi desativada): sai
+  const loaded = useStorePhase() === 'ready'
+  const gone = !!session && loaded && !user
+  useEffect(() => {
+    if (!gone) return
+    void api('POST', '/api/auth/logout')
+      .catch(() => {})
+      .finally(() => {
+        store.stop()
         setSession(null)
+      })
+  }, [gone])
+
+  const value = useMemo<AuthValue>(
+    () => ({
+      user,
+      checking: session === undefined,
+      unreachable,
+      signedIn: !!session && !gone,
+      async signIn(login, password) {
+        try {
+          const res = await api<Session>('POST', '/api/auth/login', { login, password })
+          setUnreachable(false)
+          setSession(res)
+          void store.start()
+          return 'ok'
+        } catch (e) {
+          if (!(e instanceof ApiError)) return 'offline'
+          if (e.status === 401) return 'invalid'
+          if (e.status === 403) return 'inactive'
+          if (e.status === 429) return 'tooMany'
+          return 'offline'
+        }
       },
-    }
-  }, [user, verify, setSession, record])
+      signOut,
+    }),
+    [user, session, gone, unreachable, signOut],
+  )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

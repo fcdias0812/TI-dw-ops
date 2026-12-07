@@ -16,11 +16,13 @@ interface AlertProps {
   children: ReactNode
   /** Ícone diferente do padrão do tom (opcional). */
   icon?: LucideIcon
+  /** Botão no fim do aviso (ex.: fechar). */
+  action?: ReactNode
   className?: string
 }
 
 /** Aviso destacado. A cor segue o significado e sempre vem com ícone. */
-export function Alert({ tone, children, icon, className }: AlertProps) {
+export function Alert({ tone, children, icon, action, className }: AlertProps) {
   const t = tones[tone]
   const Icon = icon ?? t.icon
   return (
@@ -29,7 +31,8 @@ export function Alert({ tone, children, icon, className }: AlertProps) {
       className={cn('flex items-start gap-3 rounded-xl border px-4 py-3 text-sm', t.box, className)}
     >
       <Icon className={cn('mt-0.5 size-4.5 shrink-0', t.iconColor)} aria-hidden />
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0 flex-1">{children}</div>
+      {action}
     </div>
   )
 }

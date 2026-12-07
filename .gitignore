@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# servidor (C#): saídas da compilação e as telas copiadas para produção
+server/**/bin/
+server/**/obj/
+server/DwOps.Api/wwwroot/
+*.user

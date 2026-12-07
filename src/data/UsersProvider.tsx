@@ -1,46 +1,36 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
-import { usePersistentState } from '../lib/use-persistent-state'
+import { useMemo, type ReactNode } from 'react'
+import { api } from './api'
 import { useAudit, type AuditChange, type AuditValue } from './audit-context'
 import { useCargos } from './cargos-context'
-import { generatePassword, hashPassword, newSalt } from './password'
-import { SEED_PASSWORD, SEED_USERS } from './seed-users'
+import { generatePassword } from './password'
+import { store, useCollection } from './server-store'
 import { normalizeLogin, UsersContext, type Result, type User, type UserInput, type UsersValue } from './users-context'
 
+const NONE: User[] = []
+
+/** A senha vai direto para o servidor (que guarda só o hash), depois da gravação do usuário. */
+const sendPassword = (id: string, password: string) =>
+  store.after(async () => {
+    await api('POST', `/api/users/${encodeURIComponent(id)}/password`, { password })
+  })
+
 /**
- * PROTÓTIPO: usuários guardados no navegador (localStorage).
- * Quando houver servidor, só este arquivo muda — as telas continuam iguais.
+ * Usuários guardados no servidor. Os de exemplo (src/data/seed-users.ts) o próprio servidor cria
+ * no primeiro uso. Senhas nunca ficam no navegador: só vão para o servidor ao cadastrar ou
+ * redefinir. Toda mudança vai para a auditoria.
  */
 export function UsersProvider({ children }: { children: ReactNode }) {
-  const [users, setUsers] = usePersistentState<User[] | null>('dwops.users', null)
-  const seeding = useRef(false)
+  const [users, setUsers] = useCollection<User>('users', NONE)
   const { record } = useAudit()
   const { cargos } = useCargos()
 
-  // Primeira vez: cria os usuários de exemplo (senha em hash).
-  useEffect(() => {
-    if (users !== null || seeding.current) return
-    seeding.current = true
-    void Promise.all(
-      SEED_USERS.map(async (s) => {
-        const salt = newSalt()
-        return {
-          id: crypto.randomUUID(),
-          ...s,
-          salt,
-          passwordHash: await hashPassword(SEED_PASSWORD, salt),
-          createdAt: new Date().toISOString(),
-        } satisfies User
-      }),
-    ).then(setUsers)
-  }, [users, setUsers])
-
   const value = useMemo<UsersValue>(() => {
-    const list = users ?? []
+    const list = users
     const loginTaken = (login: string, exceptId?: string) =>
       list.some((u) => u.id !== exceptId && normalizeLogin(u.login) === normalizeLogin(login))
     const find = (id: string) => list.find((u) => u.id === id)
     const patch = (id: string, changes: Partial<User>) =>
-      setUsers((prev) => (prev ?? []).map((u) => (u.id === id ? { ...u, ...changes } : u)))
+      setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, ...changes } : u)))
 
     // valores como estão agora, para a auditoria
     const text = (v: string): AuditValue => ({ t: 'text', v })
@@ -57,11 +47,9 @@ export function UsersProvider({ children }: { children: ReactNode }) {
 
     return {
       users: list,
-      ready: users !== null,
 
       async create(input: UserInput, password: string): Promise<Result<User>> {
         if (loginTaken(input.login)) return { ok: false, error: 'loginTaken' }
-        const salt = newSalt()
         const user: User = {
           id: crypto.randomUUID(),
           name: input.name.trim(),
@@ -69,11 +57,10 @@ export function UsersProvider({ children }: { children: ReactNode }) {
           role: input.role,
           active: true,
           recordCount: 0,
-          salt,
-          passwordHash: await hashPassword(password, salt),
           createdAt: new Date().toISOString(),
         }
-        setUsers((prev) => [...(prev ?? []), user])
+        setUsers((prev) => [...prev, user])
+        sendPassword(user.id, password)
         record({ where: 'usuarios', action: 'userCreate', target: user.name, changes: snapshot(user, 'after') })
         return { ok: true, value: user }
       },
@@ -113,8 +100,7 @@ export function UsersProvider({ children }: { children: ReactNode }) {
         const current = find(id)
         if (!current) return { ok: false, error: 'notFound' }
         const password = generatePassword()
-        const salt = newSalt()
-        patch(id, { salt, passwordHash: await hashPassword(password, salt) })
+        sendPassword(id, password)
         // a senha em si nunca vai para a auditoria
         record({
           where: 'usuarios',
@@ -132,15 +118,9 @@ export function UsersProvider({ children }: { children: ReactNode }) {
         const user = find(id)
         if (!user) return { ok: false, error: 'notFound' }
         if (user.recordCount > 0) return { ok: false, error: 'hasRecords' }
-        setUsers((prev) => (prev ?? []).filter((u) => u.id !== id))
+        setUsers((prev) => prev.filter((u) => u.id !== id))
         record({ where: 'usuarios', action: 'userDelete', target: user.name, changes: snapshot(user, 'before') })
         return { ok: true, value: undefined }
-      },
-
-      async verify(login, password) {
-        const user = list.find((u) => normalizeLogin(u.login) === normalizeLogin(login))
-        if (!user) return null
-        return (await hashPassword(password, user.salt)) === user.passwordHash ? user : null
       },
     }
   }, [users, setUsers, record, cargos])

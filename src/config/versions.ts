@@ -25,6 +25,48 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.32.0',
+    date: '2026-12-07',
+    changes: [
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Servidor da empresa (C# / .NET com banco PostgreSQL): os dados de todos os módulos (usuários, cargos, clientes, categorias, dispositivos, SLA, lotes, arquivos e auditoria) ficam nele e são os mesmos para todo mundo, em qualquer computador ou celular. O sistema começou limpo no servidor; os dados de teste que estavam no navegador foram apagados',
+          en: 'Company server (C# / .NET with a PostgreSQL database): the data of every module (users, roles, customers, categories, devices, SLA, batches, files and audit log) is kept there and is the same for everyone, on any computer or phone. The system started clean on the server; the test data kept in the browser was deleted',
+          'zh-TW':
+            '公司伺服器（C# / .NET 搭配 PostgreSQL 資料庫）：所有模組的資料（使用者、職位、客戶、類別、裝置、SLA、批次、檔案與稽核）都保存在伺服器上，每個人在任何電腦或手機看到的都相同。系統在伺服器上從頭開始；原本存在瀏覽器中的測試資料已刪除',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Entrada conferida pelo servidor: a senha nunca fica no navegador, muitas tentativas seguidas são barradas por um minuto e quem é desativado ou excluído sai na hora. As permissões dos cargos também são conferidas no servidor',
+          en: 'Sign-in checked by the server: the password never stays in the browser, too many attempts in a row are blocked for a minute and anyone deactivated or deleted is signed out right away. Role permissions are also checked on the server',
+          'zh-TW': '登入由伺服器驗證：密碼不會留在瀏覽器中，連續嘗試過多會被封鎖一分鐘，被停用或刪除的人會立即登出。職位權限也會在伺服器上檢查',
+        },
+      },
+      {
+        type: 'novo',
+        text: {
+          'pt-BR':
+            'Aviso de conexão: sem conexão, as alterações esperam e são enviadas sozinhas quando ela volta; se outra pessoa alterou o mesmo registro ao mesmo tempo, fica a versão dela e a tela avisa (a auditoria só registra o que foi gravado). Também no Guia visual',
+          en: 'Connection notice: without a connection, changes wait and are sent on their own when it is back; if someone else changed the same record at the same time, their version is kept and the screen says so (the audit log only records what was saved). Also in the Visual guide',
+          'zh-TW': '連線提示：沒有連線時，變更會先等待，連線恢復後自動送出；如果其他人同時修改了同一筆紀錄，會保留對方的版本並在畫面上提示（稽核只記錄已儲存的內容）。也已加入視覺指南',
+        },
+      },
+      {
+        type: 'ajuste',
+        text: {
+          'pt-BR': 'Tela de entrada avisa quando o servidor não responde; carregando os dados depois de entrar',
+          en: 'Sign-in screen says when the server does not respond; loading screen while data arrives after signing in',
+          'zh-TW': '登入畫面會在伺服器沒有回應時提示；登入後載入資料時顯示載入畫面',
+        },
+      },
+    ],
+  },
+  {
     version: '0.31.0',
     date: '2026-12-06',
     changes: [

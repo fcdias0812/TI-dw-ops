@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { PROCESSING_STAGES } from '../config/processing'
 import { clockMinutes, isoDay, type HolidayRule, type VacationRule, type WorkSchedule } from '../lib/business-time'
 import { isValidISODate } from '../lib/dates'
-import { usePersistentState } from '../lib/use-persistent-state'
+import { useDoc } from './server-store'
 import { useAudit, type AuditChange, type AuditValue } from './audit-context'
 import type { LocalizedName } from './devices-context'
 import {
@@ -62,12 +62,11 @@ const names = (v: LocalizedName): AuditValue => ({ t: 'names', v })
 const clockRange = (a: string, b: string) => `${a}–${b}`
 
 /**
- * PROTÓTIPO: metas e calendário guardados no navegador (localStorage).
- * Quando houver servidor, só este arquivo muda. Toda mudança vai para a auditoria.
+ * Metas e calendário guardados no servidor (um documento só). Toda mudança vai para a auditoria.
  */
 export function SlaProvider({ children }: { children: ReactNode }) {
   const { record } = useAudit()
-  const [settings, setSettings] = usePersistentState<SlaSettings>('dwops.sla', SEED_SLA)
+  const [settings, setSettings] = useDoc<SlaSettings>('sla', SEED_SLA)
 
   const value = useMemo<SlaValue>(() => {
     const { holidays, vacations } = settings

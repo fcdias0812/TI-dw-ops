@@ -27,6 +27,7 @@ import { LanguageSelect } from '../components/preferences/LanguageSelect'
 import { ThemeSwitch } from '../components/preferences/ThemeSwitch'
 import { AccessMatrix } from '../components/ui/AccessMatrix'
 import { Alert } from '../components/ui/Alert'
+import { ConnectionNotice } from '../components/ui/ConnectionNotice'
 import { Avatar } from '../components/ui/Avatar'
 import { Button } from '../components/ui/Button'
 import { CommandList } from '../components/ui/CommandList'
@@ -470,6 +471,16 @@ export function GuiaVisual() {
           <Alert tone="danger">{g.alert.danger}</Alert>
         </div>
         <Rules items={[g.alert.rule1]} />
+      </Section>
+
+      {/* AVISO DE CONEXÃO */}
+      <Section title={g.connection.title} description={g.connection.description}>
+        <div className="flex flex-col gap-3">
+          <ConnectionNotice kind="offline" pending={3} />
+          <ConnectionNotice kind="conflict" onDismiss={() => {}} />
+          <ConnectionNotice kind="denied" onDismiss={() => {}} />
+        </div>
+        <Rules items={[g.connection.rule1, g.connection.rule2, g.connection.rule3]} />
       </Section>
 
       {/* INDICADORES */}

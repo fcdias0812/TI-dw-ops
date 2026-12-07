@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { navItem, PERMISSION_MODULES } from '../config/navigation'
 import { ADMIN_CARGO, CARGO_ACTIONS } from '../config/permissions'
 import { useI18n } from '../i18n/context'
-import { usePersistentState } from '../lib/use-persistent-state'
+import { useCollection } from './server-store'
 import { useAudit, type AuditChange } from './audit-context'
 import { CargosContext, type Cargo, type CargoInput, type CargosValue } from './cargos-context'
 import { SEED_CARGOS } from './seed-cargos'
@@ -13,12 +13,13 @@ const seed = (): Cargo[] =>
 const plain = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase()
 
 /**
- * PROTÓTIPO: cargos guardados no navegador (localStorage).
- * Quando houver servidor, só este arquivo muda — as telas continuam iguais.
+ * Cargos guardados no servidor (os que vêm com o sistema vão para lá no primeiro uso).
+ * O servidor confere de novo as regras: ninguém muda as permissões do próprio cargo nem as do
+ * Administrador.
  */
 export function CargosProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n()
-  const [cargos, setCargos] = usePersistentState<Cargo[]>('dwops.cargos', seed())
+  const [cargos, setCargos] = useCollection<Cargo>('cargos', seed)
   const { record } = useAudit()
 
   const value = useMemo<CargosValue>(() => {

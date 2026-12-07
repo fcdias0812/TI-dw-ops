@@ -9,8 +9,6 @@ export interface User {
   active: boolean
   /** Registros salvos no sistema com o nome da pessoa (>0 = não pode excluir). */
   recordCount: number
-  passwordHash: string
-  salt: string
   createdAt: string
 }
 
@@ -28,7 +26,6 @@ export type Result<T = void> = { ok: true; value: T } | { ok: false; error: User
 
 export interface UsersValue {
   users: User[]
-  ready: boolean
   create: (input: UserInput, password: string) => Promise<Result<User>>
   update: (id: string, input: UserInput) => Result
   setActive: (id: string, active: boolean) => Result
@@ -37,8 +34,6 @@ export interface UsersValue {
   /** Gera uma senha nova e devolve o texto (mostrado uma única vez). */
   resetPassword: (id: string) => Promise<Result<string>>
   remove: (id: string) => Result
-  /** Confere login e senha; devolve o usuário (ativo ou não) ou null. */
-  verify: (login: string, password: string) => Promise<User | null>
 }
 
 export const UsersContext = createContext<UsersValue | null>(null)

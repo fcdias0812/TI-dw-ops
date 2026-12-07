@@ -232,10 +232,8 @@ export type AuditInput = Omit<AuditEntry, 'id' | 'at' | 'actorId' | 'actorName' 
 
 export interface AuditApi {
   entries: AuditEntry[]
-  /** Registra uma ação de quem está conectado (ou de `actor`, ex.: na entrada). */
-  record: (input: AuditInput, actor?: Actor) => void
-  /** Quem está conectado agora (o AuthProvider avisa). */
-  setActor: (actor: Actor | null) => void
+  /** Registra uma ação de quem está conectado (o servidor põe a data e hora e quem fez). */
+  record: (input: AuditInput) => void
 }
 
 export const AuditContext = createContext<AuditApi | null>(null)

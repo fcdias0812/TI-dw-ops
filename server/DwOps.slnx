@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="DwOps.Api.Tests/DwOps.Api.Tests.csproj" />
+  <Project Path="DwOps.Api/DwOps.Api.csproj" />
+</Solution>

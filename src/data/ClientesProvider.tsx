@@ -3,7 +3,7 @@ import { normalizeRoute, sameRoute } from '../config/processing'
 import { DEFAULT_STOCK_TYPES, type ColumnMapping } from '../config/sheets'
 import { colIndex } from '../lib/xlsx-map'
 import { useI18n } from '../i18n/context'
-import { usePersistentState } from '../lib/use-persistent-state'
+import { useCollection, useDoc } from './server-store'
 import { useAudit, type AuditChange, type AuditValue, type MappingItem } from './audit-context'
 import {
   ClientesContext,
@@ -18,11 +18,8 @@ import {
 import { useDevices } from './devices-context'
 import { SEED_CATEGORIES } from './seed-clientes'
 
-const CATEGORIES_KEY = 'dwops.clientCategories'
-const STOCK_KEY = 'dwops.stockSheet'
-/** Teste de folga: depois de gravar, ainda precisa caber ~1 milhão de caracteres (auditoria e demais dados). */
-const RESERVE_KEY = 'dwops.__reserve'
-const RESERVE_CHARS = 1_000_000
+const NO_CLIENTS: Cliente[] = []
+const STOCK_SEED: StockSheet = { mapping: {}, deviceTypes: DEFAULT_STOCK_TYPES }
 
 const seedCategories = (): ClientCategory[] => SEED_CATEGORIES.map((id) => ({ id, name: null, builtin: id }))
 
@@ -35,39 +32,15 @@ const mappingItems = (mapping: ColumnMapping | undefined): MappingItem[] =>
     .map(([column, s]) => ({ column, data: s.data, ...(s.lang ? { lang: s.lang } : {}) }))
 
 /**
- * Grava já conferindo se cabe (a planilha fica no navegador) e se ainda sobra folga para a
- * auditoria e o resto do sistema continuarem gravando. false = não coube (nada mudou).
- */
-function saveChecked(key: string, value: unknown) {
-  const previous = localStorage.getItem(key)
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-    localStorage.setItem(RESERVE_KEY, 'x'.repeat(RESERVE_CHARS))
-    localStorage.removeItem(RESERVE_KEY)
-    return true
-  } catch {
-    localStorage.removeItem(RESERVE_KEY)
-    try {
-      if (previous === null) localStorage.removeItem(key)
-      else localStorage.setItem(key, previous)
-    } catch {
-      // voltar ao valor anterior ocupa menos espaço; se falhar, o estado em memória continua o anterior
-    }
-    return false
-  }
-}
-
-/**
- * PROTÓTIPO: clientes e categorias guardados no navegador (localStorage).
- * Quando houver servidor, só este arquivo muda — as telas continuam iguais.
- * Toda mudança é registrada na auditoria.
+ * Clientes, categorias e a planilha do Estoque guardados no servidor (as categorias que vêm com
+ * o sistema vão para lá no primeiro uso). Toda mudança é registrada na auditoria.
  */
 export function ClientesProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n()
   const { record } = useAudit()
-  const [clientes, setClientes] = usePersistentState<Cliente[]>('dwops.clientes', [])
-  const [categories, setCategories] = usePersistentState<ClientCategory[]>(CATEGORIES_KEY, seedCategories())
-  const [stockSheet, setStockSheet] = usePersistentState<StockSheet>(STOCK_KEY, { mapping: {}, deviceTypes: DEFAULT_STOCK_TYPES })
+  const [clientes, setClientes] = useCollection<Cliente>('clientes', NO_CLIENTS)
+  const [categories, setCategories] = useCollection<ClientCategory>('clientCategories', seedCategories)
+  const [stockSheet, setStockSheet] = useDoc<StockSheet>('stockSheet', STOCK_SEED)
   const { types } = useDevices()
 
   const value = useMemo<ClientesValue>(() => {
@@ -227,10 +200,7 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
         }
         if (changes.length === 0) return { ok: true, value: undefined }
 
-        // a planilha fica no navegador: confere se cabe antes de aceitar
-        const nextCategories = categories.map((c) => (c.id === id ? next : c))
-        if (!saveChecked(CATEGORIES_KEY, nextCategories)) return { ok: false, error: 'storageFull' }
-        setCategories(nextCategories)
+        setCategories(categories.map((c) => (c.id === id ? next : c)))
         record({ where: 'categoriasClientes', action: 'categoryUpdate', target: before, changes })
         return { ok: true, value: undefined }
       },
@@ -259,7 +229,6 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
           changes.push({ field: 'sheetDevices', before: typeNames(stockSheet.deviceTypes), after: typeNames(next.deviceTypes) })
         }
         if (changes.length === 0) return { ok: true, value: undefined }
-        if (!saveChecked(STOCK_KEY, next)) return { ok: false, error: 'storageFull' }
         setStockSheet(next)
         record({ where: 'categoriasClientes', action: 'stockSheetUpdate', target: t.sheets.stockTitle, changes })
         return { ok: true, value: undefined }

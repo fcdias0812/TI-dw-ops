@@ -1,17 +1,13 @@
 import type { BuiltinCargo } from '../config/permissions'
 
 /**
- * DADOS DE EXEMPLO DO PROTÓTIPO.
- * Ainda não existe servidor: os usuários ficam guardados no próprio navegador
- * (localStorage), e esta lista é usada só na primeira vez que o sistema abre
- * (ou depois de limpar os dados do navegador).
- *
- * Todos começam com a mesma senha inicial abaixo — troque pela tela
- * Administração › Usuários › Redefinir senha.
+ * USUÁRIOS DE EXEMPLO. Quem os cria é o servidor, no primeiro uso com o banco vazio
+ * (server/DwOps.Api/Seed.cs tem a mesma lista — mude as duas juntas). Todos começam com a
+ * senha inicial abaixo (no servidor: "Seed:InitialPassword" do appsettings.json) — troque pela
+ * tela Administração › Usuários › Redefinir senha.
  *
  * `recordCount` simula "registros salvos no sistema com o nome da pessoa":
- * quem tem registros não pode ser excluído, só desativado. Quando os módulos
- * de operação existirem, esse número passa a vir deles.
+ * quem tem registros não pode ser excluído, só desativado.
  */
 export const SEED_PASSWORD = 'dwops@2026'
 

@@ -1,7 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { REQUIRED_FIELDS, formatDeviceField, type DeviceField } from '../config/devices'
 import { isValidISODate, todayISO } from '../lib/dates'
-import { usePersistentState } from '../lib/use-persistent-state'
 import { useAudit, type AuditChange, type AuditValue } from './audit-context'
 import { ClientesContext, useClientes, type ClientesValue } from './clientes-context'
 import {
@@ -28,6 +27,7 @@ import {
 } from '../config/processing'
 import { normSerial } from '../lib/sanitization-docs'
 import { deleteFiles, saveFiles } from './document-store'
+import { useCollection } from './server-store'
 import {
   LotesContext,
   MIN_ARRIVAL_DATE,
@@ -54,7 +54,7 @@ import {
 } from './lotes-context'
 import { UsersContext, useUsers, type UsersValue } from './users-context'
 
-const LOTES_KEY = 'dwops.lotes'
+const NO_LOTES: Lote[] = []
 
 /**
  * Equipamento como vai ser gravado: só as informações da categoria, já no
@@ -89,33 +89,6 @@ function sameChecks(a: Answers, b: Answers) {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)])
   return [...keys].every((k) => a[k] === b[k])
 }
-/** Teste de folga: depois de gravar, ainda precisa caber ~1 milhão de caracteres (auditoria e demais dados). */
-const RESERVE_KEY = 'dwops.__reserve'
-const RESERVE_CHARS = 1_000_000
-
-/**
- * Grava a lista nova já agora, para saber se cabe no navegador (a planilha do
- * cliente pode ser grande). Não cabendo, volta o que estava e avisa.
- */
-function fitsStorage(next: Lote[]) {
-  const previous = localStorage.getItem(LOTES_KEY)
-  try {
-    localStorage.setItem(LOTES_KEY, JSON.stringify(next))
-    localStorage.setItem(RESERVE_KEY, 'x'.repeat(RESERVE_CHARS))
-    localStorage.removeItem(RESERVE_KEY)
-    return true
-  } catch {
-    localStorage.removeItem(RESERVE_KEY)
-    try {
-      if (previous === null) localStorage.removeItem(LOTES_KEY)
-      else localStorage.setItem(LOTES_KEY, previous)
-    } catch {
-      // voltar ao valor anterior ocupa menos espaço; se falhar, o estado em memória continua o anterior
-    }
-    return false
-  }
-}
-
 /** Mesma planilha (mesmo arquivo, aba e colunas)? */
 const sameFile = (a?: LoteSpreadsheet, b?: LoteSpreadsheet) =>
   a?.fileName === b?.fileName &&
@@ -132,8 +105,7 @@ const sameTypes = (a: string[] = [], b: string[] = []) =>
 const plain = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase()
 
 /**
- * PROTÓTIPO: lotes guardados no navegador (localStorage).
- * Quando houver servidor, só este arquivo muda — as telas continuam iguais.
+ * Lotes guardados no servidor; os arquivos (documentos e fotos) vão à parte, por /api/files.
  * Toda mudança é registrada na auditoria.
  *
  * Fica por dentro de Clientes e Usuários (usa os nomes deles) e devolve para
@@ -145,7 +117,7 @@ export function LotesProvider({ children }: { children: ReactNode }) {
   const clientesValue = useClientes()
   const usersValue = useUsers()
   const devicesValue = useDevices()
-  const [lotes, setLotes] = usePersistentState<Lote[]>(LOTES_KEY, [])
+  const [lotes, setLotes] = useCollection<Lote>('lotes', NO_LOTES)
 
   const value = useMemo<LotesValue>(() => {
     const { clientes } = clientesValue
@@ -206,7 +178,6 @@ export function LotesProvider({ children }: { children: ReactNode }) {
           ...(input.spreadsheet ? { spreadsheet: input.spreadsheet } : {}),
         }
         const next = [...lotes, lote]
-        if (!fitsStorage(next)) return { ok: false, error: 'storageFull' }
         setLotes(next)
         const changes: AuditChange[] = [
           { field: 'code', after: text(code) },
@@ -264,7 +235,6 @@ export function LotesProvider({ children }: { children: ReactNode }) {
           if (!after) delete updated.spreadsheet
           return updated
         })
-        if (!fitsStorage(next)) return { ok: false, error: 'storageFull' }
         setLotes(next)
         record({ where: 'lotes', action: 'lotUpdate', target: current.code, changes })
         return { ok: true, value: undefined }
@@ -315,7 +285,6 @@ export function LotesProvider({ children }: { children: ReactNode }) {
           userName: by.name,
         }
         const next = lotes.map((l) => (l.id === loteId ? { ...l, equipamentos: [...(l.equipamentos ?? []), equipamento] } : l))
-        if (!fitsStorage(next)) return { ok: false, error: 'storageFull' }
         setLotes(next)
         const changes: AuditChange[] = [{ field: 'deviceCategory', after: deviceValue(input.category) }]
         for (const f of spec.fields) {
@@ -477,7 +446,6 @@ export function LotesProvider({ children }: { children: ReactNode }) {
               }
             : l,
         )
-        if (!fitsStorage(next)) return { ok: false, error: 'storageFull' }
         setLotes(next)
         record({ where: 'lotes', action: 'deviceUpdate', target: lote.code, changes })
         return { ok: true, value: updated }

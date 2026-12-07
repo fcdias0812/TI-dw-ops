@@ -9,7 +9,7 @@ logo, em `public/brand/`).
 Stack: React + Vite + TypeScript + Tailwind CSS 4. Comandos: `npm run dev`, `npm run build`, `npm run lint`.
 
 - **Backend / servidor: sempre em C# (.NET)**, por compatibilidade com o ambiente Microsoft da empresa.
-  Ainda não há servidor: os dados ficam no navegador (`src/data/`), e só essa camada muda quando ele vier.
+  Fica em `server/` (ver seção 6). As telas falam com ele só pela camada `src/data/`.
 - Planilhas `.xlsx` são lidas no navegador por `src/lib/xlsx-map.ts` (zip aberto com `fflate`, XML com o
   leitor do navegador). **Não usar** o pacote `xlsx` do npm (as versões publicadas lá têm falha de
   segurança conhecida). Preencher a planilha no fim do lote fica para o servidor em C#.
@@ -84,9 +84,9 @@ faltando). Datas e números sempre por `formatDateTime` / `formatDate` / `format
   (`record` de `src/data/audit-context.ts`), nunca na tela; ação nova de qualquer módulo futuro precisa de um
   `AuditAction` novo, com o texto em `audit.actions` nos 3 idiomas. Senhas nunca vão para a auditoria, e os
   registros não são alterados nem apagados.
-- Usuários (`src/data/`): ainda sem servidor, ficam no navegador (localStorage) com a senha em hash. Os
-  usuários de exemplo e a senha inicial estão em `src/data/seed-users.ts`. Quando houver servidor, só a
-  camada `src/data/` muda.
+- Usuários: ficam no servidor; a senha só em hash (ASP.NET Identity), numa tabela que nunca vai para o
+  navegador. Os usuários de exemplo (os de `src/data/seed-users.ts`) o servidor cria no primeiro uso, com a
+  senha `Seed:InitialPassword` de `server/DwOps.Api/appsettings.json`.
 
 ## 5. Jeito de trabalhar
 
@@ -102,3 +102,27 @@ primeiro no Guia visual como regra (ex.: no celular o idioma aparece direto no m
 
 Se o navegador mostrar algo antigo ou uma tela em branco depois de editar arquivos, o servidor de
 desenvolvimento pode não ter percebido a alteração: reinicie o `npm run dev` antes de procurar outro erro.
+
+## 6. Servidor (C# / .NET 10 + PostgreSQL)
+
+- `server/DwOps.Api` (ASP.NET Core, rotas em `/api`), testes em `server/DwOps.Api.Tests` (xUnit, sobem o
+  servidor de verdade contra o banco `dw_ops_test`, que eles apagam e recriam). Solução: `server/DwOps.slnx`.
+- Banco: PostgreSQL 18 local, bancos `dw_ops` (uso) e `dw_ops_test` (testes). As conexões ficam nos
+  **segredos do usuário** (`dotnet user-secrets`, chaves `ConnectionStrings:Default` e
+  `ConnectionStrings:Test`) ou em variável de ambiente (`ConnectionStrings__Default`) no servidor da
+  empresa — **nunca** no Git. Migrações do EF Core em `Data/Migrations` (`dotnet ef migrations add Nome`
+  dentro de `server/DwOps.Api`; a ferramenta está em `server/dotnet-tools.json`). O servidor aplica as
+  migrações sozinho ao subir.
+- Rodar em desenvolvimento: o servidor (`dotnet run --project server/DwOps.Api`, porta 5080) e o
+  `npm run dev`; o Vite repassa `/api` para a 5080. Testes: `dotnet test` dentro de `server/`.
+- Produção: `npm run build` e copiar `dist/` para `server/DwOps.Api/wwwroot/` (o servidor entrega as telas).
+- Como os dados são guardados: cada módulo é uma **coleção** de registros JSON (tabela `records`, coluna
+  jsonb) com versão. A tela grava pela fila de `src/data/server-store.ts` (`useCollection` / `useDoc`,
+  mesmo jeito do `useState`); se outra pessoa gravou antes, o servidor recusa (409) e fica a versão dela.
+  Coleção nova = entrar em `server/DwOps.Api/Store/Collections.cs` com o módulo que dá permissão de
+  alterá-la (precisa de **Editar** no cargo; o Administrador pode tudo). Regras de permissão novas também
+  são conferidas no servidor, não só na tela.
+- Auditoria: a tela manda o que foi feito (`record`), e a data/hora e quem fez vêm do servidor. Só entra
+  depois que a gravação da ação foi aceita. Só quem pode ver a Auditoria recebe os registros.
+- Arquivos (documentos, fotos): `/api/files/{id}` (`src/data/document-store.ts`), até 50 MB cada.
+

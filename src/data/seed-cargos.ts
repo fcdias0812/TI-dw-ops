@@ -2,9 +2,8 @@ import type { PageId } from '../config/navigation'
 import type { Access, BuiltinCargo } from '../config/permissions'
 
 /**
- * DADOS DE EXEMPLO DO PROTÓTIPO: cargos que existem na primeira vez que o
- * sistema abre. Os ids são os mesmos dos antigos perfis fixos, então os
- * usuários já salvos no navegador continuam com o cargo certo.
+ * Cargos que vêm com o sistema: vão para o servidor no primeiro uso. Os ids são os mesmos dos
+ * antigos perfis fixos (o servidor usa "admin" para saber quem é o Administrador).
  * Módulo que não aparece na lista = Sem acesso.
  */
 export const SEED_CARGOS: { id: BuiltinCargo; permissions: Partial<Record<PageId, Access>> }[] = [
